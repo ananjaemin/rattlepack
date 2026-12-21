@@ -49,8 +49,8 @@ test('watch patches UTF-8 modules across edits, batches, reverts and graph chang
   await parity(true, put('b.js', 'module.exports=222'));
   const restored = await parity(true, put('a.js', 'module.exports=1'), put('b.js', 'module.exports=2'));
   assert.ok(restored.code.equals(Buffer.from(base.code)));
-  await parity(false, put('index.js', "globalThis.answer=[require('./b'),require('./a')]"));
-  await parity(false, put('index.js', "globalThis.answer=require('./b')"));
+  await parity(true, put('index.js', "globalThis.answer=[require('./b'),require('./a')]"));
+  await parity(true, put('index.js', "globalThis.answer=require('./b')"));
   await parity(true, put('b.js', 'module.exports=3'));
 });
 
@@ -119,4 +119,30 @@ test('watch CLI emits an edited bundle and shuts down its worker', { timeout: 30
   assert.match(fs.readFileSync(out, 'utf8'), /answer=5432/);
   child.kill('SIGTERM');
   assert.equal((await exit)[0], 0);
+});
+
+test('parallel imports report Babel inputs discovered outside the importer worker', async (t) => {
+  const { put, build, parity } = fixture(t, { babel: true, workers: 3 });
+  put(
+    'node_modules/@babel/core/index.js',
+    `
+    exports.transformFromAstSync = (ast,source,{root})=>({
+      code:source.replace(/VALUE(\\d+)/g,(_,n)=>require(root+'/config'+n+'.js'))
+    });
+  `,
+  );
+  const baseline = [];
+  const imports = [];
+  for (let i = 0; i < 6; i++) {
+    put('config' + i + '.js', 'module.exports=' + i);
+    baseline.push("require('./config" + i + "')");
+    put('leaf' + i + '.js', 'globalThis.item' + i + '=VALUE' + i);
+    imports.push("require('./leaf" + i + "')");
+  }
+  put('index.js', baseline.join(';'));
+  await build();
+  const result = await build(put('index.js', baseline.concat(imports).join(';')));
+  assert.ok(result.timings.relink);
+  const updated = await parity(false, put('config1.js', 'module.exports=42'));
+  assert.match(updated.code.toString(), /item1=42/);
 });

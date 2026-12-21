@@ -44,6 +44,10 @@ async function main() {
   const build = createBundler(root);
   const options = {root,entry,babel:values.babel,worklets:values.worklets,polyfills:values.polyfill,
       sourceMapUrl: sourceMap && mapUrl(out,sourceMap),
+      restoreGraph: graph => {
+        protectSources(graph,[out,sourceMap,hbc]);
+        trackSources(graph,true);
+      },
       capture: ({graph}) => {
         protectSources(graph,[out,sourceMap,hbc]);
         if (session) trackSources(graph);
@@ -57,6 +61,7 @@ async function main() {
   async function emit(files) {
     const start = performance.now();
     const result = session ? await session.build(files) : await build(options);
+    if (values.watch && stopped) return;
     const binary = hbc && require('./hermes.cjs').bytecode(root,result.code,values['hbc-compact']);
     if (assets && result.engine === 'standalone') {
       require('../standalone/assets.cjs').copyAssets(result.assets,values.platform,assets);
@@ -88,13 +93,18 @@ async function main() {
     const stat = fs.statSync(file,{bigint:true});
     return [stat.ino,stat.ctimeNs,stat.mtimeNs,stat.size].join(':');
   }
-  function trackSources(graph) {
+  function trackSources(graph, reuse = false) {
     if (stopped) return;
-    for (const watcher of direct.values()) watcher.close();
-    direct.clear();
-    notified.clear();
+    for (const [file,watcher] of direct) {
+      if (reuse && graph.dependencies.has(file)) continue;
+      watcher.close();
+      direct.delete(file);
+    }
+    // A recursive notification for this save can arrive after a relink.
+    // Preserve dispatched versions when replacing direct watch handles.
     for (const file of graph.dependencies.keys()) {
       if (direct.size>=256) break;
+      if (direct.has(file)) continue;
       if (!/\.[cm]?[jt]sx?$/.test(file) || file.includes('/node_modules/') ||
           !roots.some(dir=>file.startsWith(dir+path.sep))) continue;
       try {
@@ -103,6 +113,7 @@ async function main() {
         watcher.on('error',()=>watcher.close());
       } catch { /* Recursive watcher remains active. */ }
     }
+    for (const file of notified.keys()) if (!direct.has(file)) notified.delete(file);
   }
   let running = false;
   let pending = false;

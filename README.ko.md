@@ -11,7 +11,9 @@ Metro를 로드하지 않고 iOS·Android 초기 번들을 만들고 로컬 HMR�
 
 [빠른 시작](#빠른-시작) · [로컬 HMR](#로컬-hmr) · [프로덕션 번들](#프로덕션-번들) · [워크스페이스 분석](#워크스페이스-분석) · [문서](#문서)
 
-[릴리즈 노트](CHANGELOG.md) · JS 증분 빌드에는 `--map`, `--assets`, `--hbc` 없이 `--watch`를 사용하세요. 의존성이 바뀌면 그래프를 다시 탐색합니다.
+[릴리즈 노트](CHANGELOG.md) · JS 증분 빌드에는 `--map`, `--assets`, `--hbc` 없이 `--watch`를 사용하세요. 로컬 JS·TS import를 소규모로 변경하면 기존 그래프를 재사용해 번들을 다시 연결합니다.
+
+[그래프 및 증분 빌드 증명 범위](docs/invariants.md) · [Rocket.Chat benchmarks](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
 ## Babel 영구 캐시
 

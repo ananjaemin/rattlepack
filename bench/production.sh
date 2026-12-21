@@ -43,6 +43,14 @@ esac
 if [[ "$1" == rocket-full || "$1" == babel-speed || "$1" == edit-speed ]]; then
   (cd "$app" && node node_modules/patch-package/index.js --error-on-fail >&2)
   if [[ "$1" == edit-speed ]]; then
+    if [[ "${IMPORT_EDITS:-}" == packages ]]; then
+      for spec in date-fns@4.1.0 ramda@0.30.1; do
+        target="$app/node_modules/${spec%@*}"
+        mkdir "$target"
+        archive=$(npm pack --silent --ignore-scripts --pack-destination "$fixture" "$spec")
+        tar -xzf "$fixture/$archive" --strip-components=1 -C "$target"
+      done
+    fi
     node bench/edit-speed.cjs "$fixture" ios android
   elif [[ "$1" == rocket-full ]]; then
     NODE_ENV=production node bench/full-app.cjs "$app" "$fixture"

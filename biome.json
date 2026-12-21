@@ -16,6 +16,10 @@
       "biome.json",
       "package.json",
       "bundle/incremental.cjs",
+      "bundle/relink.cjs",
+      "test/import-edits.test.cjs",
+      "test/incremental-proof.test.cjs",
+      "test/watch-worker.test.cjs",
       "test/edit-build.test.cjs",
       "bench/edit-speed.cjs"
     ],

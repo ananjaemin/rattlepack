@@ -1,0 +1,49 @@
+#![dialect(Rattle)]
+
+// A nonempty SCC contains a cycle exactly when it has multiple vertices
+// or its only vertex imports itself.
+#[total]
+pub fn cyclic(size: usize, self_loop: bool) -> bool
+    ensures sound { result ≡ true → (1 < size) ⊎ (self_loop ≡ true) }
+    ensures multiple { 1 < size → result ≡ true }
+    ensures singleton { self_loop ≡ true → result ≡ true }
+{
+    size > 1 || self_loop
+}
+
+// Zero rejects an out-of-range ID. Otherwise extend the dense ID range
+// just enough to include it, without overflowing even at usize::MAX.
+#[total]
+pub fn extend(count: usize, id: usize, limit: usize) -> usize
+    ensures reject { limit ≤ id → result ≡ 0 }
+    ensures covers { id < limit → id < result }
+    ensures monotone { id < limit → count ≤ result }
+    ensures minimal { (n : ℕ) → id < n → count ≤ n → result ≤ n }
+    ensures bounded { count ≤ limit → result ≤ limit }
+{
+    if id >= limit { 0 } else if id < count { count } else { id + 1 }
+}
+
+// Claim at discovery, before scheduling the child. The same bit can
+// never return true twice without an intervening reset.
+#[total]
+pub fn claim(available: &mut bool) -> bool
+    ensures previous { result ≡ available.old }
+    ensures consumed { available.new ≡ false }
+{
+    let was = *available;
+    *available = false;
+    was
+}
+
+// Advance a traversal cursor or an output byte offset within its bound.
+// Zero is reserved for an advance that would cross the bound when width > 0.
+#[total]
+pub fn advance(start: usize, width: usize, limit: usize) -> usize
+    requires { start ≤ limit }
+    ensures fits { start + width ≤ limit → result ≡ start + width }
+    ensures rejected { limit < start + width → result ≡ 0 }
+    ensures bounded { result ≤ limit }
+{
+    if width > limit - start { 0 } else { start + width }
+}

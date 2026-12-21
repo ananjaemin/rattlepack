@@ -120,3 +120,12 @@ test('invalidation seeds can exceed the process argument limit', () => {
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(JSON.parse(run.stdout).affected, [1,0]);
 });
+
+test('graph rules keep the largest valid range and distinguish a singleton self-loop', t => {
+  const result = graph(t, '0\t2\n2\t1\n1\t1\n0\t0\n');
+  assert.deepEqual(result.order, [0, 2, 1]);
+  assert.deepEqual(result.cycles, [[0], [1]]);
+  for (const bad of ['0\t2', '2\t0', '0\t18446744073709551615', '18446744073709551615\t0']) {
+    graph(t, bad, [], 2);
+  }
+});

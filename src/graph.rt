@@ -1,5 +1,7 @@
 // Module ids are dense and zero-based. The order of outgoing edges is the
 // import order. Keep both directions for SCC discovery and invalidation.
+use crate::graph_rules::{claim, advance};
+
 struct Graph {
     deps: Vec<Vec<usize>>,
     importers: Vec<Vec<usize>>,
@@ -15,14 +17,14 @@ fn parse(input: &str) -> Option<Graph> {
     for line in input.lines() {
         let (left, right) = line.split_once('\t')?;
         let src = left.parse::<usize>().ok()?;
-        if src >= limit { return None; }
+        count = crate::graph_rules::extend(count, src, limit);
+        if count == 0 { return None; }
         present[src] = true;
-        count = count.max(src + 1);
         if !right.is_empty() {
             let dst = right.parse::<usize>().ok()?;
-            if dst >= limit { return None; }
+            count = crate::graph_rules::extend(count, dst, limit);
+            if count == 0 { return None; }
             present[dst] = true;
-            count = count.max(dst + 1);
             edges.push((src, dst));
         }
     }
@@ -42,25 +44,25 @@ fn parse(input: &str) -> Option<Graph> {
 // Iterative DFS gives entry-first discovery order and the finishing order
 // needed for Kosaraju's algorithm, without using one call frame per module.
 fn traverse(graph: &Graph) -> (Vec<usize>, Vec<usize>, Vec<bool>) {
-    let mut seen = vec![false; graph.deps.len()];
+    let mut unseen = vec![true; graph.deps.len()];
     let mut stack = vec![(0usize, 0usize)];
     let mut order = vec![0usize];
     let mut finished = Vec::new();
-    seen[0] = true;
+    unseen[0] = false;
     while let Some((id, next)) = stack.pop() {
         if next == graph.deps[id].len() {
             finished.push(id);
             continue;
         }
         let child = graph.deps[id][next];
-        stack.push((id, next + 1));
-        if !seen[child] {
-            seen[child] = true;
+        stack.push((id, advance(next, 1, graph.deps[id].len())));
+        if claim(&mut unseen[child]) {
             order.push(child);
             stack.push((child, 0));
         }
     }
-    (order, finished, seen)
+    for bit in &mut unseen { *bit = !*bit; }
+    (order, finished, unseen)
 }
 
 // Mark on enqueue so diamonds, repeated imports and cycles never duplicate ids.
@@ -68,10 +70,9 @@ fn reverse_walk(graph: &Graph, available: &mut [bool], mut queue: Vec<usize>) ->
     let mut head = 0;
     while head < queue.len() {
         let id = queue[head];
-        head += 1;
+        head = advance(head, 1, queue.len());
         for &parent in &graph.importers[id] {
-            if available[parent] {
-                available[parent] = false;
+            if claim(&mut available[parent]) {
                 queue.push(parent);
             }
         }
@@ -86,18 +87,17 @@ fn analyze(graph: &Graph, changes: &[String]) -> Option<()> {
     for change in changes {
         let id = change.parse::<usize>().ok()?;
         if id >= remaining.len() { return None; }
-        if remaining[id] {
-            remaining[id] = false;
+        if claim(&mut remaining[id]) {
             seeds.push(id);
         }
     }
     let affected = reverse_walk(graph, &mut remaining, seeds);
     let mut cycles = Vec::new();
     while let Some(id) = finished.pop() {
-        if !available[id] { continue; }
-        available[id] = false;
+        if !claim(&mut available[id]) { continue; }
         let component = reverse_walk(graph, &mut available, vec![id]);
-        if component.len() > 1 || graph.deps[id].contains(&id) {
+        let self_loop = component.len() == 1 && graph.deps[id].contains(&id);
+        if crate::graph_rules::cyclic(component.len(), self_loop) {
             cycles.push(component);
         }
     }

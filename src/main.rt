@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 mod filemap;
 mod graph;
+mod graph_rules;
 mod link;
 use std::io::{self, BufRead, Write};
 use filemap::FileMap;
@@ -242,9 +243,25 @@ fn main() -> u8 {
     }
     // One resolver per graph build. Each input line has one output line,
     // including misses, so callers can pipeline requests in discovery order.
-    if args.len() == 2 && (args[1] == "stream" || args[1] == "observe") {
+    if args.len() == 2 && (args[1] == "stream" || args[1] == "observe" || args[1] == "watch-stream") {
         for line in io::stdin().lock().lines() {
             let text = match line { Ok(value) => value, Err(_) => return 1 };
+            // A blank separator starts a new filesystem snapshot. Keep the
+            // process alive, but never reuse package or directory observations.
+            if text.is_empty() && args[1] == "watch-stream" {
+                search = Search { origins: HashMap::new(), ids: HashMap::new(), dirs: Vec::new() };
+                files = FileMap::new();
+                cache = Cache::new();
+                continue;
+            }
+            if args[1] == "watch-stream" && text.starts_with("patch-v1\t") && !text.ends_with("\timport") && !text.ends_with("\trequire") {
+                match link::patch_plan(&text) {
+                    Some(plan) => println!("{}", plan),
+                    None => println!("null"),
+                }
+                if io::stdout().flush().is_err() { return 1; }
+                continue;
+            }
             let row: Vec<&str> = text.split('\t').collect();
             if row.len() != 4 || (row[3] != "import" && row[3] != "require") { return 2; }
             match run(&mut search, &mut files, &cwd, &mut cache, row[0], row[1], row[2], row[3]) {

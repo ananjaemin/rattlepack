@@ -2,6 +2,27 @@
 
 ## 0.5.0-alpha.0 · Incremental JavaScript watch builds
 
+- Added Rattle contracts for graph visitation and bounded offsets, plus
+  AnTT proofs for valid, completed traversal traces and fixed-layout
+  incremental assembly. See [scope](docs/invariants.md).
+- [Rocket.Chat benchmarks](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
+  measured 1.95 s vs 3.89 s mean first package import time after detection.
+
+- Large JS/TS imports can now use all configured watch workers without
+  restarting discovery after 64 new modules. Measure first package
+  imports with `IMPORT_EDITS=packages bash bench/production.sh edit-speed`.
+
+- New JS and TS imports in production watch mode reuse encoded factory
+  bodies. A persistent native resolver reads a fresh filesystem snapshot
+  for each batch. Measure new imports with `IMPORT_EDITS=fresh`.
+
+- Incremental JS watch builds now reuse the graph for small local import
+  changes. The CLI reports `timings.relink` for dependency changes and
+  `timings.layoutHit` when the previous layout can be reused.
+- The watcher filters delayed duplicate saves across graph updates, drains
+  active transforms on shutdown and retries a stopped worker's edit once
+  through full discovery.
+
 ### Try it
 
 From a configured Apple Silicon checkout, run the following with an output
@@ -21,12 +42,12 @@ the filesystem notification and the watch debounce.
 
 ### What's changed
 
-- The watcher retains a transform worker and the graph checked by Rattle.
+- The watcher retains a transform worker pool and the graph checked by Rattle.
   An edit with matching dependency slots reuses module IDs and rewrites
   only the affected factories in memory. The output is a complete JS bundle.
 - Local source watches complement recursive directory events. The watcher
   filters stale installation events and coalesces duplicate notifications.
-- Import changes, file replacement, configuration changes and unresolvable
+- New JSON or asset dependencies, file replacement, configuration changes and unresolvable
   optional dependencies take the full build path. A failed batch discards
   its in-memory changes before the next build.
 - CI runs Biome lint and selected formatting checks along with the native

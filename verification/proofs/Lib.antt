@@ -1,0 +1,56 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub mod Reach
+pub mod Incremental
+
+use Rattle.graph_rules.crate.needs as needs
+from std.Logic use inl, inr
+
+pub cyclic {𝓁} : needs.cyclic-needs {𝓁}
+cyclic = record {
+  returns-clause-sound = λ known yes. elim known.after-if-size-gt1.branch [
+    inl hit ↦ elim hit.after-if-size-gt1-2.branch [
+      inl many ↦ inl many.if-size-gt1.is | inr one ↦ inr one.if-self_loop.is ]
+    | inr miss ↦ grind_qf ];
+  returns-clause-multiple = λ known many. elim known.after-if-size-gt1.branch [
+    inl hit ↦ hit.value-is | inr miss ↦ grind_qf ];
+  returns-clause-singleton = λ known loop. elim known.after-if-size-gt1.branch [
+    inl hit ↦ hit.value-is | inr miss ↦ grind_qf ];
+}
+
+pub extend {𝓁} : needs.extend-needs {𝓁}
+extend = record {
+  overflow_add-result = λ known. grind_qf;
+  returns-clause-reject = λ known bad. elim known.if-id-limit.branch [
+    inl rejected ↦ rejected.value-is | inr ok ↦ grind_qf ];
+  returns-clause-covers = λ known bound. elim known.if-id-limit.branch [
+    inl rejected ↦ grind_qf | inr ok ↦ elim ok.if-id-count.branch [
+      inl keep ↦ grind_qf | inr grow ↦ grind_qf ] ];
+  returns-clause-monotone = λ known bound. elim known.if-id-limit.branch [
+    inl rejected ↦ grind_qf | inr ok ↦ elim ok.if-id-count.branch [
+      inl keep ↦ grind_qf | inr grow ↦ grind_qf ] ];
+  returns-clause-minimal = λ known n covers large. elim known.if-id-limit.branch [
+    inl rejected ↦ grind_qf | inr ok ↦ elim ok.if-id-count.branch [
+      inl keep ↦ grind_qf | inr grow ↦ grind_qf ] ];
+  returns-clause-bounded = λ known bound. elim known.if-id-limit.branch [
+    inl rejected ↦ grind_qf | inr ok ↦ elim ok.if-id-count.branch [
+      inl keep ↦ grind_qf | inr grow ↦ grind_qf ] ];
+}
+
+pub claim {𝓁} : needs.claim-needs {𝓁}
+claim = record {
+  returns-clause-previous = λ known. grind_qf;
+  returns-clause-consumed = λ known. known.end-available;
+}
+
+pub advance {𝓁} : needs.advance-needs {𝓁}
+advance = record {
+  overflow_sub-limit = λ known. known.requires;
+  overflow_add-result = λ known. grind_qf;
+  returns-clause-fits = λ known fits. elim known.if-width-limit.branch [
+    inl bad ↦ grind_qf | inr ok ↦ ok.value-is ];
+  returns-clause-rejected = λ known too_big. elim known.if-width-limit.branch [
+    inl bad ↦ bad.value-is | inr ok ↦ grind_qf ];
+  returns-clause-bounded = λ known. elim known.if-width-limit.branch [
+    inl bad ↦ grind_qf | inr ok ↦ grind_qf ];
+}

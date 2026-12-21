@@ -53,3 +53,34 @@ pub fn main() -> u8 {
     eprintln!("Invalid bundle layout, duplicate id or missing module reference");
     2
 }
+
+// Watch edits are nonoverlapping ranges in the previous byte buffer. Plan
+// only the offsets here, so JS never sends the application over the pipe.
+pub fn patch_plan(row: &str) -> Option<String> {
+    let mut parts = row.split('\t');
+    parts.next()?;
+    let len = parts.next()?.parse::<usize>().ok()?;
+    let limit = 4294967295usize; // JS stores offsets in a Uint32Array.
+    if len > limit { return None; }
+    let mut cursor = 0;
+    let mut written = 0;
+    let mut plan = Vec::new();
+    while let Some(field) = parts.next() {
+        let start = field.parse::<usize>().ok()?;
+        let end = parts.next()?.parse::<usize>().ok()?;
+        let width = parts.next()?.parse::<usize>().ok()?;
+        if start < cursor || end <= start || end > len || width == 0 { return None; }
+        let gap = start - cursor;
+        let at = crate::graph_rules::advance(written, gap, limit);
+        if at == 0 && gap != 0 { return None; }
+        written = crate::graph_rules::advance(at, width, limit);
+        if written == 0 { return None; }
+        plan.push(at);
+        cursor = end;
+    }
+    if plan.is_empty() { return None; }
+    let total = crate::graph_rules::advance(written, len - cursor, limit);
+    if total == 0 { return None; }
+    plan.push(total);
+    Some(format!("{:?}", plan))
+}

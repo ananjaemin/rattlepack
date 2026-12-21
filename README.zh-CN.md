@@ -9,7 +9,9 @@
 
 **0.5.0-alpha.0 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2
 
-[发行说明](CHANGELOG.md) · 使用 `--watch` 进行 JS 增量构建时，请省略 `--map`、`--assets` 和 `--hbc`。依赖发生变化时会重新遍历整个依赖图。
+[发行说明](CHANGELOG.md) · 使用 `--watch` 进行 JS 增量构建时，请省略 `--map`、`--assets` 和 `--hbc`。对本地 JS 和 TS 导入的小范围修改会复用现有依赖图并重新链接。
+
+[依赖图与增量构建的证明范围](docs/invariants.md) · [Rocket.Chat benchmarks](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
 ## Babel 持久化缓存
 

@@ -9,6 +9,7 @@ const {openCache} = require('./cache.cjs');
 const {prelude} = require('./runtime.cjs');
 const {link} = require('../bundle/link.cjs');
 
+const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
 const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|ttf|otf|woff2?|mp[34]|m4a|wav|xml|pdf)$/i;
 function bootstrap(root) {
   const app = createRequire(path.join(root,'package.json'));
@@ -59,7 +60,7 @@ function orderedModules(found,roots,worklets) {
   return {ids,ordered};
 }
 
-function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,replay}) {
+function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,replay,linker=link}) {
   const {ids,ordered} = orderedModules(found,[main,...roots],worklets);
   if (worklets) ordered.sort((a,b)=>ids.get(a.path)-ids.get(b.path));
   const refs = new Map(), deps = new Map(), assets = [], maps = [];
@@ -86,9 +87,9 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
       dependencies:new Map(mod.dependencies.map(edge=>[edge.key,edge]))});
   }
   if (sourceMap) sections.post += '\n//# sourceMappingURL='+(sourceMapUrl || encodeURIComponent(path.basename(sourceMap)));
-  capture?.({sections,graph:{dependencies:deps},opts:{createModuleId:file=>ids.get(file)},main,refs});
+  capture?.({sections,graph:{dependencies:deps},opts:{createModuleId:file=>ids.get(file)},main,roots,refs});
   if (replay) return replay;
-  const code = link(ids.get(main),sections,refs,cache);
+  const code = linker(ids.get(main),sections,refs,cache);
   return {code,assets,modules:ordered.length,map:sourceMap ? JSON.stringify({version:3,sections:maps}) : undefined};
 }
 
@@ -132,7 +133,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     prepare(file) {
       observed.add(file);
       if (media.test(file) || file.endsWith('.json')) return {result:special(file,root,platform)};
-      if (/[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/.test(file))
+      if (metroDependency.test(file))
         throw Error('Unsupported Metro-specific dependency: '+file);
       return store.read(file);
     },
@@ -165,4 +166,4 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     timings:{startup:ms(start,ready),graphAndTransforms:ms(ready,graphDone),
       linkAndMap:ms(graphDone,linked),cacheWrite:ms(linked,end),total:ms(start,end)}};
 }
-module.exports = {build};
+module.exports = {build,assemble,metroDependency,orderedModules};

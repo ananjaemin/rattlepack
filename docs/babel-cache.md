@@ -21,13 +21,37 @@ invalidating the cache if its content is identical.
 
 Use `./rattlepack bundle index.js --watch --out ../app.js` with the output
 outside all watched roots. Add `--babel` or `--worklets` when required.
-The first build links the complete graph. A warm watcher keeps one worker,
-the checked dependency slots and UTF-8 module chunks. It transforms edited
+The first build links the complete graph. A warm watcher keeps its workers,
+checked dependency slots and UTF-8 module chunks. It transforms edited
 JS and TS files, checks every request, key and import mode in order, then
 writes the complete bundle atomically. The disk snapshot stays unchanged.
 
-A new dependency, deletion, rename, unknown path, configuration edit or
-failed batch triggers full discovery on the next build. Maps, asset copying,
+When imports change, the watcher resolves new edges and deduplicates each
+layer of new JS/TS modules. It distributes transforms across the configured
+workers and walks reachable modules from the entry and bootstrap roots.
+Keeping the pool warm increases idle memory use compared with retaining
+only one worker. The initial native link checks the full bundle. During
+production watch edits the resolver process stays alive and resets its
+filesystem observations between requests. The watcher assigns IDs in the
+same order as a clean build, verifies unique IDs and all references, then
+copies UTF-8 factory bodies and writes the updated IDs and dependency
+arrays into one buffer. Encoded bodies are weakly keyed by transform
+output. A custom capture callback still uses the full section layout.
+
+For changes adding and removing at most 64 modules each, the watch
+session retains one previous linked layout for an importer. If a
+later edit to that file restores its previous dependency slots, the watcher
+reuses the checked IDs and byte offsets. It re-reads and transforms any
+returning JS/TS files and verifies their slots before patching the bundle.
+An edit to another file invalidates this shortcut. A different dependency
+list requires a new link. This trades up to one additional JS bundle and
+its graph metadata in memory for faster repeat edits. The disk cache does
+not store this extra layout.
+
+Both paths require a complete batch of edits to known source files.
+New JSON or asset dependencies, unresolved requests, file replacement,
+unknown paths and configuration edits use full discovery. After a failed
+batch, the next edit rebuilds from scratch. Maps, asset copying,
 Hermes compilation, Metro mode and forced verification use the full path.
 Recursive watchers cover the configured roots. Up to 256 local source files
 also get direct watchers for lower latency. OS event delivery can vary.

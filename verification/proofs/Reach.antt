@@ -1,0 +1,103 @@
+-- Traversal order is unconstrained. Events extend the previous prefix.
+from Prim.Native.Nat use ℕ
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use subst, ◌≡◌
+
+abbrev pub Nodes : Type 1
+Nodes = ℕ → Type 0
+
+abbrev pub Edges : Type 1
+Edges = ℕ → ℕ → Type 0
+
+pub data Path (edge : Edges) (roots : Nodes) : ℕ → Type 0 where
+  root : {v : ℕ} → roots v → Path edge roots v
+  step : {u v : ℕ} → Path edge roots u → edge u v → Path edge roots v
+
+pub data Run : Type 0 where
+  start : Run
+  discover : Run → ℕ → ℕ → Run
+  finish : Run → ℕ → Run
+
+abbrev pub Seen : Nodes → Run → Nodes
+Seen seeds start = seeds
+Seen seeds (discover r u v) = λ x. Seen seeds r x ⊎ (v ≡ x)
+Seen seeds (finish r u) = Seen seeds r
+
+abbrev pub Done : Run → Nodes
+Done start = λ x. ⊥
+Done (discover r u v) = Done r
+Done (finish r u) = λ x. Done r x ⊎ (u ≡ x)
+
+-- A discover records a successful first mark. Skipped edges need no event.
+-- A vertex can be finished only after all its outgoing edges were covered.
+abbrev pub Valid : Edges → Nodes → Run → Type 0
+Valid edge seeds start = Unit
+Valid edge seeds (discover r u v) =
+    Valid edge seeds r × Seen seeds r u × edge u v × (Seen seeds r v → ⊥)
+Valid edge seeds (finish r u) =
+    Valid edge seeds r × Seen seeds r u × ((v : ℕ) → edge u v → Seen seeds r v)
+
+abbrev pub Drained : Nodes → Run → Type 0
+Drained seeds r = (u : ℕ) → Seen seeds r u → Done r u
+
+mod _ (edge : Edges) (seeds : Nodes) where
+  sound : (r : Run) → Valid edge seeds r → (x : ℕ) → Seen seeds r x → Path edge seeds x
+  sound start ok x member = root member
+  sound (discover r u v) ok x (inl prior) = sound r ok.0 x prior
+  sound (discover r u v) ok x (inr same) =
+    subst (Path edge seeds) same (step (sound r ok.0 u ok.1) ok.2)
+  sound (finish r u) ok x member = sound r ok.0 x member
+
+  retained : (r : Run) (x : ℕ) → seeds x → Seen seeds r x
+  retained start x member = member
+  retained (discover r u v) x member = inl (retained r x member)
+  retained (finish r u) x member = retained r x member
+
+  closed : (r : Run) → Valid edge seeds r → (x y : ℕ) → Done r x → edge x y → Seen seeds r y
+  closed start ok x y done arc = absurd done
+  closed (discover r u v) ok x y done arc = inl (closed r ok.0 x y done arc)
+  closed (finish r u) ok x y (inl prior) arc = closed r ok.0 x y prior arc
+  closed (finish r u) ok x y (inr same) arc =
+    subst (λ z. edge z y → Seen seeds r y) same (ok.2 y) arc
+
+  complete : (r : Run) → Valid edge seeds r → Drained seeds r →
+             {x : ℕ} → Path edge seeds x → Seen seeds r x
+  complete r ok empty (root initial) = retained r _ initial
+  complete r ok empty (step previous arc) =
+    closed r ok _ _ (empty _ (complete r ok empty previous)) arc
+
+  pub traversal : (r : Run) → Valid edge seeds r → Drained seeds r →
+      (x : ℕ) → (Seen seeds r x → Path edge seeds x) × (Path edge seeds x → Seen seeds r x)
+  traversal r ok empty x = (sound r ok x, complete r ok empty)
+
+-- Import paths point from importer to dependency. A changed vertex has
+-- a zero-length path to a change. Each additional edge prepends an importer.
+pub data ToChange (edge : Edges) (changed : Nodes) : ℕ → Type 0 where
+  edited : {x : ℕ} → changed x → ToChange edge changed x
+  imports : {x y : ℕ} → edge x y → ToChange edge changed y → ToChange edge changed x
+
+mod _ (edge : Edges) (entries changed : Nodes) where
+  abbrev pub Live : Nodes
+  Live = Path edge entries
+
+  abbrev pub Seeds : Nodes
+  Seeds = λ x. Live x × changed x
+
+  abbrev pub Reverse : Edges
+  Reverse = λ y x. Live x × edge x y
+
+  reverse-sound : {x : ℕ} → Path Reverse Seeds x → Live x × ToChange edge changed x
+  reverse-sound (root initial) = (initial.0, edited initial.1)
+  reverse-sound (step previous arc) = (arc.0, imports arc.1 (reverse-sound previous).1)
+
+  reverse-complete : {x : ℕ} → ToChange edge changed x → Live x → Path Reverse Seeds x
+  reverse-complete (edited change) live = root (live, change)
+  reverse-complete (imports arc rest) live =
+    step (reverse-complete rest (step live arc)) (live, arc)
+
+  pub invalidation : (r : Run) → Valid Reverse Seeds r → Drained Seeds r →
+      (x : ℕ) → (Seen Seeds r x → Live x × ToChange edge changed x) ×
+                (Live x → ToChange edge changed x → Seen Seeds r x)
+  invalidation r ok empty x =
+    (λ seen. reverse-sound ((traversal Reverse Seeds r ok empty x).0 seen),
+     λ live path. (traversal Reverse Seeds r ok empty x).1 (reverse-complete path live))

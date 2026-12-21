@@ -9,7 +9,9 @@ Metro を読み込まずに iOS と Android の初回バンドルを生成し、
 
 **0.5.0-alpha.0 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作確認済み
 
-[リリースノート](CHANGELOG.md) · JS の増分ビルドでは `--map`、`--assets`、`--hbc` を省いて `--watch` を使います。依存関係が変わるとグラフ全体を再探索します。
+[リリースノート](CHANGELOG.md) · JS の増分ビルドでは `--map`、`--assets`、`--hbc` を省いて `--watch` を使います。小規模なローカル JS・TS のインポート変更では、既存のグラフを再利用してバンドルを再リンクします。
+
+[グラフと増分ビルドの証明範囲](docs/invariants.md) · [Rocket.Chat benchmarks](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
 ## Babel の永続キャッシュ
 

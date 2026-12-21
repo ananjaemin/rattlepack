@@ -1,0 +1,90 @@
+-- Functional model of the sorted, non-overlapping edits in bundle/incremental.cjs.
+-- Numbers represent bytes. No lemma depends on their range or on UTF-8.
+from Prim.Native.Nat use ℕ, ◌+◌
+from native.List use drop, drop_left, length, length-append, take, take_left
+from std.List use List, [], append_assoc, ◌++◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+abbrev pub Bytes : Type 0
+Bytes = List ℕ
+
+-- A hit requires byte identity with a clean transform of that slot.
+-- An edit may replace any number of bytes with any other number.
+pub data Slots : Type 0 where
+  end : Slots
+  hit : (cached fresh : Bytes) → cached ≡ fresh → Slots → Slots
+  edit : Bytes → Bytes → Slots → Slots
+
+abbrev pub previous : Slots → Bytes → Bytes
+previous end post = post
+previous (hit cached fresh same rest) post = cached ++ previous rest post
+previous (edit stale fresh rest) post = stale ++ previous rest post
+
+abbrev pub clean : Slots → Bytes → Bytes
+clean end post = post
+clean (hit cached fresh same rest) post = fresh ++ clean rest post
+clean (edit stale fresh rest) post = fresh ++ clean rest post
+
+-- A patch does not contain the bytes of any hit. Both lengths are measured
+-- in the original buffer, relative to the previous edited slot's end.
+pub data Patches : Type 0 where
+  finish : Patches
+  replace : (gap removed : ℕ) → Bytes → Patches → Patches
+
+abbrev pub plan : Slots → ℕ → Patches
+plan end gap = finish
+plan (hit cached fresh same rest) gap = plan rest (gap + length cached)
+plan (edit stale fresh rest) gap = replace gap (length stale) fresh (plan rest 0)
+
+abbrev pub apply_edits : Patches → Bytes → Bytes
+apply_edits finish source = source
+apply_edits (replace gap removed fresh rest) source =
+    take gap source ++ (fresh ++ apply_edits rest (drop removed (drop gap source)))
+
+-- The invariant allows an arbitrary pending run of unchanged modules.
+-- At a replacement, consume the run, skip exactly one old slot, and reset.
+pub incremental_eq_clean : (slots : Slots) (pre post : Bytes) →
+    apply_edits (plan slots (length pre)) (pre ++ previous slots post) ≡ pre ++ clean slots post
+incremental_eq_clean end pre post = refl
+incremental_eq_clean (hit cached fresh same rest) pre post =
+    ap (λ n. apply_edits (plan rest n) (pre ++ (cached ++ previous rest post)))
+       (sym (length-append pre cached))
+    ∙ ap (apply_edits (plan rest (length (pre ++ cached))))
+         (sym (append_assoc pre cached (previous rest post)))
+    ∙ incremental_eq_clean rest (pre ++ cached) post
+    ∙ append_assoc pre cached (clean rest post)
+    ∙ ap (λ body. pre ++ (body ++ clean rest post)) same
+incremental_eq_clean (edit stale fresh rest) pre post =
+    rw (take_left pre (stale ++ previous rest post),
+        drop_left pre (stale ++ previous rest post),
+        drop_left stale (previous rest post))
+       (ap (λ tail. pre ++ (fresh ++ tail)) (incremental_eq_clean rest [] post))
+
+-- Derive the buffer allocation rule without truncated natural subtraction.
+abbrev pub removed_bytes : Patches → ℕ
+removed_bytes finish = 0
+removed_bytes (replace gap removed fresh rest) = removed + removed_bytes rest
+
+abbrev pub inserted_bytes : Patches → ℕ
+inserted_bytes finish = 0
+inserted_bytes (replace gap removed fresh rest) = length fresh + inserted_bytes rest
+
+pub length_balance : (slots : Slots) (post : Bytes) (gap : ℕ) →
+    length (clean slots post) + removed_bytes (plan slots gap) ≡
+    length (previous slots post) + inserted_bytes (plan slots gap)
+length_balance end post gap = refl
+length_balance (hit cached fresh same rest) post gap =
+    rw (length-append fresh (clean rest post), length-append cached (previous rest post))
+       (omega (ap length same, length_balance rest post (gap + length cached)))
+length_balance (edit stale fresh rest) post gap =
+    rw (length-append fresh (clean rest post), length-append stale (previous rest post))
+       (omega (length_balance rest post 0))
+
+pub allocation_exact : (slots : Slots) (pre post : Bytes) →
+    length (apply_edits (plan slots (length pre)) (pre ++ previous slots post))
+      + removed_bytes (plan slots (length pre)) ≡
+    length (pre ++ previous slots post) + inserted_bytes (plan slots (length pre))
+allocation_exact slots pre post =
+    rw (incremental_eq_clean slots pre post, length-append pre (clean slots post),
+        length-append pre (previous slots post))
+       (omega (length_balance slots post (length pre)))

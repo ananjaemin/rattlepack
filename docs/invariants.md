@@ -39,7 +39,47 @@ imports and changes, and a 12,000-node chain.
 ## Scope
 
 These are finite executable checks. The Darwin driver uses the baseline ARM64
-backend and links with `--unproved`. No Rattle proof or machine-code correctness
-guarantee is claimed. The graph tests start after parsing and resolution. They
+backend and links with `--unproved`. The source proofs below do not cover machine code.
+The graph tests start after parsing and resolution. They
 cannot establish that a source graph includes every dependency a particular
 Babel configuration or runtime will introduce.
+
+## Rattle proofs for traversal and incremental assembly
+
+Run `npm run prove:graph` after setup on Apple Silicon. The first run
+downloads the matching [Rattle port source](https://github.com/punnerud/rattle/tree/07a12b43d647f6d9bffb1625e9fc3f532fa7367e)
+and checks the archive digest. A trusted checkout of that revision can
+supply its `rattle/` directory via `RATTLE_SOURCE`. The driver caches
+checked logic under `.darwin/proof-cache` by default.
+
+The checker reads [the production module](../src/graph_rules.rt) as a
+standalone crate. Its [AnTT proofs](../verification/proofs/Lib.antt)
+discharge these obligations for all representable inputs.
+
+- `extend(count, id, limit)` returns zero for an invalid ID. Otherwise
+  it returns the least size covering the ID and preserving the old range,
+  namely `max(count, id + 1)`. If the original count fits the limit, so
+  does the result. The addition cannot overflow.
+- `cyclic(size, self_loop)` returns true exactly when the size exceeds
+  one or the self-loop flag is true. The graph caller supplies a nonempty
+  strongly connected component and checks the flag only for singletons.
+- `claim(available)` returns the prior eligibility flag and clears it.
+  Both forward discovery and reverse invalidation mark before enqueueing.
+- `advance(start, width, limit)` requires a starting offset within the limit.
+  It returns the exact sum when it fits, or zero if it exceeds the limit.
+  Both arithmetic operations are overflow-safe. The production graph
+  cursors and resized watch edit planner use this function.
+
+All four functions are total under their contracts. The driver runs interface,
+contracts, theorem and typing with `--prove-only`. Inspect `.darwin/graph-proof/graph_rules.theorem`
+and `.darwin/graph-proof/graph_rules.typing` after a successful run.
+As a negative control, changing the `id < count` branch to return `id`
+in a disposable copy breaks coverage and monotonicity for count 1, ID 0,
+limit 1.
+
+The same theorem step checks the [reachability and reverse invalidation
+proof](reach-proof.md) for valid, drained traversal traces and the
+[incremental assembly proof](incremental-proof.md) for a fixed layout.
+These are algorithm models. The checker does not establish the full
+stack and queue implementations, the JavaScript caller, SCC discovery,
+or ARM64 code generation. The executable still builds with `--unproved`.

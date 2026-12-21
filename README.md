@@ -11,7 +11,9 @@ Build iOS and Android bundles and serve local HMR without loading Metro.
 
 [Quick start](#quick-start) · [Local HMR](#local-hmr) · [Production bundles](#production-bundles) · [Workspace analysis](#workspace-analysis) · [Documentation](#documentation)
 
-[Release notes](CHANGELOG.md) · For incremental JS builds, use `--watch` without `--map`, `--assets` or `--hbc`. Changes to dependencies trigger full graph discovery.
+[Release notes](CHANGELOG.md) · For incremental JS builds, use `--watch` without `--map`, `--assets` or `--hbc`. Small local JS and TS import changes reuse the graph and relink the bundle.
+
+[Graph and incremental proofs · scope](docs/invariants.md) · [Rocket.Chat benchmarks](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
 ## Persistent Babel cache
 

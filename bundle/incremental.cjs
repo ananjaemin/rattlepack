@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const { Worker } = require('node:worker_threads');
+const { expand, linkWatch, reindex, createResolver } = require('./relink.cjs');
 const { bundle } = require('./index.cjs');
 const { TransformCache } = require('./cache.cjs');
 
@@ -8,18 +9,20 @@ const { TransformCache } = require('./cache.cjs');
 // skip discovery. The disk snapshot always remains the last fully linked build.
 function incremental(options, { reuseOutput = false } = {}) {
   const cache = new TransformCache();
+  const resolver = createResolver();
+  const bodies = new WeakMap();
   const session = { pool: [] };
+  const workerStopped = Symbol('worker stopped');
   cache.watch = session;
-  let worker,
-    layout,
+  let layout,
+    previous,
     closed = false;
 
   async function reset() {
+    previous = null;
     layout = null;
     const workers = session.pool.splice(0);
-    if (worker) workers.push(worker);
-    worker = null;
-    await Promise.all(workers.map((w) => w.terminate()));
+    await Promise.all([resolver.close(), ...workers.map((w) => w.terminate())]);
   }
 
   async function full() {
@@ -38,25 +41,28 @@ function incremental(options, { reuseOutput = false } = {}) {
       await reset();
       return result;
     }
-    worker =
-      session.pool.pop() ??
-      new Worker(require.resolve('../standalone/worker.cjs'), { workerData: session.options });
-    worker.on('error', () => {
-      layout = null;
-    });
-    worker.on('exit', () => {
-      layout = null;
-    });
-    const { sections, opts, refs } = capture;
+    for (const worker of session.pool) observe(worker);
+    ensureWorkers(1);
+    await install(result, capture, new Map(state.snapshot.found), new Set(state.inputs));
+    return result;
+  }
+
+  async function install(result, capture, found, inputs) {
+    const { sections, opts, refs, main, roots } = capture;
     const slots = new Map();
     // Offset zero belongs to the prelude. Each module includes its leading
     // newline. Only accept a layout that matches the native linker's bytes.
-    const initial = Buffer.from(result.code);
+    const assembled = Buffer.isBuffer(result.code);
+    const initial = assembled ? result.code : Buffer.from(result.code);
     const offsets = new Uint32Array(sections.modules.length + 1);
     let offset = Buffer.byteLength(sections.pre);
     for (const [slot, [id, code]] of sections.modules.entries()) {
       slots.set(id, slot);
       offsets[slot] = offset;
+      if (assembled) {
+        offset += 1 + Buffer.byteLength(code);
+        continue;
+      }
       const chunk = Buffer.from('\n' + code);
       if (!initial.subarray(offset, offset + chunk.length).equals(chunk)) {
         await reset();
@@ -71,18 +77,117 @@ function incremental(options, { reuseOutput = false } = {}) {
       buffer: initial,
       refs,
       id: opts.createModuleId,
-      found: state.snapshot.found,
-      inputs: new Set(state.inputs),
-
+      found,
+      inputs,
+      main,
+      roots,
       modules: result.modules,
       assets: result.assets,
     };
-    await Promise.all(session.pool.splice(0).map((w) => w.terminate()));
-    return result;
   }
 
-  function transform(file, source) {
-    const w = worker;
+  async function relink(current, outputs, start) {
+    const found = new Map(current.found);
+    const inputs = new Set(current.inputs);
+    const ok = await expand(found, outputs, session.options.platform, resolver.resolve, async (files) => {
+      const count = Math.min(files.length, options.workers ?? 4);
+      ensureWorkers(count);
+      const results = new Array(files.length);
+      let next = 0;
+      // Each worker owns one in-flight transform. Collect its accumulated
+      // Babel inputs on its last request, once per discovery layer.
+      await Promise.all(
+        session.pool.slice(0, count).map(async (worker) => {
+          let index = next++;
+          while (index < files.length) {
+            const file = files[index];
+            const last = next >= files.length;
+            const data = await transform(file, fs.readFileSync(file, 'utf8'), worker, last);
+            results[index] = [file, data.output];
+            for (const input of data.inputs ?? []) inputs.add(input);
+            if (last) break;
+            index = next++;
+            if (index >= files.length && session.options.babel) {
+              const report = await transform(null, undefined, worker);
+              for (const input of report.inputs) inputs.add(input);
+            }
+          }
+        }),
+      );
+      return new Map(results);
+    });
+    if (!ok || [...outputs.keys()].some((file) => inputs.has(file))) return full();
+    const transformed = performance.now();
+    let result;
+    if (!session.options.dev && (!options.capture || options.restoreGraph)) {
+      layout = reindex(current, found, inputs, session.options.worklets, bodies);
+      options.restoreGraph?.({ dependencies: found });
+      result = { code: layout.buffer, modules: layout.modules, assets: layout.assets };
+    } else {
+      let capture;
+      result = require('../standalone/index.cjs').assemble(found, current.main, current.roots, {
+        ...session.options,
+        linker: linkWatch,
+        capture(data) {
+          capture = data;
+        },
+      });
+      // Assembly traverses from the original roots, assigning fresh deterministic
+      // IDs. Drop unreachable nodes so re-import reads the latest on-disk source.
+      for (const file of found.keys()) if (!capture.graph.dependencies.has(file)) found.delete(file);
+      if (options.restoreGraph) options.restoreGraph(capture.graph);
+      else options.capture?.(capture);
+      await install(result, capture, found, inputs);
+    }
+    // Keep one alternate checked layout. Only a complete batch on the
+    // same importer can switch back without discovering the graph again.
+    previous = null;
+    if (layout && outputs.size === 1 && (!options.capture || options.restoreGraph)) {
+      const detached = [];
+      for (const file of current.found.keys()) {
+        if (!found.has(file)) detached.push(file);
+        if (detached.length > 64) break;
+      }
+      if (detached.length <= 64 && detached.every((file) => /\.[cm]?[jt]sx?$/.test(file))) {
+        const attached = [...found.keys()].filter((file) => !current.found.has(file));
+        if (attached.length <= 64)
+          previous = { importer: outputs.keys().next().value, layout: current, detached, attached };
+      }
+    }
+    const count = [...found.keys()].filter((file) => outputs.has(file) || !current.found.has(file)).length;
+    return {
+      ...result,
+      engine: 'standalone',
+      transformed: count,
+      hits: result.modules - count,
+      timings: {
+        incremental: true,
+        relink: true,
+        graphAndTransforms: +(transformed - start).toFixed(2),
+        linkAndMap: +(performance.now() - transformed).toFixed(2),
+        total: +(performance.now() - start).toFixed(2),
+      },
+    };
+  }
+
+  function observe(worker) {
+    const invalidate = () => {
+      if (session.pool.includes(worker)) layout = null;
+    };
+    worker.on('error', invalidate);
+    worker.on('exit', invalidate);
+  }
+
+  function ensureWorkers(count) {
+    while (session.pool.length < count) {
+      const worker = new Worker(require.resolve('../standalone/worker.cjs'), { workerData: session.options });
+      observe(worker);
+      session.pool.push(worker);
+    }
+  }
+
+  function transform(file, source, w = session.pool[0], incremental = true) {
+    if (w.threadId === -1) return Promise.reject(workerStopped);
     return new Promise((resolve, reject) => {
       function finish() {
         w.off('message', message);
@@ -94,7 +199,7 @@ function incremental(options, { reuseOutput = false } = {}) {
         reject(error);
       }
       function exit() {
-        fail(Error('Incremental transform worker exited'));
+        fail(workerStopped);
       }
       function message(data) {
         finish();
@@ -104,13 +209,54 @@ function incremental(options, { reuseOutput = false } = {}) {
       w.once('message', message);
       w.once('error', fail);
       w.once('exit', exit);
-      w.postMessage({ path: file, source, incremental: true });
+      w.postMessage({ path: file, source, incremental });
     });
+  }
+
+  function matches(mod, output) {
+    const deps = mod.dependencies;
+    return (
+      deps.length === output.dependencies.length &&
+      deps.every(({ request, key, mode }, i) => {
+        const next = output.dependencies[i];
+        return request === next.request && mode === next.mode && key === next.key;
+      })
+    );
+  }
+
+  async function restore(current, outputs) {
+    if (!previous) return false;
+    const { importer, layout: target, detached, attached } = previous;
+    if (!matches(target.found.get(importer), outputs.get(importer))) return false;
+    // A pruned file may have changed while it was outside the active graph.
+    // Re-transform it and reject the layout if its dependency slots changed.
+    const fresh = new Map();
+    for (const file of detached) {
+      const mod = target.found.get(file);
+      if (
+        current.inputs.has(file) ||
+        mod.dependencies.some((edge) => edge.path.startsWith('\0')) ||
+        !fs.lstatSync(file, { throwIfNoEntry: false })?.isFile() ||
+        fs.realpathSync.native(file) !== file
+      )
+        return false;
+      const { output, inputs } = await transform(file, fs.readFileSync(file, 'utf8'));
+      for (const input of inputs ?? []) current.inputs.add(input);
+      if (!matches(mod, output)) return false;
+      fresh.set(file, output);
+    }
+    if (current.inputs.has(importer)) return false;
+    for (const [file, output] of fresh) outputs.set(file, output);
+    target.inputs = current.inputs;
+    options.restoreGraph?.({ dependencies: target.found });
+    previous = { importer, layout: current, detached: attached, attached: detached };
+    layout = target;
+    return true;
   }
 
   async function update(files) {
     const start = performance.now();
-    const current = layout;
+    let current = layout;
     if (!current || !files?.size) return full();
     for (const file of files) {
       const mod = current.found.get(file);
@@ -124,20 +270,22 @@ function incremental(options, { reuseOutput = false } = {}) {
       )
         return full();
     }
-    const edits = [];
+    if (previous && (files.size !== 1 || !files.has(previous.importer))) previous = null;
+    const outputs = new Map();
+    let changed = false;
     for (const file of files) {
       const { output, inputs } = await transform(file, fs.readFileSync(file, 'utf8'));
       for (const input of inputs ?? []) current.inputs.add(input);
       if (current.inputs.has(file)) return full();
-      const deps = current.found.get(file).dependencies;
-      if (
-        deps.length !== output.dependencies.length ||
-        deps.some(({ request, key, mode }, i) => {
-          const next = output.dependencies[i];
-          return request !== next.request || mode !== next.mode || key !== next.key;
-        })
-      )
-        return full();
+      outputs.set(file, output);
+      if (!matches(current.found.get(file), output)) changed = true;
+    }
+    if (changed) {
+      if (!(await restore(current, outputs))) return relink(current, outputs, start);
+      current = layout;
+    }
+    const edits = [];
+    for (const [file, output] of outputs) {
       const id = current.id(file);
       const slot = current.slots.get(id);
       const chunk = Buffer.from(
@@ -145,27 +293,36 @@ function incremental(options, { reuseOutput = false } = {}) {
       );
       edits.push({ slot, chunk });
     }
+
+    // Snapshot nodes are also owned by the disk cache. Never mutate them.
+    for (const [file, output] of outputs) current.found.set(file, { ...current.found.get(file), output });
     const transformed = performance.now();
     // CLI writes finish synchronously before the next batch. Library callers
     // keep their own immutable output, even when a later edit has equal size.
     const { offsets } = current;
     const sorted = edits.sort((a, b) => a.slot - b.slot);
-    const delta = sorted.reduce(
-      (sum, { slot, chunk }) => sum + chunk.length - (offsets[slot + 1] - offsets[slot]),
-      0,
-    );
-    const bytes = current.buffer.length + delta;
-    const inPlace =
-      reuseOutput && sorted.every(({ slot, chunk }) => chunk.length === offsets[slot + 1] - offsets[slot]);
+    const resized = sorted.some(({ slot, chunk }) => chunk.length !== offsets[slot + 1] - offsets[slot]);
+    let plan;
+    if (resized) {
+      // Only send byte ranges. The native planner advances a checked cursor
+      // for each unchanged gap, replacement and the unchanged trailer.
+      const row = ['patch-v1', current.buffer.length];
+      for (const { slot, chunk } of sorted) row.push(offsets[slot], offsets[slot + 1], chunk.length);
+      const response = await resolver.resolve([row.join('\t')]);
+      plan = response && JSON.parse(response[0]);
+      if (!Array.isArray(plan) || plan.length !== sorted.length + 1) return full();
+    }
+    const bytes = resized ? plan[sorted.length] : current.buffer.length;
+    const inPlace = reuseOutput && !resized;
     const code = inPlace ? current.buffer : Buffer.allocUnsafe(bytes);
     let cursor = 0,
       shift = 0,
       adjusted = 0;
-    for (const { slot, chunk } of sorted) {
+    for (const [index, { slot, chunk }] of sorted.entries()) {
       const start = offsets[slot],
         end = offsets[slot + 1];
       if (!inPlace) current.buffer.copy(code, cursor + shift, cursor, start);
-      chunk.copy(code, start + shift);
+      chunk.copy(code, resized ? plan[index] : start);
       if (shift) for (let i = adjusted; i <= slot; i++) offsets[i] += shift;
       adjusted = slot + 1;
       shift += chunk.length - (end - start);
@@ -179,29 +336,45 @@ function incremental(options, { reuseOutput = false } = {}) {
       engine: 'standalone',
       modules: current.modules,
       assets: current.assets,
-      transformed: files.size,
-      hits: current.modules - files.size,
+      transformed: outputs.size,
+      hits: current.modules - outputs.size,
       timings: {
         incremental: true,
+        ...(changed ? { relink: true, layoutHit: true } : {}),
         graphAndTransforms: +(transformed - start).toFixed(2),
         linkAndMap: +(performance.now() - transformed).toFixed(2),
         total: +(performance.now() - start).toFixed(2),
       },
     };
   }
-  return {
-    async build(files) {
-      if (closed) throw Error('Watch session closed');
-      try {
-        return await update(files);
-      } catch (error) {
-        await reset();
-        throw error;
-      }
-    },
-    async close() {
-      closed = true;
+  // Each worker has a single message channel. Drain accepted requests before
+  // terminating it, including when SIGTERM arrives during an edit.
+  let tail = Promise.resolve();
+  async function run(files) {
+    try {
+      return await update(files);
+    } catch (error) {
       await reset();
+      if (error === workerStopped) return full();
+      throw error;
+    }
+  }
+  return {
+    build(files) {
+      if (closed) return Promise.reject(Error('Watch session closed'));
+      const result = tail.then(() => run(files));
+      tail = result.then(
+        () => {},
+        () => {},
+      );
+      return result;
+    },
+    close() {
+      if (!closed) {
+        closed = true;
+        tail = tail.then(reset);
+      }
+      return tail;
     },
   };
 }
