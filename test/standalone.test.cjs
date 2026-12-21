@@ -71,3 +71,64 @@ test('indexed maps retain original TypeScript, module offsets and source-only ed
   assert.notEqual(next.map,initial.map);
   assert.equal(execute(next.code),42);
 });
+
+test('compact slots preserve live exports, Unicode, repeated imports and indexed maps',async t=>{
+  const {opts,write} = fixture(t);
+  write('lib.ios.ts','export let answer=41; export function inc(){answer++}');
+  write('index.ts',[
+    'import {answer,inc} from "./lib";',
+    'globalThis.label="한글😃";',
+    'inc();',
+    'globalThis.answer=answer;',
+  ].join('\n'));
+  const result = await bundle({...opts,sourceMap:'app.map'});
+  assert.ok(!result.code.includes('./lib'));
+  assert.equal(execute(result.code),42);
+  const {decode} = require('@jridgewell/sourcemap-codec');
+  const {sections} = JSON.parse(result.map);
+  assert.equal(sections.length,2);
+  for (const {offset,map} of sections) {
+    const code = result.code.split('\n')[offset.line];
+    assert.ok(code.startsWith('__p('));
+    const entries = decode(map.mappings).flat().filter(segment=>segment.length>=4);
+    assert.ok(entries.length);
+    assert.ok(entries.every(([column,,line])=>column<=code.length &&
+      line<map.sourcesContent[0].split('\n').length));
+    if (map.sources[0]==='index.ts') assert.ok(entries.some(segment=>segment[2]===3));
+  }
+});
+
+test('compact JSON preserves negative zero, escaped strings and own __proto__ properties',async t=>{
+  const {opts,write} = fixture(t);
+  write('index.ts',`const a=require('./a.json'), b=require('./b.json');
+    globalThis.answer=Object.is(a.n,-0) && a.label==='a   b' &&
+    Object.prototype.hasOwnProperty.call(b,'__proto__') && b.__proto__.answer;`);
+  write('a.json','{ "n": -0, "label": "a   b" }');
+  write('b.json','{"__proto__":{"answer":42}}');
+  assert.equal(execute((await bundle(opts)).code),42);
+});
+
+test('production compaction falls back for local require bindings and indirect uses',()=>{
+  const {compact} = require('../standalone/compact.cjs');
+  const deps = [{name:'./a'}];
+  for (const code of ['function f(require){return require("./a")}', 'const f=require;f("./a")',
+    'require(name)', 'eval("require")','const __rpDefine=1']) assert.equal(compact(code,deps),null);
+  const result = compact('exports.label="한😃";exports.x=require("./a")+require("./a")',deps);
+  assert.ok(!result.code.includes('./a'));
+  let label;
+  vm.runInNewContext(result.code,{__p(factory) {
+    const exports = {};
+    factory(slot=>slot===0?21:0,{},exports);
+    assert.equal(exports.x,42);
+    label = exports.label;
+  }});
+  assert.equal(label,'한😃');
+});
+
+test('nested Object implementations keep their own property descriptor calls',()=>{
+  const {compact} = require('../standalone/compact.cjs');
+  const result = compact('exports.f=function(Object){return Object.defineProperty(exports,"__esModule",{value:!0})}',[]);
+  const exports = {};
+  vm.runInNewContext(result.code,{__p:factory=>factory(null,{},exports)});
+  assert.equal(exports.f({defineProperty:()=>42}),42);
+});

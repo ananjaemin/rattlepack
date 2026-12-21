@@ -38,6 +38,8 @@ for platform in ios android; do
     -out "$fixture/$platform-fast.hbc" "$fixture/$platform-fast.js"
   test -s "$fixture/$platform-fast.hbc"
   test -n "$(find "$fixture/$platform-native-assets" -type f -print -quit)"
+  # Reject regressions in shipped JS size on the same release fixture.
+  test "$(wc -c < "$fixture/$platform-fast.js")" -lt "$(wc -c < "$fixture/$platform.js")"
   node scripts/check-registration.cjs "$fixture/$platform-fast.js" "$platform"
 done
 NODE_OPTIONS="$guard" HOT_SMOKE=1 node bench/hot.cjs "$app"

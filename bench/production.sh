@@ -1,0 +1,43 @@
+#!/bin/bash
+# Run only on a trusted machine. Metro loads JavaScript from the selected project.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+fixture=$(mktemp -d)
+trap 'rm -rf "$fixture"' EXIT
+case "${1:-}" in
+  template|rntester)
+    (
+      cd "$fixture"
+      archive=$(npm pack --silent @react-native-community/template@0.89.1)
+      tar -xzf "$archive"
+      cd package/template
+      npm install --ignore-scripts --no-audit --no-fund >&2
+    )
+    app="$fixture/package/template"
+    if [[ "$1" == rntester ]]; then
+      git clone --depth 1 --branch v0.89.1 --filter=blob:none --sparse \
+        https://github.com/facebook/react-native.git "$fixture/rn" >&2
+      git -C "$fixture/rn" sparse-checkout set packages/rn-tester packages/react-native-test-library \
+        packages/react-native-popup-menu-android >&2
+      test "$(git -C "$fixture/rn" rev-parse HEAD)" = 83347d9dad0e9049beaa0ed77826832534af0bc2
+      packages="$fixture/rn/packages"
+      cp -R "$packages/rn-tester" "$app/tester"
+      mkdir "$app/test-library"
+      for lib in apple common; do
+        cp -R "$packages/react-native-test-library/$lib" "$app/test-library/$lib"
+        ln -s "../test-library/$lib" "$app/node_modules/react-native-test-library-$lib"
+      done
+      cp -R "$packages/react-native-popup-menu-android" "$app/node_modules/@react-native/popup-menu-android"
+    fi
+    ;;
+  rocket)
+    app="$fixture/rocket"
+    mkdir "$app"
+    sha=69a5449809c7211b8b4aca1c471413484a28454e
+    curl -fsSL "https://codeload.github.com/RocketChat/Rocket.Chat.ReactNative/tar.gz/$sha" |
+      tar -xz --strip-components=1 -C "$app"
+    (cd "$app" && npx --yes pnpm@10.33.4 install --frozen-lockfile --ignore-scripts >&2)
+    ;;
+  *) echo 'Usage: bash bench/production.sh template|rntester|rocket' >&2; exit 1 ;;
+esac
+node bench/production.cjs "$app" "$1"

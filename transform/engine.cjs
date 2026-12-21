@@ -47,7 +47,7 @@ function emittedNames(code,handwritten) {
   return [...names];
 }
 
-async function compile(source, filename, {dev = false, minify = false, sourcemap = true} = {}) {
+async function compile(source, filename, {dev = false, minify = false, sourcemap = true, compact} = {}) {
   if (!/\.[jt]sx?$/.test(filename) || /(^|[/\\])node_modules[/\\]/.test(filename) ||
       /@flow\b|\brequire\s*\.\s*(context|resolve)|\bimport\s*\(|\bimport\s*\.\s*meta/.test(source)) return null;
   const modes = importModes(source,filename);
@@ -67,15 +67,19 @@ async function compile(source, filename, {dev = false, minify = false, sourcemap
       minify:minify ? {compress:true,mangle:true} : undefined,
     },
   });
-  return wrap(result.code, modes, result.map ? JSON.parse(result.map) : undefined,/\brequire\b|\\u/.test(source));
+  return wrap(result.code, modes, result.map ? JSON.parse(result.map) : undefined,/\brequire\b|\\u/.test(source),compact);
 }
 
-function wrap(body,modes,sourcemap,handwritten=false) {
+function wrap(body,modes,sourcemap,handwritten=false,compact) {
   const names = emittedNames(body,handwritten);
   const dependencies = names.map(name => {
     const isESMImport = modes.get(name) === 'import';
     return {name, data:{key:JSON.stringify([name,isESMImport]), asyncType:null, isESMImport, locs:[]}};
   });
+  if (compact) {
+    const optimized = compact(body,dependencies,sourcemap);
+    if (optimized) return optimized;
+  }
   // Keep generated locations intact. The adapter translates specifiers into
   // Metro's numeric dependency slots without editing the transformed body.
   const dispatch = names.map((name,i) =>

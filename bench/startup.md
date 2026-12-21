@@ -1,8 +1,8 @@
-# Initial bundle generation
+# Initial bundle generation in 0.3.0
 
 Run `node bench/startup.cjs "$APP"` after setup with the installed React Native
 0.89.1 community template. See [raw samples](startup.json) and the
-[median table](../README.md#performance). This run used Node 24.22.1,
+[median table](https://github.com/ananjaemin/rattlepack/blob/010eaeb7da6e399a334b4b4f0d2511e98966a378/README.md#performance). This run used Node 24.22.1,
 Metro 0.88.2 and four workers on a shared Apple M1 Max.
 
 Each of three pairs per platform and mode alternates tool order. Each tool

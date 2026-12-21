@@ -20,3 +20,11 @@ test('Flow component syntax, enum initialization and conditional imports survive
     assert.ok(sourcemap.mappings);
   }
 });
+
+test('Flow fallback handles literal greater-than signs in JSX text',()=>{
+  const {code} = transformVendor('export component Hint(){return <Box>api level >= 26</Box>}',
+    'Hint.js',{dev:false,minify:true});
+  const exports = {};
+  vm.runInNewContext(code,{exports,require:()=>({jsx:(_,props)=>props.children}),Box:'Box'});
+  assert.equal(exports.Hint(),'api level >= 26');
+});

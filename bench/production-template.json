@@ -1,0 +1,121 @@
+{
+  "fixture": "template",
+  "cpu": "Apple M1 Max",
+  "node": "v24.22.1",
+  "rn": "0.89.1",
+  "metro": "0.88.2",
+  "hermes": "260318099.0.9",
+  "workers": 4,
+  "samples": [
+    {
+      "platform": "ios",
+      "entry": "index.js",
+      "metro": {
+        "emptyMs": 18617.29,
+        "bytes": 812229,
+        "assets": 2,
+        "warmMs": 2661.79,
+        "gzip": 205917,
+        "hbc": 1193533
+      },
+      "rattle": {
+        "emptyMs": 3790.44,
+        "bytes": 762075,
+        "assets": 2,
+        "modules": 529,
+        "warmMs": 132.97,
+        "gzip": 212361,
+        "hbc": 1187664
+      }
+    },
+    {
+      "platform": "ios",
+      "entry": "index.js",
+      "rattle": {
+        "emptyMs": 3236.91,
+        "bytes": 762075,
+        "assets": 2,
+        "modules": 529,
+        "warmMs": 131.18
+      },
+      "metro": {
+        "emptyMs": 15374.14,
+        "bytes": 812229,
+        "assets": 2,
+        "warmMs": 1385.94
+      }
+    },
+    {
+      "platform": "ios",
+      "entry": "index.js",
+      "metro": {
+        "emptyMs": 8054.25,
+        "bytes": 812229,
+        "assets": 2,
+        "warmMs": 1396.69
+      },
+      "rattle": {
+        "emptyMs": 2419.03,
+        "bytes": 762075,
+        "assets": 2,
+        "modules": 529,
+        "warmMs": 110.32
+      }
+    },
+    {
+      "platform": "android",
+      "entry": "index.js",
+      "rattle": {
+        "emptyMs": 1446.35,
+        "bytes": 766033,
+        "assets": 2,
+        "modules": 532,
+        "warmMs": 73.74,
+        "gzip": 213154,
+        "hbc": 1192529
+      },
+      "metro": {
+        "emptyMs": 13767.66,
+        "bytes": 815633,
+        "assets": 2,
+        "warmMs": 2078.47,
+        "gzip": 206917,
+        "hbc": 1197037
+      }
+    },
+    {
+      "platform": "android",
+      "entry": "index.js",
+      "metro": {
+        "emptyMs": 13353.07,
+        "bytes": 815633,
+        "assets": 2,
+        "warmMs": 1113.91
+      },
+      "rattle": {
+        "emptyMs": 1855.13,
+        "bytes": 766033,
+        "assets": 2,
+        "modules": 532,
+        "warmMs": 101.02
+      }
+    },
+    {
+      "platform": "android",
+      "entry": "index.js",
+      "rattle": {
+        "emptyMs": 1786.24,
+        "bytes": 766033,
+        "assets": 2,
+        "modules": 532,
+        "warmMs": 92.89
+      },
+      "metro": {
+        "emptyMs": 12189,
+        "bytes": 815633,
+        "assets": 2,
+        "warmMs": 1527.86
+      }
+    }
+  ]
+}

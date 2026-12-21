@@ -1,0 +1,76 @@
+'use strict';
+const {parseSync,Visitor} = require('oxc-parser');
+const swc = require('@swc/core');
+
+// Production factories receive a slot loader. Never rewrite a string, comment,
+// shadowed binding or indirect reference that happens to spell "require".
+function compact(body,dependencies,sourcemap) {
+  if (body.includes('__rpDefine') || /\beval\s*\(/.test(body)) return null;
+  const slots = new Map(dependencies.map(({name},i)=>[name,i]));
+  let packed = body;
+  if (body.includes('require') || body.includes('Object.defineProperty')) {
+    const ast = parseSync('factory.js',body);
+    if (ast.errors.length) return null;
+    const edits = [];
+    // A nested function can supply its own Object implementation.
+    // Restrict sharing to SWC's module-level expression statements.
+    const top = new Set();
+    for (const stmt of ast.program.body) {
+      if (stmt.type!=='ExpressionStatement') continue;
+      const expr = stmt.expression;
+      for (const node of expr.type==='SequenceExpression' ? expr.expressions : [expr]) top.add(node.start);
+    }
+    const canShare = !body.includes('\\u') &&
+      !/\b(?:let|var|const|class|function)\s+Object\b/.test(body);
+    function replace(start,end,text) {
+      edits.push([start,end,text.padEnd(end-start)]);
+    }
+    let identifiers = 0, calls = 0;
+    new Visitor({
+      Identifier(node) { if (node.name==='require') identifiers++; },
+      CallExpression(node) {
+        // Only share SWC's exact descriptors. Keep the getter itself so
+        // live bindings and circular imports retain their original behavior.
+        if (canShare && top.has(node.start) && node.callee.type==='MemberExpression' &&
+            body.startsWith('Object.defineProperty(exports,',node.start)) {
+          const call = body.slice(node.start,node.end);
+          if (call==='Object.defineProperty(exports,"__esModule",{value:!0})') {
+            replace(node.start,node.end,'__rpDefine(exports)');
+          } else if (/^Object\.defineProperty\(exports,"[a-zA-Z_$][\w$]*",\{enumerable:!0,get:function\(\)\{return [\w$]+\}\}\)$/.test(call)) {
+            const [,key,desc] = node.arguments;
+            replace(node.start,key.start,'__rpDefine(exports,');
+            replace(desc.start,desc.start+'{enumerable:!0,get:'.length,'');
+            replace(node.end-2,node.end-1,'');
+          }
+        }
+        if (node.callee.type!=='Identifier' || node.callee.name!=='require' || node.arguments.length!==1) return;
+        const arg = node.arguments[0];
+        if (arg.type!=='Literal' || !slots.has(arg.value)) return;
+        const slot = String(slots.get(arg.value));
+        const width = arg.end-arg.start;
+        if (width<slot.length || /[\r\n]/.test(body.slice(arg.start,arg.end))) return;
+        calls++;
+        edits.push([arg.start,arg.end,slot.padEnd(width)]);
+      },
+    }).visit(ast.program);
+    if (calls!==identifiers) return null;
+    // Keep the same UTF-16 columns until the minifier composes the maps.
+    const chunks = [];
+    let cursor = 0;
+    for (const [start,end,value] of edits.sort((a,b)=>a[0]-b[0])) {
+      if (start<cursor) return null;
+      chunks.push(body.slice(cursor,start),value);
+      cursor = end;
+    }
+    packed = chunks.join('')+body.slice(cursor);
+  }
+  const result = swc.transformSync('__p(function(require,module,exports,__rpDefine){\n'+packed+'\n});',{
+    isModule:false,swcrc:false,configFile:false,minify:true,
+    jsc:{target:'es2020',minify:{compress:true,mangle:true}},
+    sourceMaps:!!sourcemap,inlineSourcesContent:false,
+    inputSourceMap:sourcemap ? JSON.stringify({...sourcemap,mappings:';'+sourcemap.mappings}) : false,
+  });
+  if (!result.code.endsWith(');')) return null;
+  return {dependencies,code:result.code,sourcemap:result.map ? JSON.parse(result.map) : undefined,compact:true};
+}
+module.exports = {compact};

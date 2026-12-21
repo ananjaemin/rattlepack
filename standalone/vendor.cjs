@@ -31,7 +31,7 @@ function transformVendor(source,filename,{dev,minify,sourcemap}) {
     jsc:{
       parser:ts ? {syntax:'typescript',tsx:filename.endsWith('.tsx')} :
         {syntax:'flow',all:true,jsx:true},
-      target:'es2018',
+      target:minify && !dev ? 'es2020' : 'es2018',externalHelpers:minify && !dev && !filename.includes('/@swc/helpers/'),
       transform:{react:{runtime:'automatic'},optimizer:{globals:{vars:{
         __DEV__:String(dev),'process.env.NODE_ENV':JSON.stringify(dev?'development':'production'),
       }}}},
@@ -45,6 +45,13 @@ function transformVendor(source,filename,{dev,minify,sourcemap}) {
     // Hermes lowers Flow component/hook declarations to ordinary functions.
     const ast = require('hermes-parser').parse(source,{sourceFilename:filename,flow:'all',babel:true});
     lowerEnums(ast);
+    // Hermes accepts literal '>' and '}' in JSX text. SWC needs entities.
+    require('@babel/types').traverseFast(ast,node=>{
+      if (node.type==='JSXText' && /[>}]/.test(node.value)) {
+        const raw = node.extra?.raw ?? node.value.replaceAll('&','&amp;');
+        node.extra = {rawValue:node.value,raw:raw.replaceAll('>','&gt;').replaceAll('}','&#125;')};
+      }
+    });
     const lowered = require('@babel/generator').default(ast,{sourceMaps:sourcemap,sourceFileName:filename},source);
     result = swc.transformSync(lowered.code,{...opts,inputSourceMap:sourcemap?JSON.stringify(lowered.map):false});
   }

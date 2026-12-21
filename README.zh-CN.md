@@ -7,24 +7,24 @@
 
 无需加载 Metro 即可生成 iOS 和 Android 初始包并提供本地热更新。
 
-**0.3.0 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.89.1 和 Metro 0.88.2
+**0.3.1 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.89.1 和 Metro 0.88.2
 
-## 性能实测
+## 生产包大小
 
-在 Apple M1 Max 上使用 React Native 社区模板测试。下表为各项耗时的中位数，单位为毫秒，越低越好。
+下表为最小化后 JavaScript 的字节数，越小越好。
 
-| 构建 | Metro (ms) | Rattlepack (ms) |
-|---|---:|---:|
-| iOS · 开发 · 空缓存 | 9564.52 | 1832.64 |
-| iOS · 开发 · 已有缓存 | 1282.64 | 142.95 |
-| iOS · 生产 · 空缓存 | 14642.63 | 2868.26 |
-| iOS · 生产 · 已有缓存 | 1564.43 | 123.88 |
-| Android · 开发 · 空缓存 | 9573.47 | 1931.75 |
-| Android · 开发 · 已有缓存 | 1272.33 | 110.05 |
-| Android · 生产 · 空缓存 | 19664.84 | 2998.3 |
-| Android · 生产 · 已有缓存 | 2215.79 | 130.46 |
+| App | Metro | Rattlepack | Δ |
+|---|---:|---:|---:|
+| RNTester · iOS | 1607545 | 1538887 | −4.3% |
+| RNTester · Android | 1596492 | 1533592 | −3.9% |
+| Rocket.Chat i18n · iOS | 2919978 | 2287310 | −21.7% |
+| Rocket.Chat i18n · Android | 2924195 | 2291316 | −21.6% |
+| HelloWorld · iOS | 812229 | 762075 | −6.2% |
+| HelloWorld · Android | 815633 | 766033 | −6.1% |
 
-关闭源码映射，每种条件用新进程测量三次。该模板的生产版 JS 体积增加了约 41%。 [Benchmark](bench/startup.md) · [JSON](bench/startup.json)
+RNTester 和 HelloWorld 使用完整应用入口，Rocket.Chat 仅测试本地化模块。RNTester 的 gzip 体积更大，Hermes 字节码体积差异在 0.2% 以内。
+
+[JS · gzip · Hermes · ms](bench/production.md) · [0.3.0](bench/startup.md)
 
 ## 快速开始
 

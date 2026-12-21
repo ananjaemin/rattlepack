@@ -2,6 +2,8 @@
 const {parentPort,workerData:options} = require('node:worker_threads');
 const {compile,wrap} = require('../transform/engine.cjs');
 
+if (options.minify && !options.dev) options.compact = require('./compact.cjs').compact;
+
 async function transform(source,file) {
   const app = await compile(source,file,options);
   if (app) return {...app,local:true};
@@ -13,7 +15,7 @@ async function transform(source,file) {
     const {extract} = require('../graph/extract.cjs');
     for (const {request,mode} of extract(source,file)) modes.set(request,mode);
   }
-  return wrap(code,modes,sourcemap);
+  return wrap(code,modes,sourcemap,false,options.compact);
 }
 
 parentPort.on('message',async ({path,source})=>{

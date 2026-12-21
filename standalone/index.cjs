@@ -9,7 +9,7 @@ const {openCache} = require('./cache.cjs');
 const {prelude} = require('./runtime.cjs');
 const {link} = require('../bundle/link.cjs');
 
-const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|ttf|otf|woff2?|mp[34]|m4a|wav|pdf)$/i;
+const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|ttf|otf|woff2?|mp[34]|m4a|wav|xml|pdf)$/i;
 function bootstrap(root) {
   const app = createRequire(path.join(root,'package.json'));
   let rn;
@@ -24,7 +24,13 @@ function bootstrap(root) {
 function special(file,root,platform) {
   if (file.endsWith('.json')) {
     const source = fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'');
+    // Preserve numeric spelling (including -0), quoted whitespace and escapes.
+    // JSON.parse treats __proto__ as data while object literals do not.
     JSON.parse(source);
+    if (!source.includes('__proto__') && !source.includes('\\u') && !/[\u2028\u2029]/.test(source)) {
+      const literal = source.replace(/"(?:[^"\\]|\\.)*"|\s+/g,token=>token[0]==='"'?token:'');
+      return {code:'__d(function(g,r,d,a,m){m.exports='+literal+'});',dependencies:[]};
+    }
     return {code:'__d(function(g,r,d,a,m){m.exports=JSON.parse('+JSON.stringify(source)+')});',dependencies:[]};
   }
   const {assetData} = require('./assets.cjs');
@@ -64,7 +70,7 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
     if (sourceMap && !replay) {
       if (output.sourcemap) {
         const map = typeof output.sourcemap === 'string' ? JSON.parse(output.sourcemap) : output.sourcemap;
-        maps.push({offset:{line:line+1,column:0},map:{...map,sources:[path.relative(root,file)],
+        maps.push({offset:{line:line+(output.compact?0:1),column:0},map:{...map,sources:[path.relative(root,file)],
           sourcesContent:[fs.readFileSync(file,'utf8')]}});
       }
       line += code.split('\n').length;
@@ -109,6 +115,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     },
     save:store.save,
     missing(origin,request) {
+      if (/^@swc\/helpers\/_\/_[a-z0-9_]+$/.test(request)) return require.resolve(request);
       if (media.test(request) && request.startsWith('.')) return path.resolve(path.dirname(origin),request);
       return null;
     },

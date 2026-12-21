@@ -7,26 +7,26 @@ React Native build tools for Apple Silicon. Edit a component and send just the c
 
 Build iOS and Android bundles and serve local HMR without loading Metro.
 
-**0.3.0 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.89.1 and Metro 0.88.2
+**0.3.1 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.89.1 and Metro 0.88.2
 
 [Quick start](#quick-start) · [Local HMR](#local-hmr) · [Production bundles](#production-bundles) · [Workspace analysis](#workspace-analysis) · [Documentation](#documentation)
 
-## Performance
+## Production bundle size
 
-Median time in milliseconds on an Apple M1 Max using the React Native community template. Lower is faster.
+Minified JavaScript in bytes. Lower is better.
 
-| Build | Metro (ms) | Rattlepack (ms) |
-|---|---:|---:|
-| iOS · Development · Empty | 9564.52 | 1832.64 |
-| iOS · Development · Warm | 1282.64 | 142.95 |
-| iOS · Production · Empty | 14642.63 | 2868.26 |
-| iOS · Production · Warm | 1564.43 | 123.88 |
-| Android · Development · Empty | 9573.47 | 1931.75 |
-| Android · Development · Warm | 1272.33 | 110.05 |
-| Android · Production · Empty | 19664.84 | 2998.3 |
-| Android · Production · Warm | 2215.79 | 130.46 |
+| App | Metro | Rattlepack | Δ |
+|---|---:|---:|---:|
+| RNTester · iOS | 1607545 | 1538887 | −4.3% |
+| RNTester · Android | 1596492 | 1533592 | −3.9% |
+| Rocket.Chat i18n · iOS | 2919978 | 2287310 | −21.7% |
+| Rocket.Chat i18n · Android | 2924195 | 2291316 | −21.6% |
+| HelloWorld · iOS | 812229 | 762075 | −6.2% |
+| HelloWorld · Android | 815633 | 766033 | −6.1% |
 
-Three fresh processes per condition, with source maps off. Production JS was about 41% larger on this template. [Benchmark](bench/startup.md) · [JSON](bench/startup.json)
+RNTester and HelloWorld use full app entries. Rocket.Chat covers only its localization module. RNTester gzip output was larger and Hermes bytecode sizes were within 0.2%.
+
+[JS · gzip · Hermes · ms](bench/production.md) · [0.3.0](bench/startup.md)
 
 ## Quick start
 

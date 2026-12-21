@@ -16,6 +16,13 @@ function boot(g, installHot) {
     if (records.has(id)) throw Error('Duplicate module ' + id);
     records.set(id, {factory, id, deps, name, instance:null});
   };
+  function define(exports,key,get) {
+    return get ? Object.defineProperty(exports,key,{enumerable:true,get}) :
+      Object.defineProperty(exports,'__esModule',{value:true});
+  }
+  if (!installHot) g.__p = (factory,id,deps) => {
+    g.__d((global,load,d,a,mod,exports) => factory(slot=>load(deps[slot]),mod,exports,define),id,deps);
+  };
   function load(id) {
     const record = records.get(id);
     if (!record) throw Error('Unknown module ' + id);

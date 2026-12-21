@@ -7,26 +7,26 @@ Apple Silicon Mac에서 실행하는 React Native 빌드 도구입니다. 컴포
 
 Metro를 로드하지 않고 iOS·Android 초기 번들을 만들고 로컬 HMR을 제공합니다.
 
-**0.3.0 프리뷰** · macOS 13 이상 arm64 · Node.js 24, React Native 0.89.1, Metro 0.88.2에서 검증
+**0.3.1 프리뷰** · macOS 13 이상 arm64 · Node.js 24, React Native 0.89.1, Metro 0.88.2에서 검증
 
 [빠른 시작](#빠른-시작) · [로컬 HMR](#로컬-hmr) · [프로덕션 번들](#프로덕션-번들) · [워크스페이스 분석](#워크스페이스-분석) · [문서](#문서)
 
-## 성능
+## 배포 번들 크기
 
-Apple M1 Max에서 React Native 커뮤니티 템플릿으로 측정한 중앙값입니다. 단위는 밀리초(ms)이며 낮을수록 빠릅니다.
+압축 최적화를 적용한 JavaScript의 바이트 수입니다. 작을수록 좋습니다.
 
-| 빌드 | Metro (ms) | Rattlepack (ms) |
-|---|---:|---:|
-| iOS · 개발 · 빈 캐시 | 9564.52 | 1832.64 |
-| iOS · 개발 · 기존 캐시 | 1282.64 | 142.95 |
-| iOS · 배포 · 빈 캐시 | 14642.63 | 2868.26 |
-| iOS · 배포 · 기존 캐시 | 1564.43 | 123.88 |
-| Android · 개발 · 빈 캐시 | 9573.47 | 1931.75 |
-| Android · 개발 · 기존 캐시 | 1272.33 | 110.05 |
-| Android · 배포 · 빈 캐시 | 19664.84 | 2998.3 |
-| Android · 배포 · 기존 캐시 | 2215.79 | 130.46 |
+| App | Metro | Rattlepack | Δ |
+|---|---:|---:|---:|
+| RNTester · iOS | 1607545 | 1538887 | −4.3% |
+| RNTester · Android | 1596492 | 1533592 | −3.9% |
+| Rocket.Chat i18n · iOS | 2919978 | 2287310 | −21.7% |
+| Rocket.Chat i18n · Android | 2924195 | 2291316 | −21.6% |
+| HelloWorld · iOS | 812229 | 762075 | −6.2% |
+| HelloWorld · Android | 815633 | 766033 | −6.1% |
 
-소스맵을 끄고 조건마다 새 프로세스에서 3회 측정했습니다. 이 템플릿에서 배포용 JS 크기는 약 41% 커졌습니다. [Benchmark](bench/startup.md) · [JSON](bench/startup.json)
+RNTester와 HelloWorld는 앱 전체, Rocket.Chat은 다국어 모듈만 측정했습니다. RNTester의 gzip 크기는 더 컸고 Hermes 바이트코드 크기 차이는 0.2% 이내였습니다.
+
+[JS · gzip · Hermes · ms](bench/production.md) · [0.3.0](bench/startup.md)
 
 ## 빠른 시작
 

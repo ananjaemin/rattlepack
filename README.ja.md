@@ -7,24 +7,24 @@ Apple Silicon 向けの React Native ビルドツールです。Rattle で実装
 
 Metro を読み込まずに iOS と Android の初回バンドルを生成し、ローカル HMR を提供します。
 
-**0.3.0 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.89.1、Metro 0.88.2 で動作確認済み
+**0.3.1 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.89.1、Metro 0.88.2 で動作確認済み
 
-## ベンチマーク
+## 本番バンドルのサイズ
 
-Apple M1 Max 上で React Native の公式コミュニティテンプレートを使って測定した処理時間の中央値です。単位はミリ秒で、値が小さいほど高速です。
+最小化した JavaScript のバイト数です。小さいほど軽量です。
 
-| ビルド | Metro (ms) | Rattlepack (ms) |
-|---|---:|---:|
-| iOS · 開発 · 空のキャッシュ | 9564.52 | 1832.64 |
-| iOS · 開発 · キャッシュあり | 1282.64 | 142.95 |
-| iOS · 本番 · 空のキャッシュ | 14642.63 | 2868.26 |
-| iOS · 本番 · キャッシュあり | 1564.43 | 123.88 |
-| Android · 開発 · 空のキャッシュ | 9573.47 | 1931.75 |
-| Android · 開発 · キャッシュあり | 1272.33 | 110.05 |
-| Android · 本番 · 空のキャッシュ | 19664.84 | 2998.3 |
-| Android · 本番 · キャッシュあり | 2215.79 | 130.46 |
+| App | Metro | Rattlepack | Δ |
+|---|---:|---:|---:|
+| RNTester · iOS | 1607545 | 1538887 | −4.3% |
+| RNTester · Android | 1596492 | 1533592 | −3.9% |
+| Rocket.Chat i18n · iOS | 2919978 | 2287310 | −21.7% |
+| Rocket.Chat i18n · Android | 2924195 | 2291316 | −21.6% |
+| HelloWorld · iOS | 812229 | 762075 | −6.2% |
+| HelloWorld · Android | 815633 | 766033 | −6.1% |
 
-ソースマップを無効にし、各条件で新しいプロセスを 3 回起動しました。このテンプレートでは本番用 JS のサイズが約 41% 増加しました。 [Benchmark](bench/startup.md) · [JSON](bench/startup.json)
+RNTester と HelloWorld はアプリ全体、Rocket.Chat は翻訳モジュールのみを測定しました。RNTester では gzip 後のサイズが大きく、Hermes バイトコードのサイズ差は 0.2% 以内でした。
+
+[JS · gzip · Hermes · ms](bench/production.md) · [0.3.0](bench/startup.md)
 
 ## クイックスタート
 

@@ -1,0 +1,121 @@
+{
+  "fixture": "rocket",
+  "cpu": "Apple M1 Max",
+  "node": "v24.22.1",
+  "rn": "0.88.2",
+  "metro": "0.87.2",
+  "hermes": "260318099.0.5",
+  "workers": 4,
+  "samples": [
+    {
+      "platform": "ios",
+      "entry": "app/i18n/index.ts",
+      "metro": {
+        "emptyMs": 10275.8,
+        "bytes": 2919978,
+        "assets": 0,
+        "warmMs": 2303.97,
+        "gzip": 669059,
+        "hbc": 2519154
+      },
+      "rattle": {
+        "emptyMs": 1588.25,
+        "bytes": 2287310,
+        "assets": 0,
+        "modules": 569,
+        "warmMs": 96.16,
+        "gzip": 640520,
+        "hbc": 2416378
+      }
+    },
+    {
+      "platform": "ios",
+      "entry": "app/i18n/index.ts",
+      "rattle": {
+        "emptyMs": 1253.12,
+        "bytes": 2287310,
+        "assets": 0,
+        "modules": 569,
+        "warmMs": 97.42
+      },
+      "metro": {
+        "emptyMs": 12923.27,
+        "bytes": 2919978,
+        "assets": 0,
+        "warmMs": 2468.09
+      }
+    },
+    {
+      "platform": "ios",
+      "entry": "app/i18n/index.ts",
+      "metro": {
+        "emptyMs": 11177.04,
+        "bytes": 2919978,
+        "assets": 0,
+        "warmMs": 2276.85
+      },
+      "rattle": {
+        "emptyMs": 1555.41,
+        "bytes": 2287310,
+        "assets": 0,
+        "modules": 569,
+        "warmMs": 96.41
+      }
+    },
+    {
+      "platform": "android",
+      "entry": "app/i18n/index.ts",
+      "rattle": {
+        "emptyMs": 1271.33,
+        "bytes": 2291316,
+        "assets": 0,
+        "modules": 572,
+        "warmMs": 93.02,
+        "gzip": 641328,
+        "hbc": 2421132
+      },
+      "metro": {
+        "emptyMs": 10785.14,
+        "bytes": 2924195,
+        "assets": 0,
+        "warmMs": 2288.38,
+        "gzip": 670213,
+        "hbc": 2522660
+      }
+    },
+    {
+      "platform": "android",
+      "entry": "app/i18n/index.ts",
+      "metro": {
+        "emptyMs": 10840.57,
+        "bytes": 2924195,
+        "assets": 0,
+        "warmMs": 2474.37
+      },
+      "rattle": {
+        "emptyMs": 1397.93,
+        "bytes": 2291316,
+        "assets": 0,
+        "modules": 572,
+        "warmMs": 79.29
+      }
+    },
+    {
+      "platform": "android",
+      "entry": "app/i18n/index.ts",
+      "rattle": {
+        "emptyMs": 1328.51,
+        "bytes": 2291316,
+        "assets": 0,
+        "modules": 572,
+        "warmMs": 87.07
+      },
+      "metro": {
+        "emptyMs": 31984.09,
+        "bytes": 2924195,
+        "assets": 0,
+        "warmMs": 6041.26
+      }
+    }
+  ]
+}

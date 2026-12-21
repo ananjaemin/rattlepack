@@ -6,14 +6,22 @@ const path = require('node:path');
 const root = path.resolve(__dirname,'..');
 const files = ['README.md','README.zh-CN.md','README.ja.md','README.ko.md'];
 
-test('localized READMEs use the same examples, links, release and benchmark medians',()=>{
-  const {samples} = require('../bench/startup.json');
+test('localized READMEs use the same examples, links, release and production sizes',()=>{
   const expected = [];
-  for (const platform of ['ios','android']) for (const mode of ['dev','release']) {
-    const group = samples.filter(row=>row.platform===platform && row.mode===mode);
-    assert.equal(group.length,3);
-    for (const cache of ['empty','warm']) expected.push(['metro','rattle'].map(engine=>
-      group.map(row=>row[engine][cache].ms).sort((a,b)=>a-b)[1]));
+  for (const fixture of ['rntester','rocket','template']) {
+    const {samples} = require('../bench/production-'+fixture+'.json');
+    for (const platform of ['ios','android']) {
+      const group = samples.filter(row=>row.platform===platform);
+      assert.equal(group.length,3);
+      const {metro,rattle} = group[0];
+      assert.ok(rattle.bytes<metro.bytes);
+      for (const row of group) {
+        assert.equal(row.metro.bytes,metro.bytes);
+        assert.equal(row.rattle.bytes,rattle.bytes);
+        assert.equal(row.metro.assets,row.rattle.assets);
+      }
+      expected.push([metro.bytes,rattle.bytes,+(100*(1-rattle.bytes/metro.bytes)).toFixed(1)]);
+    }
   }
   let examples;
   for (const file of files) {
@@ -23,7 +31,7 @@ test('localized READMEs use the same examples, links, release and benchmark medi
     const snippets = text.match(/```sh\n[\s\S]*?```/g);
     examples ??= snippets;
     assert.deepEqual(snippets,examples,file);
-    const values = [...text.matchAll(/\| ([\d.]+) \| ([\d.]+) \|/g)].map(m=>[+m[1],+m[2]]);
+    const values = [...text.matchAll(/\| ([\d.]+) \| ([\d.]+) \| −([\d.]+)%/g)].map(m=>[+m[1],+m[2],+m[3]]);
     assert.deepEqual(values,expected,file);
     for (const [,url] of text.matchAll(/(?:\]\(|src=")([^)"]+)/g)) {
       if (!url.startsWith('#') && !url.startsWith('https://'))

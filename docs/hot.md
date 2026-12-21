@@ -21,6 +21,12 @@ Both commands use the standalone engine by default. The optional
   fallback for component syntax. The [builder](../standalone/index.cjs)
   handles JSON, asset families, React Native polyfills, setup-env and indexed
   source maps. The [linker](../src/link.rt) checks module IDs and references.
+- The [production compactor](../standalone/compact.cjs) rewrites literal
+  imports to dependency slots, shares live export descriptors and composes
+  source maps through SWC. Dynamic or shadowed require references retain the
+  regular wrapper. The compact runtime is disabled for HMR. Minified vendor
+  output targets ES2020 and uses shared SWC helpers. Validate older engines
+  separately. See [measured sizes and timings](../bench/production.md).
 - A disk snapshot stores transforms, graph and checked output. File metadata
   changes trigger fresh resolution and per-source content checks. Set
   `RATTLEPACK_CACHE_DIR` to relocate the cache or `RATTLEPACK_VERIFY_CONTENT=1`

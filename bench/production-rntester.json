@@ -1,0 +1,121 @@
+{
+  "fixture": "rntester",
+  "cpu": "Apple M1 Max",
+  "node": "v24.22.1",
+  "rn": "0.89.1",
+  "metro": "0.88.2",
+  "hermes": "260318099.0.9",
+  "workers": 4,
+  "samples": [
+    {
+      "platform": "ios",
+      "entry": "tester/js/RNTesterApp.ios.js",
+      "metro": {
+        "emptyMs": 7760.06,
+        "bytes": 1607545,
+        "assets": 45,
+        "warmMs": 808.74,
+        "gzip": 377115,
+        "hbc": 2208435
+      },
+      "rattle": {
+        "emptyMs": 1611.1,
+        "bytes": 1538887,
+        "assets": 45,
+        "modules": 795,
+        "warmMs": 79.34,
+        "gzip": 387978,
+        "hbc": 2207765
+      }
+    },
+    {
+      "platform": "ios",
+      "entry": "tester/js/RNTesterApp.ios.js",
+      "rattle": {
+        "emptyMs": 1422.59,
+        "bytes": 1538887,
+        "assets": 45,
+        "modules": 795,
+        "warmMs": 92.04
+      },
+      "metro": {
+        "emptyMs": 9461.73,
+        "bytes": 1607545,
+        "assets": 45,
+        "warmMs": 787.23
+      }
+    },
+    {
+      "platform": "ios",
+      "entry": "tester/js/RNTesterApp.ios.js",
+      "metro": {
+        "emptyMs": 8926.31,
+        "bytes": 1607545,
+        "assets": 45,
+        "warmMs": 1438.47
+      },
+      "rattle": {
+        "emptyMs": 2632.47,
+        "bytes": 1538887,
+        "assets": 45,
+        "modules": 795,
+        "warmMs": 115.16
+      }
+    },
+    {
+      "platform": "android",
+      "entry": "tester/js/RNTesterApp.android.js",
+      "rattle": {
+        "emptyMs": 2309.54,
+        "bytes": 1533592,
+        "assets": 45,
+        "modules": 793,
+        "warmMs": 86.49,
+        "gzip": 388702,
+        "hbc": 2202858
+      },
+      "metro": {
+        "emptyMs": 12686.92,
+        "bytes": 1596492,
+        "assets": 45,
+        "warmMs": 1308.25,
+        "gzip": 376037,
+        "hbc": 2199267
+      }
+    },
+    {
+      "platform": "android",
+      "entry": "tester/js/RNTesterApp.android.js",
+      "metro": {
+        "emptyMs": 12924.24,
+        "bytes": 1596492,
+        "assets": 45,
+        "warmMs": 1226.7
+      },
+      "rattle": {
+        "emptyMs": 2570.8,
+        "bytes": 1533592,
+        "assets": 45,
+        "modules": 793,
+        "warmMs": 98.98
+      }
+    },
+    {
+      "platform": "android",
+      "entry": "tester/js/RNTesterApp.android.js",
+      "rattle": {
+        "emptyMs": 3024.22,
+        "bytes": 1533592,
+        "assets": 45,
+        "modules": 793,
+        "warmMs": 79.9
+      },
+      "metro": {
+        "emptyMs": 9707.16,
+        "bytes": 1596492,
+        "assets": 45,
+        "warmMs": 973.44
+      }
+    }
+  ]
+}
