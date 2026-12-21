@@ -1,0 +1,155 @@
+{
+  "engine": "rattle",
+  "node": "v24.22.1",
+  "cpu": "Apple M1 Max",
+  "metro": "0.88.2",
+  "rn": "0.89.1",
+  "workers": 4,
+  "equalCache": true,
+  "maps": false,
+  "oneShot": false,
+  "platforms": {
+    "ios": {
+      "modules": 533,
+      "bytes": 813895,
+      "hermesBytes": 1194695,
+      "byteIdentical": false,
+      "transformed": 2,
+      "pairs": [
+        {
+          "first": "metro",
+          "metro": 360.82,
+          "rattlepack": 281.77,
+          "transformHits": 536
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 280.07,
+          "transformHits": 536,
+          "metro": 355.21
+        },
+        {
+          "first": "metro",
+          "metro": 304.48,
+          "rattlepack": 273.59,
+          "transformHits": 536
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 293.17,
+          "transformHits": 536,
+          "metro": 361.1
+        },
+        {
+          "first": "metro",
+          "metro": 394.97,
+          "rattlepack": 325.87,
+          "transformHits": 536
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 338.4,
+          "transformHits": 536,
+          "metro": 359.56
+        },
+        {
+          "first": "metro",
+          "metro": 322.03,
+          "rattlepack": 264.35,
+          "transformHits": 536
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 282.23,
+          "transformHits": 536,
+          "metro": 307.33
+        },
+        {
+          "first": "metro",
+          "metro": 314.42,
+          "rattlepack": 327.83,
+          "transformHits": 536
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 298.84,
+          "transformHits": 536,
+          "metro": 325.68
+        }
+      ],
+      "metroMs": 340.44,
+      "rattlepackMs": 287.7
+    },
+    "android": {
+      "modules": 529,
+      "bytes": 817299,
+      "hermesBytes": 1198195,
+      "byteIdentical": false,
+      "transformed": 2,
+      "pairs": [
+        {
+          "first": "metro",
+          "metro": 333.22,
+          "rattlepack": 330.55,
+          "transformHits": 532
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 304.28,
+          "transformHits": 532,
+          "metro": 327.53
+        },
+        {
+          "first": "metro",
+          "metro": 292.76,
+          "rattlepack": 288.15,
+          "transformHits": 532
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 292.2,
+          "transformHits": 532,
+          "metro": 306.29
+        },
+        {
+          "first": "metro",
+          "metro": 308.88,
+          "rattlepack": 271.94,
+          "transformHits": 532
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 295.09,
+          "transformHits": 532,
+          "metro": 335.62
+        },
+        {
+          "first": "metro",
+          "metro": 318.73,
+          "rattlepack": 312.98,
+          "transformHits": 532
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 307.52,
+          "transformHits": 532,
+          "metro": 314.17
+        },
+        {
+          "first": "metro",
+          "metro": 323.38,
+          "rattlepack": 330.78,
+          "transformHits": 532
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 309.15,
+          "transformHits": 532,
+          "metro": 325.08
+        }
+      ],
+      "metroMs": 321.06,
+      "rattlepackMs": 305.9
+    }
+  }
+}

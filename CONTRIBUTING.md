@@ -22,3 +22,9 @@ Compare incremental output to a fresh graph before publishing timings.
 Report hardware, versions, cache policy, sample counts and timing boundaries.
 Keep private app paths, credentials, downloaded binaries and bundles out of Git.
 Run app configs, compilers and local sockets only inside trusted environments.
+
+For changes to the transform engine or hot server, run the [app benchmarks](bench/hot.md)
+on a disposable fixture. The RN smoke suite also compiles both production
+engines, tests the app's installed Metro runtime, sends edits over real sockets
+and checks map invalidation. The two runtime tests in the standalone Node
+suite need RATTLEPACK_RN_ROOT set to an installed RN app.

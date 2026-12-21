@@ -1,6 +1,6 @@
 {
   "name": "rattlepack",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "bin": {
     "rattlepack": "./rattlepack"
@@ -18,7 +18,10 @@
   },
   "dependencies": {
     "@babel/parser": "7.29.21",
-    "hermes-parser": "0.37.0"
+    "@jridgewell/sourcemap-codec": "1.6.0",
+    "esbuild": "0.28.2",
+    "hermes-parser": "0.37.0",
+    "ws": "8.23.4"
   },
   "description": "Rattle-native graph analysis and checked linking for React Native on Apple Silicon",
   "license": "UNLICENSED",

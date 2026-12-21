@@ -14,7 +14,8 @@ Rattlepack · React Native tools for Apple Silicon
 
   setup
   doctor
-  bundle [ENTRY] --out FILE [--root DIR --platform ios|android --assets DIR --map FILE --no-minify --watch]
+  start [ENTRY] [--root DIR --port 8081 --workers 4]
+  bundle [ENTRY] [--engine metro|rattle] --out FILE [--root DIR --platform ios|android --assets DIR --map FILE --no-minify --watch]
   resolve REQUEST --from FILE --platform PLATFORM [--import]
   batch FILE [--profile]
   graph ENTRY [--platform ios --workers 4 --changed FILE]
@@ -42,6 +43,7 @@ for source in "$root"/src/*.rt "$root/rattle-darwin" "$root/.darwin/rattle-aarch
   fi
 done
 case $1 in
+    start) shift; exec node "$root/hot/cli.cjs" "$@" ;;
     bundle) shift; exec node "$root/bundle/cli.cjs" "$@" ;;
     daemon|watch) command=$1; shift; exec node "$root/graph/$command.cjs" "$@" ;;
     graph) shift; exec node "$root/graph/cli.cjs" "$@" ;;

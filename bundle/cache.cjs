@@ -9,6 +9,7 @@ class TransformCache {
     this.entries = new Map();
     this.name = 'Rattlepack';
     this.hits = 0;
+    this.outputKeys = new WeakMap();
   }
   get(key) {
     const id = key.toString('hex');
@@ -23,10 +24,13 @@ class TransformCache {
     const id = key.toString('hex');
     this.entries.delete(id);
     this.entries.set(id, record);
+    if (record?.output) this.outputKeys.set(record.output, id);
     if (this.entries.size > this.limit) this.entries.delete(this.entries.keys().next().value);
   }
   clear() {
     this.entries.clear();
+    this.outputKeys = new WeakMap();
+    this.linked = this.mapped = undefined;
   }
 }
 

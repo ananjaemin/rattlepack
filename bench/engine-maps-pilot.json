@@ -1,0 +1,91 @@
+{
+  "engine": "rattle",
+  "node": "v24.22.1",
+  "cpu": "Apple M1 Max",
+  "metro": "0.88.2",
+  "rn": "0.89.1",
+  "workers": 4,
+  "equalCache": true,
+  "maps": true,
+  "oneShot": false,
+  "platforms": {
+    "ios": {
+      "modules": 533,
+      "bytes": 813927,
+      "hermesBytes": 1194695,
+      "byteIdentical": false,
+      "transformed": 2,
+      "pairs": [
+        {
+          "first": "metro",
+          "metro": 420.69,
+          "rattlepack": 286.9,
+          "transformHits": 536,
+          "mapHit": true
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 297.01,
+          "transformHits": 536,
+          "mapHit": true,
+          "metro": 359.29
+        },
+        {
+          "first": "metro",
+          "metro": 349.04,
+          "rattlepack": 338.49,
+          "transformHits": 536,
+          "mapHit": true
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 289.24,
+          "transformHits": 536,
+          "mapHit": true,
+          "metro": 368.35
+        }
+      ],
+      "metroMs": 363.82,
+      "rattlepackMs": 293.13
+    },
+    "android": {
+      "modules": 529,
+      "bytes": 817331,
+      "hermesBytes": 1198195,
+      "byteIdentical": false,
+      "transformed": 2,
+      "pairs": [
+        {
+          "first": "metro",
+          "metro": 405.14,
+          "rattlepack": 475.56,
+          "transformHits": 532,
+          "mapHit": true
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 357.09,
+          "transformHits": 532,
+          "mapHit": true,
+          "metro": 396.66
+        },
+        {
+          "first": "metro",
+          "metro": 347.16,
+          "rattlepack": 333.43,
+          "transformHits": 532,
+          "mapHit": true
+        },
+        {
+          "first": "rattlepack",
+          "rattlepack": 495.49,
+          "transformHits": 532,
+          "mapHit": true,
+          "metro": 530.01
+        }
+      ],
+      "metroMs": 400.9,
+      "rattlepackMs": 416.32
+    }
+  }
+}

@@ -22,7 +22,7 @@ async function main() {
   const {values, positionals} = parseArgs({allowPositionals:true, options:{
     root:{type:'string', default:'.'}, platform:{type:'string', default:'ios'},
     workers:{type:'string', default:'4'}, out:{type:'string'}, map:{type:'string'},
-    assets:{type:'string'}, watch:{type:'boolean'}, 'no-minify':{type:'boolean'},
+    engine:{type:'string'}, assets:{type:'string'}, watch:{type:'boolean'}, 'no-minify':{type:'boolean'},
   }});
   if (!values.out || positionals.length > 1)
     throw Error('Usage: rattlepack bundle [ENTRY] --out FILE [--root DIR --platform ios --assets DIR --map FILE --no-minify --watch]');
@@ -36,7 +36,7 @@ async function main() {
   process.chdir(root);
   const build = createBundler(root);
   async function emit() {
-    const result = await build({entry, platform: values.platform, workers: Number(values.workers),
+    const result = await build({entry, engine:values.engine, platform: values.platform, workers: Number(values.workers),
       minify: !values['no-minify'], sourceMap, assets: !!assets});
     if (assets) {
       const app = createRequire(path.join(root, 'package.json'));
@@ -46,7 +46,7 @@ async function main() {
     }
     if (sourceMap) write(sourceMap, result.map);
     write(out, result.code);
-    console.log(JSON.stringify({platform: values.platform, modules: result.modules, transformHits: result.hits, bytes: Buffer.byteLength(result.code), out}));
+    console.log(JSON.stringify({platform: values.platform, modules: result.modules, transformed:result.transformed, transformHits: result.hits, bytes: Buffer.byteLength(result.code), out}));
   }
   if (!values.watch) return emit();
   const app = createRequire(path.join(root, 'package.json'));

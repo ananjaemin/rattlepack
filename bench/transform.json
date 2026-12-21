@@ -1,0 +1,178 @@
+{
+  "node": "v24.22.1",
+  "cpu": "Apple M1 Max",
+  "metro": "0.88.2",
+  "rn": "0.89.1",
+  "dev": {
+    "metroMs": 6.018,
+    "rattlepackMs": 3.33,
+    "samples": [
+      {
+        "rattlepack": 7.984,
+        "metro": 12.117
+      },
+      {
+        "metro": 7.202,
+        "rattlepack": 3.447
+      },
+      {
+        "rattlepack": 3.475,
+        "metro": 6.754
+      },
+      {
+        "metro": 6.935,
+        "rattlepack": 4.729
+      },
+      {
+        "rattlepack": 4.97,
+        "metro": 5.836
+      },
+      {
+        "metro": 6.201,
+        "rattlepack": 3.172
+      },
+      {
+        "rattlepack": 10.871,
+        "metro": 6.929
+      },
+      {
+        "metro": 7.65,
+        "rattlepack": 6.09
+      },
+      {
+        "rattlepack": 3.212,
+        "metro": 5.818
+      },
+      {
+        "metro": 7.989,
+        "rattlepack": 2.294
+      },
+      {
+        "rattlepack": 2.86,
+        "metro": 5.077
+      },
+      {
+        "metro": 5.558,
+        "rattlepack": 1.92
+      },
+      {
+        "rattlepack": 2.633,
+        "metro": 5.654
+      },
+      {
+        "metro": 5.12,
+        "rattlepack": 1.99
+      },
+      {
+        "rattlepack": 5.427,
+        "metro": 6.518
+      },
+      {
+        "metro": 8.677,
+        "rattlepack": 5.885
+      },
+      {
+        "rattlepack": 2.887,
+        "metro": 4.619
+      },
+      {
+        "metro": 4.383,
+        "rattlepack": 2.014
+      },
+      {
+        "rattlepack": 4.559,
+        "metro": 4.631
+      },
+      {
+        "metro": 4.086,
+        "rattlepack": 2.092
+      }
+    ]
+  },
+  "minified": {
+    "metroMs": 8.719,
+    "rattlepackMs": 4.149,
+    "samples": [
+      {
+        "rattlepack": 3.125,
+        "metro": 9.706
+      },
+      {
+        "metro": 11.128,
+        "rattlepack": 7.213
+      },
+      {
+        "rattlepack": 1.857,
+        "metro": 9.366
+      },
+      {
+        "metro": 11.305,
+        "rattlepack": 4.065
+      },
+      {
+        "rattlepack": 7.166,
+        "metro": 8.509
+      },
+      {
+        "metro": 8.291,
+        "rattlepack": 8.541
+      },
+      {
+        "rattlepack": 5.819,
+        "metro": 8.309
+      },
+      {
+        "metro": 25.476,
+        "rattlepack": 2.866
+      },
+      {
+        "rattlepack": 5.931,
+        "metro": 7.854
+      },
+      {
+        "metro": 7.174,
+        "rattlepack": 5.189
+      },
+      {
+        "rattlepack": 1.648,
+        "metro": 8.057
+      },
+      {
+        "metro": 10.214,
+        "rattlepack": 6.623
+      },
+      {
+        "rattlepack": 2.088,
+        "metro": 6.902
+      },
+      {
+        "metro": 11.409,
+        "rattlepack": 4.492
+      },
+      {
+        "rattlepack": 1.633,
+        "metro": 8.928
+      },
+      {
+        "metro": 6.948,
+        "rattlepack": 6.635
+      },
+      {
+        "rattlepack": 2.198,
+        "metro": 7.057
+      },
+      {
+        "metro": 9.622,
+        "rattlepack": 2.85
+      },
+      {
+        "rattlepack": 4.232,
+        "metro": 9.828
+      },
+      {
+        "metro": 7.868,
+        "rattlepack": 4.033
+      }
+    ]
+  }
+}

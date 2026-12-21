@@ -6,7 +6,7 @@ const {spawnSync} = require('node:child_process');
 
 const binary = path.resolve(__dirname, '../.darwin/rattlepack');
 
-function link(entry, {pre, post, modules}, references) {
+function link(entry, {pre, post, modules}, references, cache) {
   const header = [[entry, Buffer.byteLength(pre), Buffer.byteLength(post)].join(' ')];
   const parts = [pre];
   for (const [id, code] of modules) {
@@ -18,15 +18,38 @@ function link(entry, {pre, post, modules}, references) {
   }
   parts.push(post);
   const input = Buffer.from(header.join('\n') + '\n\n' + parts.join(''));
+  if (cache?.linked?.input.equals(input)) return cache.linked.code;
   const result = spawnSync(binary, ['link'], {input, maxBuffer: input.length + 65536});
   if (result.error) throw result.error;
   if (result.status !== 0) throw Error(result.stderr.toString().trim() || 'Native linker failed');
-  return result.stdout.toString('utf8');
+  const code = result.stdout.toString('utf8');
+  if (cache) cache.linked = input.length <= 16 * 1024 * 1024 ? {input,code} : undefined;
+  return code;
+}
+
+// Only reuse a map when every input including module order, original
+// content (via Metro's full transform key), URL and ignore policy matches.
+// Virtual prelude modules lack a transform key, so compare their full data.
+function mapSignature(cache,prepend,graph,opts) {
+  const ordered = [...graph.dependencies.values()].sort((a,b)=>
+    opts.createModuleId(a.path)-opts.createModuleId(b.path));
+  const modules = [...prepend,...ordered];
+  const keys = [];
+  for (const mod of modules) {
+    let key = cache.outputKeys.get(mod.output);
+    if (!key) {
+      if (keys.length >= prepend.length) return null;
+      key = [mod.output,mod.getSource().toString()];
+    }
+    keys.push([mod.path,key,opts.processModuleFilter(mod),opts.getSourceUrl(mod),
+      opts.shouldAddToIgnoreList(mod)]);
+  }
+  return JSON.stringify([opts.excludeSource,keys]);
 }
 
 async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
                        minify = true, sourceMap, assets = false, reference = false,
-                       cache}) {
+                       cache, engine = 'metro', dev = false, capture}) {
   root = fs.realpathSync(root);
   const app = createRequire(path.join(root, 'package.json'));
   if (!['ios', 'android'].includes(platform)) throw Error('Expected ios or android');
@@ -35,6 +58,13 @@ async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
   if (!version.startsWith('0.88.')) throw Error('Expected Metro 0.88.x, found ' + version);
   const Metro = app('metro');
   const config = await Metro.loadConfig({cwd: root, maxWorkers: workers});
+  if (!['metro','rattle'].includes(engine)) throw Error('Expected metro or rattle engine');
+  if (engine === 'rattle') {
+    if (config.transformer.globalPrefix || config.serializer.unstable_inlineDependencyMap)
+      throw Error('Rattle transforms require standard Metro module IDs and prefix');
+    config.transformer.rattleFallback = app.resolve(config.transformerPath);
+    config.transformerPath = require.resolve('../transform/worker.cjs');
+  }
   config.resolver.useWatchman = false;
   config.reporter = {update(event) {
     if (event.type === 'bundling_error') console.error(event.error.message);
@@ -54,7 +84,7 @@ async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
       clear: () => store.clear(),
     }))];
   }
-  let count;
+  let count, signature, mapHit = false, transformed = 0;
   if (!reference) {
     if (config.serializer.customSerializer) throw Error('Custom Metro serializers are unsupported');
     const base = app('metro/private/DeltaBundler/Serializers/baseJSBundle').default;
@@ -62,6 +92,7 @@ async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
       const sections = base(main, prepend, graph, opts);
       const refs = new Map();
       for (const mod of graph.dependencies.values()) {
+        if (mod.output.some(output => output.data.rattle)) transformed++;
         const deps = [];
         for (const dep of mod.dependencies.values()) {
           if (dep.absolutePath != null) deps.push(opts.createModuleId(dep.absolutePath));
@@ -69,7 +100,15 @@ async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
         refs.set(opts.createModuleId(mod.path), deps);
       }
       count = sections.modules.length;
-      const code = link(opts.createModuleId(main), sections, refs);
+      capture?.({sections, graph, opts, main, refs});
+      const code = link(opts.createModuleId(main), sections, refs, cache);
+      if (sourceMap && cache) {
+        signature = mapSignature(cache,prepend,graph,opts);
+        if (signature && signature === cache.mapped?.signature) {
+          mapHit = true;
+          return {code,map:cache.mapped.map};
+        }
+      }
       // Metro computes a map when a serializer returns only code. Skip
       // that work when this command only writes JavaScript.
       return sourceMap ? code : {code, map: JSON.stringify({version:3, sources:[], names:[], mappings:''})};
@@ -77,11 +116,14 @@ async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
   }
   const result = await Metro.runBuild(config, {
     entry: path.relative(config.projectRoot, path.resolve(root, entry)),
-    platform, dev: false, minify, assets,
+    platform, dev, minify, assets,
     sourceMap: !!sourceMap, sourceMapUrl: sourceMap && path.basename(sourceMap),
   });
-  return {code: result.code, map: sourceMap ? result.map : undefined,
-    assets: result.assets, modules: count, hits: (cache?.hits ?? 0) - before};
+  if (signature && !mapHit && result.map && result.map.length <= 16 * 1024 * 1024) {
+    cache.mapped = {signature,map:result.map};
+  }
+  return {code: result.code, mapHit, map: sourceMap ? result.map : undefined,
+    assets: result.assets, modules: count, transformed, hits: (cache?.hits ?? 0) - before};
 }
 
 function createBundler(root) {

@@ -18,13 +18,19 @@ async function main() {
     console.log(platform, 'matches Metro JS and source map');
   }
   const build = createBundler(root);
-  const initial = await build({});
+  const options = {sourceMap:'app.map'};
+  const initial = await build(options);
+  const cached = await build(options);
+  assert.equal(cached.mapHit,true);
+  assert.ok(cached.map === initial.map && cached.code === initial.code);
   const entry = path.join(root, 'index.js');
   const original = fs.readFileSync(entry, 'utf8');
   try {
     fs.writeFileSync(entry, original + '\nconsole.log("RATTLEPACK_SMOKE_EDIT");\n');
-    const edited = await build({});
-    const reference = await bundle({root,reference:true});
+    const edited = await build(options);
+    const reference = await bundle({root,...options,reference:true});
+    assert.equal(edited.mapHit,false);
+    assert.ok(edited.map === reference.map && edited.map !== initial.map);
     assert(edited.hits > 0);
     assert.notEqual(edited.code.length, initial.code.length);
     assert(edited.code.includes('RATTLEPACK_SMOKE_EDIT'));

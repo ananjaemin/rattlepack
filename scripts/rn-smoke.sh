@@ -18,5 +18,12 @@ for platform in ios android; do
     -out "$fixture/$platform.hbc" "$fixture/$platform.js"
   test -s "$fixture/$platform.hbc"
   test -n "$(find "$fixture/$platform-assets" -type f -print -quit)"
+  ./rattlepack bundle index.js --engine rattle --root "$app" --platform "$platform" \
+    --out "$fixture/$platform-fast.js" --map "$fixture/$platform-fast.map"
+  "$app/node_modules/hermes-compiler/hermesc/osx-bin/hermesc" -w -emit-binary \
+    -out "$fixture/$platform-fast.hbc" "$fixture/$platform-fast.js"
+  test -s "$fixture/$platform-fast.hbc"
 done
+RATTLEPACK_RN_ROOT="$app" node --test test/hot-runtime.test.cjs
+HOT_SMOKE=1 node bench/hot.cjs "$app"
 node scripts/check-rn.cjs "$fixture"
