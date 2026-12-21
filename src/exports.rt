@@ -1,0 +1,117 @@
+use crate::json::Value;
+use std::path::{Path, PathBuf};
+
+fn valid(path: &str) -> bool {
+    for part in path.split('/') {
+        if part == "." || part == ".." || part == "node_modules" || part.contains('\\') {
+            return false;
+        }
+    }
+    true
+}
+
+// None means no matching condition; a blocked target stops sibling conditions.
+enum Choice { Target(String), Blocked, Skip }
+
+fn reduce(value: &Value, mode: &str) -> Choice {
+    match value {
+        Value::Text(path) => {
+            if path.starts_with("./") && valid(&path[2..]) {
+                return Choice::Target(path.clone());
+            }
+            Choice::Blocked
+        }
+        Value::Array(items) => {
+            let mut last = if items.is_empty() { Choice::Blocked } else { Choice::Skip };
+            for item in items {
+                match reduce(item, mode) {
+                    Choice::Skip => (),
+                    Choice::Blocked => last = Choice::Blocked,
+                    found => return found,
+                }
+            }
+            last
+        }
+        Value::Object(fields) => {
+            for (key, item) in fields {
+                if key == "default" || key == "react-native" || key == mode {
+                    match reduce(item, mode) {
+                        Choice::Skip => (),
+                        found => return found,
+                    }
+                }
+            }
+            Choice::Skip
+        }
+        _ => Choice::Blocked,
+    }
+}
+
+// Classify top-level keys once. Conditional values retain their JSON order.
+pub struct Index {
+    exact: std::collections::HashMap<String, usize>,
+    patterns: Vec<usize>,
+    mixed: bool,
+}
+
+impl Index {
+    pub fn new(pkg: &Value) -> Self {
+        let mut exact = std::collections::HashMap::new();
+        let mut patterns = Vec::new();
+        let mut conditions = false;
+        if let Some(Value::Object(fields)) = pkg.get("exports") {
+            for i in 0..fields.len() {
+                let key = &fields[i].0;
+                if key.starts_with('.') {
+                    exact.insert(key.clone(), i);
+                    if key.contains('*') { patterns.push(i); }
+                } else {
+                    conditions = true;
+                }
+            }
+        }
+        let mixed = conditions && !exact.is_empty();
+        Self { exact, patterns, mixed }
+    }
+}
+
+fn select(index: &Index, exports: &Value, sub: &str, mode: &str) -> Option<String> {
+    let mut selected = exports;
+    let mut capture = None;
+    if index.mixed { return None; }
+    if index.exact.is_empty() {
+        if sub != "." { return None; }
+    } else if let Value::Object(fields) = exports {
+        if let Some(i) = index.exact.get(sub) {
+            selected = &fields[*i].1;
+        } else {
+            let mut best = None;
+            let mut rank = (0, 0);
+            for i in &index.patterns {
+                let (key, item) = &fields[*i];
+                let (prefix, suffix) = key.split_once('*')?;
+                let score = (prefix.len(), key.len());
+                if score > rank && sub.starts_with(prefix) && sub.ends_with(suffix)
+                    && (suffix.is_empty() || sub.len() >= key.len()) {
+                    rank = score;
+                    best = Some(item);
+                    capture = Some(&sub[prefix.len()..sub.len() - suffix.len()]);
+                }
+            }
+            selected = best?;
+        }
+    }
+    if let Choice::Target(target) = reduce(selected, mode) {
+        if let Some(text) = capture {
+            if !valid(text) { return None; }
+            return Some(target.replace("*", text));
+        }
+        return Some(target);
+    }
+    None
+}
+
+pub fn target(root: &Path, pkg: &Value, index: &Index, sub: &str, mode: &str) -> Option<PathBuf> {
+    let target = select(index, pkg.get("exports")?, sub, mode)?;
+    Some(root.join(&target))
+}

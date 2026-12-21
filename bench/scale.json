@@ -1,0 +1,88 @@
+{
+  "node": "v24.22.1",
+  "cpu": "Apple M1 Max",
+  "platform": "ios",
+  "workers": 3,
+  "native": {
+    "nodes": 100000,
+    "edges": 99999,
+    "nativeMs": {
+      "samples": [
+        459.534,
+        479.274,
+        466.554
+      ],
+      "p50": 466.554
+    }
+  },
+  "monorepo": {
+    "packages": 20,
+    "nodes": 2001,
+    "coldMs": 547.764,
+    "unchangedMs": {
+      "samples": [
+        6.896,
+        5.617,
+        5.692,
+        6.227,
+        8.686,
+        5.277,
+        4.885,
+        4.745,
+        5.267,
+        5.255,
+        5.681,
+        8.227,
+        5.315,
+        6.482,
+        5.248,
+        4.428,
+        4.725,
+        6.213,
+        6.906,
+        5.586
+      ],
+      "p50": 5.586,
+      "p95": 8.227
+    },
+    "bursts": [
+      {
+        "kind": "content",
+        "incrementalMs": 21.105,
+        "fullMs": 501.377,
+        "parsed": 100,
+        "affected": 121,
+        "cycles": 0,
+        "upserts": 100
+      },
+      {
+        "kind": "addCycles",
+        "incrementalMs": 86.449,
+        "fullMs": 1248.474,
+        "parsed": 100,
+        "affected": 121,
+        "cycles": 20,
+        "upserts": 100
+      },
+      {
+        "kind": "content",
+        "incrementalMs": 16.521,
+        "fullMs": 517.239,
+        "parsed": 100,
+        "affected": 121,
+        "cycles": 20,
+        "upserts": 100
+      },
+      {
+        "kind": "removeCycles",
+        "incrementalMs": 59.07,
+        "fullMs": 511.658,
+        "parsed": 100,
+        "affected": 121,
+        "cycles": 0,
+        "upserts": 100
+      }
+    ],
+    "parity": true
+  }
+}

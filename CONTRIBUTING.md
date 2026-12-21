@@ -1,0 +1,24 @@
+# Contributing
+
+Use an Apple Silicon Mac with Node 24. Follow the [setup steps](README.md)
+and run the following before submitting a change.
+
+```sh
+npm run check
+npm run test:rn
+node bench/scale.cjs
+git diff --check
+```
+
+The RN smoke test downloads a disposable community template, installs its
+dependencies with lifecycle scripts disabled, emits iOS and Android assets,
+compiles the JavaScript with Hermes, compares JS and source maps with Metro,
+then verifies an edit with a warm cache. It removes its temporary app on exit.
+The template version is pinned. Its transitive dependencies may change.
+
+Keep Rattle in src and Node adapters in bundle or graph. Add regression cases
+for changed resolver semantics, graph invalidation or linker input handling.
+Compare incremental output to a fresh graph before publishing timings.
+Report hardware, versions, cache policy, sample counts and timing boundaries.
+Keep private app paths, credentials, downloaded binaries and bundles out of Git.
+Run app configs, compilers and local sockets only inside trusted environments.

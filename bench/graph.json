@@ -1,0 +1,65 @@
+{
+  "node": "v24.22.1",
+  "host": "Apple M1 Max",
+  "platform": "ios",
+  "reactNative": "0.89.1",
+  "metro": "0.88.2",
+  "rattlepack": {
+    "repeat": [
+      {
+        "ms": 278.701,
+        "parsed": 0,
+        "reused": 597
+      },
+      {
+        "ms": 530.799,
+        "parsed": 0,
+        "reused": 597
+      },
+      {
+        "ms": 511.129,
+        "parsed": 0,
+        "reused": 597
+      }
+    ],
+    "repeatMs": 511.129,
+    "nodes": 605,
+    "edges": 1851,
+    "allSixGraphsMatch": true,
+    "pairs": [
+      {
+        "first": 1,
+        "serialMs": 1892.629,
+        "parallelMs": 653.039
+      },
+      {
+        "first": 4,
+        "parallelMs": 707.24,
+        "serialMs": 1076.719
+      },
+      {
+        "first": 1,
+        "serialMs": 1355.566,
+        "parallelMs": 681.937
+      }
+    ],
+    "serialMs": 1355.566,
+    "parallelMs": 681.937,
+    "speedup": 1.988
+  },
+  "metroBundle": {
+    "ms": 7647.01,
+    "nodes": 533,
+    "edges": 2301
+  },
+  "sourceFiles": {
+    "shared": 504,
+    "onlyRattlepack": 94,
+    "onlyMetro": 27
+  },
+  "sourceEdges": {
+    "shared": 1336,
+    "onlyRattlepack": 384,
+    "onlyMetro": 961
+  }
+}

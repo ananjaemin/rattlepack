@@ -1,0 +1,197 @@
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { Worker } = require('node:worker_threads');
+const { spawn, execFileSync } = require('node:child_process');
+const { createInterface } = require('node:readline');
+
+// A wide layer can enqueue thousands of edges. Avoid repeatedly shifting
+// an array while retaining only a bounded number of consumed references.
+class Queue {
+  #data = [];
+  #head = 0;
+  get length() { return this.#data.length - this.#head; }
+  push(item) { this.#data.push(item); }
+  shift() {
+    if (!this.length) return;
+    const value = this.#data[this.#head++];
+    if (this.#head >= 1024 && this.#head * 2 >= this.#data.length) {
+      this.#data = this.#data.slice(this.#head);
+      this.#head = 0;
+    }
+    return value;
+  }
+}
+
+const binary = path.resolve(__dirname, '../.darwin/rattlepack');
+
+function discover(entry, platform, count, cache, stats, session) {
+  const retained = session?.retained;
+  let success = false;
+  const modules = new Map();
+  const workers = [];
+  const resolver = spawn(binary, [session ? 'observe' : 'stream'], {stdio: ['pipe', 'pipe', 'inherit']});
+  const lines = createInterface({input: resolver.stdout, crlfDelay: Infinity});
+  const closed = new Promise(resolve => resolver.once('close', resolve));
+  return new Promise((resolve, reject) => {
+    const todo = new Queue();
+    const idle = [];
+    const pending = new Queue();
+    let active = 0;
+    let ending = false;
+    let paused = false;
+
+    function add(file) {
+      if (modules.has(file)) return;
+      modules.set(file, {path: file, dependencies: []});
+      if (!/\.(json|png|jpe?g|gif|webp|svg|ttf|otf|mp[34]|wav|pdf)$/i.test(file)) todo.push(file);
+    }
+
+    // Parse newly resolved modules immediately, without waiting for siblings.
+    function pump() {
+      while (!paused && todo.length && (idle.length || workers.length < count)) {
+        const file = todo.shift();
+        const old = retained?.get(file);
+        if (old) {
+          stats.reused++;
+          modules.set(file, old);
+          for (const edge of old.dependencies) add(edge.path);
+          continue;
+        }
+        const previous = cache?.get(file);
+        if (previous) {
+          try {
+            // Source identity, not mtime, guards same-size edits. Always
+            // resolve edges anew to pick up package or platform changes.
+            if (fs.readFileSync(file, 'utf8') === previous.source) {
+              stats.reused++;
+              enqueue(file, previous.dependencies.map(edge => ({...edge})));
+              continue;
+            }
+          } catch (error) {
+            reject(error);
+            return;
+          }
+        }
+        if (!idle.length) startWorker();
+        active++;
+        stats.parsed++;
+        idle.pop().postMessage({path: file, retain: !!cache});
+      }
+      if (!active && !todo.length && !pending.length && !ending) {
+        ending = true;
+        resolver.stdin.end();
+      }
+    }
+
+    function parsed(worker, {path: file, dependencies, source, error}) {
+      if (error) return reject(new Error(file + ': ' + error));
+      active--;
+      idle.push(worker);
+      cache?.set(file, {source, dependencies: dependencies.map(edge => ({...edge}))});
+      enqueue(file, dependencies);
+      pump();
+    }
+
+    function enqueue(file, dependencies) {
+      modules.get(file).dependencies = dependencies;
+      const rows = [];
+      for (const edge of dependencies) {
+        if (!edge.request || /[\0\r\n\t]/.test(file + edge.request))
+          return reject(new Error('Unsupported control character in module path'));
+        pending.push({edge, file});
+        rows.push([file, edge.request, platform, edge.mode].join('\t'));
+      }
+      if (rows.length && !resolver.stdin.write(rows.join('\n') + '\n')) paused = true;
+    }
+
+    resolver.on('error', reject);
+    resolver.stdin.on('error', reject);
+    resolver.stdin.on('drain', () => { paused = false; pump(); });
+    resolver.once('close', status => {
+      if (status === 0 && ending) { success = true; resolve(modules); }
+      else reject(new Error('Resolver exited unexpectedly (' + status + ')'));
+    });
+    lines.on('line', target => {
+      if (ending && session && /^[DF]\t/.test(target)) {
+        session.observed.add(target.slice(2));
+        return;
+      }
+      const job = pending.shift();
+      if (!job) return reject(new Error('Unexpected resolver output'));
+      if (!target) return reject(new Error('Cannot resolve ' + JSON.stringify(job.edge.request) + ' from ' + job.file));
+      job.edge.path = target;
+      add(target);
+      pump();
+    });
+    function startWorker() {
+      const worker = session?.pool.pop() ?? new Worker(require.resolve('./worker.cjs'));
+      workers.push(worker);
+      idle.push(worker);
+      worker.on('message', result => parsed(worker, result));
+      worker.on('error', reject);
+      worker.on('exit', () => {
+        if (!ending) reject(new Error('Parser worker stopped unexpectedly'));
+      });
+    }
+    if (!cache?.size) for (let i = 0; i < count; i++) startWorker();
+    add(entry);
+    pump();
+  }).finally(async () => {
+    lines.close();
+    if (resolver.exitCode === null) resolver.kill();
+    if (session && success) {
+      for (const worker of workers) {
+        for (const event of ['message', 'error', 'exit']) worker.removeAllListeners(event);
+        session.pool.push(worker);
+      }
+      await closed;
+    } else {
+      await Promise.all([closed, ...workers.map(worker => worker.terminate())]);
+    }
+  });
+}
+
+async function buildGraph(entry, {platform = 'ios', workers = Math.min(4, os.availableParallelism()), changed = []} = {}, cache, session) {
+  if (!Number.isInteger(workers) || workers < 1 || workers > 16) throw new Error('Expected 1–16 workers');
+  if (!/^[\w-]+$/.test(platform)) throw new Error('Invalid platform');
+  entry = fs.realpathSync(entry);
+  const stats = {parsed: 0, reused: 0};
+  const found = await discover(entry, platform, workers, cache, stats, session);
+  if (cache) for (const file of cache.keys()) if (!found.has(file)) cache.delete(file);
+  // Assign ids in source order, independently of worker completion order.
+  const ids = new Map([[entry, 0]]);
+  const modules = [found.get(entry)];
+  const edges = [];
+  for (const mod of modules) {
+    const id = ids.get(mod.path);
+    edges.push(id + '\t');
+    for (const dep of mod.dependencies) {
+      if (!ids.has(dep.path)) {
+        ids.set(dep.path, modules.length);
+        modules.push(found.get(dep.path));
+      }
+      edges.push(id + '\t' + ids.get(dep.path));
+    }
+  }
+  if (session) changed = changed.filter(file => ids.has(file));
+  const dirty = changed.map(file => {
+    const id = ids.get(fs.realpathSync(file));
+    if (id == null) throw new Error('Changed module outside graph: ' + file);
+    return String(id);
+  });
+  // Large invalidations exceed the OS argument limit. Send numeric IDs
+  // and the adjacency list together, with no temporary files.
+  const input = dirty.join(' ') + '\n' + edges.join('\n') + '\n';
+  const core = JSON.parse(execFileSync(binary, ['graph-core', '-'],
+    {input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024}));
+  return {modules, ...core, stats};
+}
+
+// Keep only the latest reachable source graph. No workers survive a build.
+function createGraphBuilder() {
+  const cache = new Map();
+  return (entry, options) => buildGraph(entry, options, cache);
+}
+
+module.exports = {buildGraph, createGraphBuilder};

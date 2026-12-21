@@ -1,0 +1,130 @@
+// Preserve object order: the first active exports condition wins.
+pub enum Value {
+    Object(Vec<(String, Value)>),
+    Array(Vec<Value>),
+    Text(String),
+    Null,
+    Other,
+}
+
+impl Value {
+    pub fn get(&self, key: &str) -> Option<&Value> {
+        if let Value::Object(fields) = self {
+            for (name, value) in fields {
+                if name == key { return Some(value); }
+            }
+        }
+        None
+    }
+}
+
+struct Reader<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+}
+
+impl<'a> Reader<'a> {
+    fn peek(&mut self) -> Option<u8> {
+        while self.pos < self.bytes.len() {
+            let c = self.bytes[self.pos];
+            if !c.is_ascii_whitespace() { return Some(c); }
+            self.pos += 1;
+        }
+        None
+    }
+
+    fn next(&mut self) -> Option<u8> {
+        let c = *self.bytes.get(self.pos)?;
+        self.pos += 1;
+        Some(c)
+    }
+
+    fn hex(&mut self) -> Option<u32> {
+        let mut code = 0;
+        for _ in 0..4 {
+            code = code * 16 + (self.next()? as char).to_digit(16)?;
+        }
+        Some(code)
+    }
+
+    fn string(&mut self) -> Option<String> {
+        if self.next()? != b'"' { return None; }
+        let mut out = Vec::new();
+        loop {
+            match self.next()? {
+                b'"' => return String::from_utf8(out).ok(),
+                b'\\' => match self.next()? {
+                    b'n' => out.push(10),
+                    b'r' => out.push(13),
+                    b't' => out.push(9),
+                    b'b' => out.push(8),
+                    b'f' => out.push(12),
+                    b'u' => {
+                        let mut code = self.hex()?;
+                        if code >= 0xd800 && code <= 0xdbff {
+                            if self.next()? != 92 || self.next()? != b'u' { return None; }
+                            let low = self.hex()?;
+                            if low < 0xdc00 || low > 0xdfff { return None; }
+                            code = 65536 + (code - 0xd800) * 1024 + low - 0xdc00;
+                        }
+                        let mut buf = [0u8; 4];
+                        out.extend_from_slice(char::from_u32(code)?.encode_utf8(&mut buf).as_bytes());
+                    }
+                    c if c == 92 || c == 34 || c == 47 => out.push(c),
+                    _ => return None,
+                },
+                c if c < 32 => return None,
+                c => out.push(c),
+            }
+        }
+    }
+
+    fn value(&mut self, depth: usize) -> Option<Value> {
+        if depth > 128 { return None; }
+        let c = self.peek()?;
+        if c == b'"' { return Some(Value::Text(self.string()?)); }
+        if c == b'{' || c == b'[' {
+            self.pos += 1;
+            let end = if c == b'{' { b'}' } else { b']' };
+            let mut fields = Vec::new();
+            let mut items = Vec::new();
+            if self.peek()? != end {
+                loop {
+                    if c == b'{' {
+                        self.peek()?;
+                        let key = self.string()?;
+                        if self.peek()? != b':' { return None; }
+                        self.pos += 1;
+                        fields.push((key, self.value(depth + 1)?));
+                    } else {
+                        items.push(self.value(depth + 1)?);
+                    }
+                    if self.peek()? == end { break; }
+                    if self.next()? != b',' { return None; }
+                }
+            }
+            self.pos += 1;
+            if c == b'{' { return Some(Value::Object(fields)); }
+            return Some(Value::Array(items));
+        }
+        let start = self.pos;
+        while self.pos < self.bytes.len() {
+            let ch = self.bytes[self.pos];
+            if ch.is_ascii_whitespace() || ch == 44 || ch == 93 || ch == 125 { break; }
+            self.pos += 1;
+        }
+        let token = &self.bytes[start..self.pos];
+        if token == b"null" { return Some(Value::Null); }
+        if token == b"true" || token == b"false" || c == 45 || c.is_ascii_digit() {
+            return Some(Value::Other);
+        }
+        None
+    }
+}
+
+pub fn parse(input: &str) -> Option<Value> {
+    let mut reader = Reader { bytes: input.as_bytes(), pos: 0 };
+    let value = reader.value(0)?;
+    if reader.peek().is_some() { return None; }
+    Some(value)
+}

@@ -1,0 +1,25 @@
+#![dialect(Rust)]
+
+use std::path::Path;
+
+fn main() -> u8 {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() != 3 || (args[2] != "ios" && args[2] != "android") {
+        eprintln!("Usage: resolve PATH_WITHOUT_EXTENSION ios|android");
+        return 2;
+    }
+    for ext in ["js", "jsx", "ts", "tsx"] {
+        for suffix in [args[2].as_str(), "native", ""] {
+            let file = if suffix.is_empty() {
+                format!("{}.{}", args[1], ext)
+            } else {
+                format!("{}.{}.{}", args[1], suffix, ext)
+            };
+            if Path::new(&file).is_file() {
+                println!("{}", file);
+                return 0;
+            }
+        }
+    }
+    1
+}

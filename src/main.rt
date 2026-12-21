@@ -1,0 +1,312 @@
+#![dialect(Rust)]
+
+use std::path::{Path, PathBuf};
+mod filemap;
+mod graph;
+mod link;
+use std::io::{self, BufRead, Write};
+use filemap::FileMap;
+mod json;
+mod exports;
+use json::Value;
+
+// Metro joins paths lexically before looking at symlinks or missing directories.
+fn normalize(path: &Path) -> PathBuf {
+    let text = path.to_str().unwrap();
+    if !text.contains("/.") && !text.contains("//") && !text.ends_with('/') {
+        return path.to_path_buf();
+    }
+    let mut clean = PathBuf::from("/");
+    for part in text.split('/') {
+        if part == ".." {
+            clean.pop();
+        } else if part != "." && !part.is_empty() {
+            clean.push(part);
+        }
+    }
+    clean
+}
+
+fn manifest_at(dir: &Path) -> Option<Value> {
+    let text = std::fs::read_to_string(dir.join("package.json")).ok()?;
+    json::parse(&text)
+}
+
+fn entry(pkg: &Value) -> &str {
+    for key in ["react-native", "browser", "main"] {
+        if let Some(Value::Text(text)) = pkg.get(key) {
+            if !text.is_empty() { return text; }
+        }
+    }
+    "index"
+}
+
+type Package = (Value, exports::Index);
+type Cache = std::collections::HashMap<String, Option<Package>>;
+
+fn cached<'a>(cache: &'a mut Cache, dir: &Path) -> Option<&'a Package> {
+    let key = dir.to_str()?;
+    if !cache.contains_key(key) {
+        let value = manifest_at(dir).map(|pkg| {
+            let index = exports::Index::new(&pkg);
+            (pkg, index)
+        });
+        cache.insert(key.to_string(), value);
+    }
+    cache.get(key)?.as_ref()
+}
+
+use std::collections::HashMap;
+
+// A plan contains unresolved paths, never a winning file. It is shared by
+// importers in a directory and by all platforms in this filesystem snapshot.
+enum Probe {
+    Exact(PathBuf),
+    Source(PathBuf),
+    Legacy(PathBuf),
+}
+
+struct Directory {
+    path: PathBuf,
+    roots: Option<Vec<PathBuf>>,
+    imports: HashMap<String, Vec<Probe>>,
+    commonjs: HashMap<String, Vec<Probe>>,
+}
+
+struct Search {
+    origins: HashMap<String, usize>,
+    ids: HashMap<String, usize>,
+    dirs: Vec<Directory>,
+}
+
+impl Search {
+    fn directory(&mut self, cwd: &Path, from: &str) -> Option<&mut Directory> {
+        let id = if let Some(id) = self.origins.get(from) {
+            *id
+        } else {
+            let origin = normalize(&cwd.join(from));
+            // Metro uses PROJECT_ROOT/. as a synthetic importer for runtime modules.
+            let parent = if from.ends_with("/.") || from.ends_with('/') || from == "." {
+                origin
+            } else { origin.parent()?.to_path_buf() };
+            let id = if let Some(id) = self.ids.get(parent.to_str()?) {
+                *id
+            } else {
+                let id = self.dirs.len();
+                self.ids.insert(parent.to_str()?.to_string(), id);
+                self.dirs.push(Directory {
+                    path: parent, roots: None, imports: HashMap::new(), commonjs: HashMap::new(),
+                });
+                id
+            };
+            self.origins.insert(from.to_string(), id);
+            id
+        };
+        self.dirs.get_mut(id)
+    }
+}
+
+fn plan(files: &mut FileMap, cache: &mut Cache, parent: &Path,
+        roots: &mut Option<Vec<PathBuf>>, request: &str, mode: &str) -> Option<Vec<Probe>> {
+    let mut probes = Vec::new();
+    let directory = request.ends_with('/');
+    if request.starts_with('/') || request.starts_with("./") || request.starts_with("../")
+        || request == "." || request == ".." {
+        let mut base = if request.starts_with('/') { PathBuf::from("/") } else { parent.to_path_buf() };
+        for part in request.split('/') {
+            if part == ".." { base.pop(); }
+            else if !part.is_empty() && part != "." { base.push(part); }
+        }
+        if !directory { probes.push(Probe::Source(base.clone())); }
+        // Defer directory checks until all source candidates have failed.
+        probes.push(Probe::Legacy(base));
+        return Some(probes);
+    }
+    let (name, rest) = if let Some(rest) = request.strip_prefix("metro:babel-runtime/") {
+        ("@babel/runtime", rest)
+    } else if let Some(rest) = request.strip_prefix("metro:runtime/") {
+        ("metro-runtime", rest)
+    } else {
+        let mut parts = request.split('/');
+        let mut end = parts.next()?.len();
+        if request.starts_with('@') { end += 1 + parts.next()?.len(); }
+        (&request[..end], request[end..].trim_matches('/'))
+    };
+    let mut sub = String::from(".");
+    if !rest.is_empty() {
+        sub.push('/');
+        sub.push_str(rest);
+    }
+    if roots.is_none() {
+        let mut paths = Vec::new();
+        for dir in parent.ancestors() {
+            let modules = dir.join("node_modules");
+            if files.is_dir(&modules) { paths.push(modules); }
+        }
+        *roots = Some(paths);
+    }
+    for modules in roots.as_ref()? {
+        let root = modules.join(name);
+        if !files.is_dir(&root) {
+            if rest.is_empty() && !directory { probes.push(Probe::Source(root)); }
+            continue;
+        }
+        if let Some((data, index)) = cached(cache, &root) {
+            if let Some(target) = exports::target(&root, data, index, &sub, mode) {
+                probes.push(Probe::Exact(target));
+            }
+        }
+        let base = if rest.is_empty() { root } else { normalize(&root.join(rest.trim_start_matches('/'))) };
+        if !directory { probes.push(Probe::Source(base.clone())); }
+        if files.is_dir(&base) {
+            let stop = files.file(&base.join("package.json")).is_some();
+            probes.push(Probe::Legacy(base));
+            if stop { break; }
+        }
+    }
+    Some(probes)
+}
+
+fn run(search: &mut Search, files: &mut FileMap, cwd: &Path, cache: &mut Cache,
+       from: &str, request: &str, platform: &str, mode: &str) -> Option<PathBuf> {
+    let dir = search.directory(cwd, from)?;
+    let plans = if mode == "import" { &mut dir.imports } else { &mut dir.commonjs };
+    if let Some(probes) = plans.get(request) {
+        return probe_files(files, cache, probes, platform);
+    }
+    let probes = plan(files, cache, &dir.path, &mut dir.roots, request, mode)?;
+    let found = probe_files(files, cache, &probes, platform);
+    plans.insert(request.to_string(), probes);
+    found
+}
+
+fn probe_files(files: &mut FileMap, cache: &mut Cache, probes: &[Probe], platform: &str) -> Option<PathBuf> {
+    for probe in probes {
+        let found = match probe {
+            Probe::Exact(path) => files.file(path),
+            Probe::Source(base) => files.source(base, platform),
+            Probe::Legacy(base) => {
+                if !files.is_dir(base) { continue; }
+                let manifest = base.join("package.json");
+                if files.file(&manifest).is_some() {
+                    let (data, _) = cached(cache, base)?;
+                    let target = normalize(&base.join(entry(data).trim_start_matches('/')));
+                    if let Some(file) = files.source(&target, platform) { return Some(file); }
+                    if let Some(file) = files.source(&target.join("index"), platform) { return Some(file); }
+                    eprintln!("Invalid package entry in {}", manifest.display());
+                    return None;
+                }
+                files.source(&base.join("index"), platform)
+            }
+        };
+        if found.is_some() { return found; }
+    }
+    None
+}
+
+fn main() -> u8 {
+    let mut search = Search { origins: HashMap::new(), ids: HashMap::new(), dirs: Vec::new() };
+    let mut files = FileMap::new();
+    let cwd = std::env::current_dir().unwrap();
+    let mut cache = Cache::new();
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() == 2 && args[1] == "link" { return link::main(); }
+    if args.len() >= 2 && args[1] == "graph-core" {
+        return graph::main(&args);
+    }
+    // One resolver per graph build. Each input line has one output line,
+    // including misses, so callers can pipeline requests in discovery order.
+    if args.len() == 2 && (args[1] == "stream" || args[1] == "observe") {
+        for line in io::stdin().lock().lines() {
+            let text = match line { Ok(value) => value, Err(_) => return 1 };
+            let row: Vec<&str> = text.split('\t').collect();
+            if row.len() != 4 || (row[3] != "import" && row[3] != "require") { return 2; }
+            match run(&mut search, &mut files, &cwd, &mut cache, row[0], row[1], row[2], row[3]) {
+                Some(path) => {
+                    if path.to_str().unwrap().contains('\n') { return 2; }
+                    println!("{}", path.display());
+                }
+                None => println!(""),
+            }
+            if io::stdout().flush().is_err() { return 1; }
+        }
+        if args[1] == "observe" {
+            files.observations();
+            for root in cache.keys() { println!("F\t{}/package.json", root); }
+        }
+        return 0;
+    }
+    let profile = args.len() == 4 && args[3] == "--profile";
+    if (args.len() == 3 || profile) && args[1] == "batch" {
+        let input = match std::fs::read_to_string(&args[2]) {
+            Ok(text) => text,
+            Err(_) => { eprintln!("Cannot read {}", args[2]); return 2; }
+        };
+        let mut rows = Vec::new();
+        for line in input.lines() {
+            let row: Vec<&str> = line.split('\t').collect();
+            if row.len() != 4 || (row[3] != "import" && row[3] != "require") {
+                eprintln!("Invalid batch row");
+                return 2;
+            }
+            rows.push((line, row));
+        }
+        // A validated TSV line is an unambiguous borrowed key for all four
+        // fields. Never share results across filesystem snapshots.
+        let mut results: std::collections::HashMap<&str, Option<PathBuf>> = std::collections::HashMap::new();
+        let start = std::time::Instant::now();
+        let mut output = Vec::with_capacity(rows.len());
+        for (key, row) in &rows {
+            if let Some(value) = results.get(key) {
+                output.push(value.clone());
+            } else {
+                let value = run(&mut search, &mut files, &cwd, &mut cache, row[0], row[1], row[2], row[3]);
+                results.insert(*key, value.clone());
+                output.push(value);
+            }
+        }
+        let cold = start.elapsed().as_micros();
+        if profile {
+            let scans = files.scans;
+            let start = std::time::Instant::now();
+            let mut warm = Vec::with_capacity(rows.len());
+            for (_, row) in &rows {
+                warm.push(run(&mut search, &mut files, &cwd, &mut cache, row[0], row[1], row[2], row[3]));
+            }
+            let elapsed = start.elapsed().as_micros();
+            let start = std::time::Instant::now();
+            let mut hits = Vec::with_capacity(rows.len());
+            for (key, _) in &rows {
+                if let Some(value) = results.get(key) {
+                    hits.push(value.clone());
+                }
+            }
+            let cached_us = start.elapsed().as_micros();
+            if hits != output || warm != output { eprintln!("Inconsistent resolution"); return 1; }
+            eprintln!(r#"{{"cold_us":{},"warm_us":{},"cached_us":{},"cache_hits":{},"scans":{},"warm_scans":{},"index_us":{}}}"#,
+                cold, elapsed, cached_us, hits.len(), scans, files.scans - scans, files.index_us);
+            output.extend(warm);
+        }
+        for item in output {
+            match item {
+                Some(path) => println!("{}", path.display()),
+                None => println!(""),
+            }
+        }
+        return 0;
+    }
+    let esm = args.len() == 8 && args[7] == "--import";
+    if (!esm && args.len() != 7) || args[1] != "resolve" || args[3] != "--from" ||
+       args[5] != "--platform" || args[2].is_empty() || args[4].is_empty() ||
+       args[6].is_empty() || args[6].contains('/') {
+        eprintln!("Usage: rattlepack resolve REQUEST --from FILE --platform PLATFORM [--import] | batch FILE [--profile]");
+        return 2;
+    }
+    let mode = if esm { "import" } else { "require" };
+    if let Some(file) = run(&mut search, &mut files, &cwd, &mut cache, &args[4], &args[2], &args[6], mode) {
+        println!("{}", file.display());
+        return 0;
+    }
+    eprintln!("Cannot resolve '{}' from {} ({})", args[2], args[4], args[6]);
+    1
+}

@@ -1,0 +1,49 @@
+#!/bin/bash
+set -euo pipefail
+script=$0
+while [[ -L $script ]]; do
+    target=$(readlink "$script")
+    if [[ $target == /* ]]; then script=$target; else script=$(dirname "$script")/$target; fi
+done
+root=$(cd "$(dirname "$script")" && pwd)
+bin="$root/.darwin/rattlepack"
+case ${1:-} in
+    --help|-h|help|'')
+        cat <<'HELP'
+Rattlepack · React Native tools for Apple Silicon
+
+  setup
+  doctor
+  bundle [ENTRY] --out FILE [--root DIR --platform ios|android --assets DIR --map FILE --no-minify --watch]
+  resolve REQUEST --from FILE --platform PLATFORM [--import]
+  batch FILE [--profile]
+  graph ENTRY [--platform ios --workers 4 --changed FILE]
+  watch ENTRY [--root DIR --platform ios --workers 4]
+  daemon serve|build ENTRY|stop --socket PATH [--changed FILE --since N --explicit]
+
+Use --workers N for bundle, graph, watch and daemon build.
+HELP
+        exit 0 ;;
+    --version|-v) exec node -p 'require(process.argv[1]).version' "$root/package.json" ;;
+    setup) exec "$root/rattle-darwin" setup ;;
+    doctor)
+        echo "System $(uname -sm)"
+        node -v
+        [[ $(uname -sm) == 'Darwin arm64' ]] || exit 1
+        [[ -x "$root/.darwin/rattle-aarch64-macos" ]] || { echo 'Run ./rattlepack setup' >&2; exit 1; }
+        (cd "$root" && npm ls --omit=dev --depth=0)
+        "$root/rattle-darwin" run "$root/examples/hello.rt"
+        exit 0 ;;
+esac
+for source in "$root"/src/*.rt "$root/rattle-darwin" "$root/.darwin/rattle-aarch64-macos"; do
+  if [[ ! -x $bin || $source -nt $bin ]]; then
+    "$root/rattle-darwin" build "$root/src/main.rt" -o "$bin"
+    break
+  fi
+done
+case $1 in
+    bundle) shift; exec node "$root/bundle/cli.cjs" "$@" ;;
+    daemon|watch) command=$1; shift; exec node "$root/graph/$command.cjs" "$@" ;;
+    graph) shift; exec node "$root/graph/cli.cjs" "$@" ;;
+    *) exec "$bin" "$@" ;;
+esac

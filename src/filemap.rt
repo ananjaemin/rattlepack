@@ -1,0 +1,134 @@
+// One immutable filesystem snapshot per batch. Only enumerate directories
+// touched by source candidates, never recursively follow package symlinks.
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+pub struct FileMap {
+    names: HashMap<String, HashSet<String>>,
+    directories: HashMap<String, bool>,
+    paths: HashMap<String, Option<PathBuf>>,
+    candidates: HashMap<String, HashMap<String, Vec<PathBuf>>>,
+    pub scans: usize,
+    pub index_us: u64,
+}
+
+impl FileMap {
+    pub fn new() -> Self {
+        Self {
+            names: HashMap::new(),
+            directories: HashMap::new(),
+            paths: HashMap::new(),
+            candidates: HashMap::new(),
+            scans: 0,
+            index_us: 0,
+        }
+    }
+
+    // Report the resolver inputs, including absent search roots. Creation
+    // of a higher-priority candidate must invalidate an old successful hit.
+    pub fn observations(&self) {
+        for path in self.names.keys() { println!("D\t{}", path); }
+        for path in self.directories.keys() { println!("D\t{}", path); }
+        for path in self.paths.keys() { println!("F\t{}", path); }
+    }
+
+    pub fn is_dir(&mut self, path: &Path) -> bool {
+        let key = path.to_str().unwrap();
+        if let Some(found) = self.directories.get(key) { return *found; }
+        let found = path.is_dir();
+        self.directories.insert(key.to_string(), found);
+        found
+    }
+
+    fn index(&mut self, parent: &Path) {
+        let key = parent.to_str().unwrap();
+        if self.names.contains_key(key) { return; }
+        let start = Instant::now();
+        self.scans += 1;
+        let mut entries = HashSet::new();
+        if let Ok(list) = std::fs::read_dir(parent) {
+            for item in list {
+                if let Ok(entry) = item {
+                    if let Some(text) = entry.file_name().to_str() {
+                        entries.insert(text.to_string());
+                    }
+                }
+            }
+        }
+        self.names.insert(key.to_string(), entries);
+        self.index_us += start.elapsed().as_micros() as u64;
+    }
+
+    // Hash only the leaf while probing extensions in the same directory.
+    pub fn source(&mut self, base: &Path, platform: &str) -> Option<PathBuf> {
+        let key = base.to_str()?;
+        if let Some(by_base) = self.candidates.get(platform) {
+            if let Some(paths) = by_base.get(key) {
+                return first_file(&mut self.paths, paths);
+            }
+        } else {
+            self.candidates.insert(platform.to_string(), HashMap::new());
+        }
+        let matches = self.collect_candidates(base, platform)?;
+        let found = first_file(&mut self.paths, &matches);
+        self.candidates.get_mut(platform)?.insert(key.to_string(), matches);
+        found
+    }
+
+    // Keep every matching spelling in Metro priority order. A higher-ranked
+    // name can be a directory or a dangling link.
+    fn collect_candidates(&mut self, base: &Path, platform: &str) -> Option<Vec<PathBuf>> {
+        let mut matches = Vec::new();
+        let parent = base.parent()?;
+        let stem = base.file_name()?.to_str()?;
+        self.index(parent);
+        let names = self.names.get(parent.to_str()?)?;
+        if names.contains(stem) {
+            matches.push(base.to_path_buf());
+        }
+        let mut name = stem.to_string();
+        for ext in ["js", "jsx", "json", "ts", "tsx"] {
+            for suffix in [platform, "native", ""] {
+                name.truncate(stem.len());
+                name.push('.');
+                if !suffix.is_empty() {
+                    name.push_str(suffix);
+                    name.push('.');
+                }
+                name.push_str(ext);
+                if names.contains(name.as_str()) {
+                    matches.push(parent.join(&name));
+                }
+            }
+        }
+        Some(matches)
+    }
+
+    // Exact spelling matters on case-insensitive APFS. Resolve links only
+    // after a name hit so broken links and directories can fall through.
+    pub fn file(&mut self, path: &Path) -> Option<PathBuf> {
+        if let Some(value) = self.paths.get(path.to_str()?) { return value.clone(); }
+        let parent = path.parent()?;
+        self.index(parent);
+        if !self.names.get(parent.to_str()?)?.contains(path.file_name()?.to_str()?) {
+            return None;
+        }
+        real_file(&mut self.paths, path)
+    }
+}
+
+fn real_file(paths: &mut HashMap<String, Option<PathBuf>>, path: &Path) -> Option<PathBuf> {
+    let key = path.to_str()?;
+    if let Some(value) = paths.get(key) { return value.clone(); }
+    let real = if path.is_file() { std::fs::canonicalize(path).ok() } else { None };
+    paths.insert(key.to_string(), real.clone());
+    real
+}
+
+fn first_file(paths: &mut HashMap<String, Option<PathBuf>>, candidates: &[PathBuf]) -> Option<PathBuf> {
+    for path in candidates {
+        if let Some(file) = real_file(paths, path) { return Some(file); }
+    }
+    None
+}

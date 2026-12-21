@@ -1,0 +1,212 @@
+{
+  "reactNative": "0.89.1",
+  "metro": "0.88.2",
+  "resolver": "0.88.2",
+  "node": "v24.22.1",
+  "host": "Apple M1 Max",
+  "platform": "ios",
+  "graph": {
+    "total": 1459,
+    "metroScheme": 355,
+    "packageRequests": 162,
+    "exportsManifests": 104,
+    "changedWithoutExports": 14,
+    "importMode": 708,
+    "times": {
+      "metroInProcess": [
+        {
+          "ms": 24.038,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 17.837,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 17.331,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        }
+      ],
+      "batch": [
+        {
+          "ms": 301.632,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 301.621,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 314.929,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        }
+      ],
+      "baseline": [
+        {
+          "ms": 841.509,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 873.761,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 809.783,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        }
+      ],
+      "profile": [
+        {
+          "cold_us": 262774,
+          "warm_us": 136875,
+          "scans": 191,
+          "warm_scans": 0,
+          "index_us": 22366
+        },
+        {
+          "cold_us": 265503,
+          "warm_us": 141049,
+          "scans": 191,
+          "warm_scans": 0,
+          "index_us": 23777
+        },
+        {
+          "cold_us": 272173,
+          "warm_us": 145358,
+          "scans": 191,
+          "warm_scans": 0,
+          "index_us": 22522
+        }
+      ]
+    }
+  },
+  "sample": {
+    "total": 120,
+    "metroScheme": 25,
+    "packageRequests": 12,
+    "exportsManifests": 6,
+    "changedWithoutExports": 1,
+    "importMode": 59,
+    "times": {
+      "metroInProcess": [
+        {
+          "ms": 1.721,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 1.428,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 1.372,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        }
+      ],
+      "batch": [
+        {
+          "ms": 51.803,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 52.406,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 83.883,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        }
+      ],
+      "baseline": [
+        {
+          "ms": 77.685,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 79.375,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 76.626,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        }
+      ],
+      "profile": [
+        {
+          "cold_us": 50315,
+          "warm_us": 11095,
+          "scans": 75,
+          "warm_scans": 0,
+          "index_us": 11713
+        },
+        {
+          "cold_us": 43194,
+          "warm_us": 9732,
+          "scans": 75,
+          "warm_scans": 0,
+          "index_us": 11428
+        },
+        {
+          "cold_us": 41865,
+          "warm_us": 13520,
+          "scans": 75,
+          "warm_scans": 0,
+          "index_us": 10096
+        }
+      ]
+    }
+  }
+}

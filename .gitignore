@@ -1,0 +1,12 @@
+.darwin/
+node_modules/
+.DS_Store
+*.sock
+*.tgz
+*.hbc
+*.bundle
+*.log
+coverage/
+dist/
+.env
+.env.*

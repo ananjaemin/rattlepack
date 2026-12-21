@@ -1,0 +1,89 @@
+'use strict';
+const {parseArgs} = require('node:util');
+const path = require('node:path');
+const fs = require('node:fs');
+const {createRequire} = require('node:module');
+const {checkOutputs} = require('./paths.cjs');
+const {createBundler} = require('./index.cjs');
+
+function write(output, data) {
+  const dir = path.dirname(output);
+  fs.mkdirSync(dir, {recursive:true});
+  const stage = fs.mkdtempSync(path.join(dir, '.rattlepack-'));
+  try {
+    fs.writeFileSync(path.join(stage, 'output'), data);
+    fs.renameSync(path.join(stage, 'output'), output);
+  } finally {
+    fs.rmSync(stage, {recursive:true, force:true});
+  }
+}
+
+async function main() {
+  const {values, positionals} = parseArgs({allowPositionals:true, options:{
+    root:{type:'string', default:'.'}, platform:{type:'string', default:'ios'},
+    workers:{type:'string', default:'4'}, out:{type:'string'}, map:{type:'string'},
+    assets:{type:'string'}, watch:{type:'boolean'}, 'no-minify':{type:'boolean'},
+  }});
+  if (!values.out || positionals.length > 1)
+    throw Error('Usage: rattlepack bundle [ENTRY] --out FILE [--root DIR --platform ios --assets DIR --map FILE --no-minify --watch]');
+  const root = fs.realpathSync(values.root);
+  const entry = positionals[0] ?? 'index.js';
+  const out = path.resolve(values.out);
+  const sourceMap = values.map && path.resolve(values.map);
+  const assets = values.assets && path.resolve(values.assets);
+  const outputs = [out, sourceMap, assets].filter(Boolean);
+  checkOutputs(path.resolve(root, entry), outputs);
+  process.chdir(root);
+  const build = createBundler(root);
+  async function emit() {
+    const result = await build({entry, platform: values.platform, workers: Number(values.workers),
+      minify: !values['no-minify'], sourceMap, assets: !!assets});
+    if (assets) {
+      const app = createRequire(path.join(root, 'package.json'));
+      const plugin = path.dirname(app.resolve('@react-native/community-cli-plugin/package.json'));
+      const save = require(path.join(plugin, 'dist/commands/bundle/saveAssets.js')).default;
+      await save(result.assets, values.platform, assets);
+    }
+    if (sourceMap) write(sourceMap, result.map);
+    write(out, result.code);
+    console.log(JSON.stringify({platform: values.platform, modules: result.modules, transformHits: result.hits, bytes: Buffer.byteLength(result.code), out}));
+  }
+  if (!values.watch) return emit();
+  const app = createRequire(path.join(root, 'package.json'));
+  const config = await app('metro').loadConfig({cwd: root});
+  const roots = [root, config.projectRoot, ...config.watchFolders]
+    .map(file => fs.realpathSync(file)).sort((a,b) => a.length - b.length)
+    .filter((file,i,all) => !all.slice(0,i).some(p => file === p || file.startsWith(p + path.sep)));
+  checkOutputs(path.resolve(root, entry), outputs, roots);
+  let running = false;
+  let pending = false;
+  let timer;
+  async function rebuild() {
+    if (running) { pending = true; return; }
+    running = true;
+    do {
+      pending = false;
+      try { await emit(); }
+      catch (error) { console.error(error.message); }
+    } while (pending);
+    running = false;
+  }
+  function onChange(_, file) {
+    if (file && (file.startsWith('.git/') || file.startsWith('node_modules/.cache/'))) return;
+    clearTimeout(timer);
+    timer = setTimeout(rebuild, 80);
+  }
+  const watchers = [];
+  function stop() {
+    for (const watcher of watchers) watcher.close();
+    clearTimeout(timer);
+    pending = false;
+  }
+  try {
+    for (const dir of roots) watchers.push(fs.watch(dir, {recursive:true}, onChange));
+  } catch (error) { stop(); throw error; }
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  await rebuild();
+}
+main().catch(error => {console.error(error.stack); process.exitCode = 1;});

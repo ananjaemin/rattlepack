@@ -1,0 +1,135 @@
+// Module ids are dense and zero-based. The order of outgoing edges is the
+// import order. Keep both directions for SCC discovery and invalidation.
+struct Graph {
+    deps: Vec<Vec<usize>>,
+    importers: Vec<Vec<usize>>,
+}
+
+fn parse(input: &str) -> Option<Graph> {
+    // Even without declarations, each line introduces at most two ids.
+    // Reject sparse or oversized ids before allocating the adjacency lists.
+    let limit = input.lines().count() * 2;
+    let mut present = vec![false; limit];
+    let mut edges = Vec::new();
+    let mut count = 0;
+    for line in input.lines() {
+        let (left, right) = line.split_once('\t')?;
+        let src = left.parse::<usize>().ok()?;
+        if src >= limit { return None; }
+        present[src] = true;
+        count = count.max(src + 1);
+        if !right.is_empty() {
+            let dst = right.parse::<usize>().ok()?;
+            if dst >= limit { return None; }
+            present[dst] = true;
+            count = count.max(dst + 1);
+            edges.push((src, dst));
+        }
+    }
+    if count == 0 { return None; }
+    for i in 0..count {
+        if !present[i] { return None; }
+    }
+    let mut deps = vec![Vec::new(); count];
+    let mut importers = vec![Vec::new(); count];
+    for (src, dst) in edges {
+        deps[src].push(dst);
+        importers[dst].push(src);
+    }
+    Some(Graph { deps, importers })
+}
+
+// Iterative DFS gives entry-first discovery order and the finishing order
+// needed for Kosaraju's algorithm, without using one call frame per module.
+fn traverse(graph: &Graph) -> (Vec<usize>, Vec<usize>, Vec<bool>) {
+    let mut seen = vec![false; graph.deps.len()];
+    let mut stack = vec![(0usize, 0usize)];
+    let mut order = vec![0usize];
+    let mut finished = Vec::new();
+    seen[0] = true;
+    while let Some((id, next)) = stack.pop() {
+        if next == graph.deps[id].len() {
+            finished.push(id);
+            continue;
+        }
+        let child = graph.deps[id][next];
+        stack.push((id, next + 1));
+        if !seen[child] {
+            seen[child] = true;
+            order.push(child);
+            stack.push((child, 0));
+        }
+    }
+    (order, finished, seen)
+}
+
+// Mark on enqueue so diamonds, repeated imports and cycles never duplicate ids.
+fn reverse_walk(graph: &Graph, available: &mut [bool], mut queue: Vec<usize>) -> Vec<usize> {
+    let mut head = 0;
+    while head < queue.len() {
+        let id = queue[head];
+        head += 1;
+        for &parent in &graph.importers[id] {
+            if available[parent] {
+                available[parent] = false;
+                queue.push(parent);
+            }
+        }
+    }
+    queue
+}
+
+fn analyze(graph: &Graph, changes: &[String]) -> Option<()> {
+    let (order, mut finished, mut available) = traverse(graph);
+    let mut seeds = Vec::new();
+    let mut remaining = available.clone();
+    for change in changes {
+        let id = change.parse::<usize>().ok()?;
+        if id >= remaining.len() { return None; }
+        if remaining[id] {
+            remaining[id] = false;
+            seeds.push(id);
+        }
+    }
+    let affected = reverse_walk(graph, &mut remaining, seeds);
+    let mut cycles = Vec::new();
+    while let Some(id) = finished.pop() {
+        if !available[id] { continue; }
+        available[id] = false;
+        let component = reverse_walk(graph, &mut available, vec![id]);
+        if component.len() > 1 || graph.deps[id].contains(&id) {
+            cycles.push(component);
+        }
+    }
+    println!(r#"{{"order":{:?},"affected":{:?},"cycles":{:?}}}"#, order, affected, cycles);
+    Some(())
+}
+
+pub fn main(args: &[String]) -> u8 {
+    if args.len() < 3 {
+        eprintln!("Usage: rattlepack graph-core EDGES [CHANGED_ID ...]");
+        return 2;
+    }
+    if args[2] == "-" {
+        use std::io::Read;
+        let mut input = String::new();
+        if std::io::stdin().read_to_string(&mut input).is_err() { return 1; }
+        if let Some((changes, edges)) = input.split_once('\n') {
+            let ids: Vec<String> = changes.split_whitespace().map(|id| id.to_string()).collect();
+            if let Some(graph) = parse(edges) {
+                if analyze(&graph, &ids).is_some() { return 0; }
+            }
+        }
+        eprintln!("Invalid streamed graph");
+        return 2;
+    }
+    let input = match std::fs::read_to_string(&args[2]) {
+        Ok(text) => text,
+        Err(_) => { eprintln!("Cannot read {}", args[2]); return 2; }
+    };
+    if let Some(graph) = parse(&input) {
+        if analyze(&graph, &args[3..]).is_some() { return 0; }
+    }
+    eprintln!("Invalid graph input. Expected dense module ids starting at 0 and valid changed ids.");
+    2
+}

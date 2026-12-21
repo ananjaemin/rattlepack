@@ -1,0 +1,299 @@
+{
+  "node": "v24.22.1",
+  "host": "Apple M1 Max",
+  "reactNative": "0.89.1",
+  "platform": "ios",
+  "workers": 4,
+  "explicit": false,
+  "cold": {
+    "ms": 1003.632,
+    "nodes": 605,
+    "affected": 0,
+    "counts": {
+      "parsed": 597,
+      "reused": 0
+    }
+  },
+  "unchanged": {
+    "daemonMs": 14.817,
+    "baselineMs": 339.016,
+    "speedup": 22.88,
+    "samples": [
+      {
+        "daemon": {
+          "ms": 11.775,
+          "nodes": 605,
+          "affected": 0,
+          "counts": {
+            "parsed": 0,
+            "reused": 597
+          }
+        },
+        "baseline": {
+          "ms": 339.016,
+          "nodes": 605,
+          "affected": 0,
+          "counts": {
+            "parsed": 0,
+            "reused": 597
+          }
+        }
+      },
+      {
+        "daemon": {
+          "ms": 9.008,
+          "nodes": 605,
+          "affected": 0,
+          "counts": {
+            "parsed": 0,
+            "reused": 597
+          }
+        },
+        "baseline": {
+          "ms": 305.891,
+          "nodes": 605,
+          "affected": 0,
+          "counts": {
+            "parsed": 0,
+            "reused": 597
+          }
+        }
+      },
+      {
+        "daemon": {
+          "ms": 18.34,
+          "nodes": 605,
+          "affected": 0,
+          "counts": {
+            "parsed": 0,
+            "reused": 597
+          }
+        },
+        "baseline": {
+          "ms": 358.04,
+          "nodes": 605,
+          "affected": 0,
+          "counts": {
+            "parsed": 0,
+            "reused": 597
+          }
+        }
+      },
+      {
+        "daemon": {
+          "ms": 14.817,
+          "nodes": 605,
+          "affected": 0,
+          "counts": {
+            "parsed": 0,
+            "reused": 597
+          }
+        },
+        "baseline": {
+          "ms": 353.36,
+          "nodes": 605,
+          "affected": 0,
+          "counts": {
+            "parsed": 0,
+            "reused": 597
+          }
+        }
+      },
+      {
+        "daemon": {
+          "ms": 15.415,
+          "nodes": 605,
+          "affected": 0,
+          "counts": {
+            "parsed": 0,
+            "reused": 597
+          }
+        },
+        "baseline": {
+          "ms": 331.363,
+          "nodes": 605,
+          "affected": 0,
+          "counts": {
+            "parsed": 0,
+            "reused": 597
+          }
+        }
+      }
+    ]
+  },
+  "content": {
+    "daemonMs": 19.512,
+    "baselineMs": 310.673,
+    "speedup": 15.922,
+    "samples": [
+      {
+        "daemon": {
+          "ms": 19.512,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        },
+        "baseline": {
+          "ms": 314.963,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        }
+      },
+      {
+        "daemon": {
+          "ms": 14.665,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        },
+        "baseline": {
+          "ms": 282.302,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        }
+      },
+      {
+        "daemon": {
+          "ms": 46.194,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        },
+        "baseline": {
+          "ms": 372.676,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        }
+      },
+      {
+        "daemon": {
+          "ms": 16.927,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        },
+        "baseline": {
+          "ms": 309.499,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        }
+      },
+      {
+        "daemon": {
+          "ms": 26.952,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        },
+        "baseline": {
+          "ms": 310.673,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        }
+      }
+    ]
+  },
+  "edge": {
+    "daemonMs": 67.899,
+    "baselineMs": 356.991,
+    "speedup": 5.258,
+    "samples": [
+      {
+        "daemon": {
+          "ms": 67.899,
+          "nodes": 606,
+          "affected": 2,
+          "counts": {
+            "parsed": 2,
+            "reused": 596
+          }
+        },
+        "baseline": {
+          "ms": 350.64,
+          "nodes": 606,
+          "affected": 2,
+          "counts": {
+            "parsed": 2,
+            "reused": 596
+          }
+        }
+      },
+      {
+        "daemon": {
+          "ms": 79.181,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        },
+        "baseline": {
+          "ms": 485.388,
+          "nodes": 605,
+          "affected": 2,
+          "counts": {
+            "parsed": 1,
+            "reused": 596
+          }
+        }
+      },
+      {
+        "daemon": {
+          "ms": 58.601,
+          "nodes": 606,
+          "affected": 2,
+          "counts": {
+            "parsed": 2,
+            "reused": 596
+          }
+        },
+        "baseline": {
+          "ms": 356.991,
+          "nodes": 606,
+          "affected": 2,
+          "counts": {
+            "parsed": 2,
+            "reused": 596
+          }
+        }
+      }
+    ]
+  },
+  "parity": true
+}

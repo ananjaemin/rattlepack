@@ -1,0 +1,143 @@
+{
+  "reactNative": "0.89.1",
+  "metro": "0.88.2",
+  "resolver": "0.88.2",
+  "node": "v24.22.1",
+  "host": "Apple M1 Max",
+  "platform": "ios",
+  "graph": {
+    "total": 1459,
+    "metroScheme": 355,
+    "packageRequests": 162,
+    "exportsManifests": 104,
+    "changedWithoutExports": 14,
+    "importMode": 708,
+    "times": {
+      "metroInProcess": [
+        {
+          "ms": 27.066,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 24.447,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 27.756,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        }
+      ],
+      "batch": [
+        {
+          "ms": 927.473,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 1106.146,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 960.865,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        }
+      ]
+    }
+  },
+  "sample": {
+    "total": 120,
+    "metroScheme": 25,
+    "packageRequests": 12,
+    "exportsManifests": 6,
+    "changedWithoutExports": 1,
+    "importMode": 59,
+    "times": {
+      "metroInProcess": [
+        {
+          "ms": 1.635,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 2.146,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 1.774,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        }
+      ],
+      "batch": [
+        {
+          "ms": 119.526,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 89.894,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 106.288,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        }
+      ],
+      "cli": [
+        {
+          "ms": 2178.637,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 1569.031,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        },
+        {
+          "ms": 1595.228,
+          "missing": 0,
+          "wrong": 0,
+          "metroSchemeMismatches": 0,
+          "exportsMismatches": 0
+        }
+      ]
+    }
+  }
+}

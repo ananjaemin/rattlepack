@@ -1,0 +1,39 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")" && pwd)
+cache="$root/.darwin"
+compiler="$cache/rattle-aarch64-macos"
+lib="$cache/rattle-lib-aarch64-macos"
+fail() { echo "$*" >&2; exit 1; }
+[[ $(uname -sm) == "Darwin arm64" ]] || fail 'Requires macOS on Apple Silicon'
+case ${1:-} in
+  setup) exec "$root/scripts/setup.sh" ;;
+  build) [[ $# == 4 && $3 == -o ]] || fail 'build SOURCE.rt -o OUTPUT' ;;
+  run) [[ $# -ge 2 ]] || fail 'run SOURCE.rt [ARGS...]' ;;
+  *) fail 'Usage: rattle-darwin setup | build SOURCE.rt -o OUTPUT | run SOURCE.rt [ARGS...]' ;;
+esac
+[[ -x $compiler && -d $lib ]] || fail 'Run ./rattle-darwin setup first'
+[[ -f $2 && $2 == *.rt ]] || fail "Expected a Rattle source file: $2"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+args=(--library-crates core,os,access,heap,global,alloc,std --crate-name app --target aarch64-macos)
+deps=()
+objects=()
+for crate in core os access heap global alloc std; do
+    dirs=("$lib/crates/$crate"/*)
+    base="${dirs[0]}/$crate"
+    deps+=(--interface "$base.interface" --codegen-interface "$base.codegen-interface")
+    objects+=("$base.object")
+done
+native=()
+for obj in "$lib"/mac-*/*.o; do native+=(--native-object "$obj"); done
+"$compiler" object "${args[@]}" --baseline --output "$work/app.object" "${deps[@]}" "$2"
+"$compiler" link "${args[@]}" --unproved --executable --output "$work/app" "${native[@]}" "${objects[@]}" "$work/app.object"
+chmod +x "$work/app"
+if [[ $1 == run ]]; then
+    shift 2
+    "$work/app" "$@"
+else
+    [[ ! -d $4 && ! $2 -ef $4 ]] || fail 'Invalid output path'
+    mv -- "$work/app" "$4"
+fi

@@ -1,0 +1,28 @@
+{
+  "name": "rattlepack",
+  "version": "0.1.0",
+  "private": true,
+  "bin": {
+    "rattlepack": "./rattlepack"
+  },
+  "scripts": {
+    "build": "./rattle-darwin build src/main.rt -o .darwin/rattlepack",
+    "test": "npm run build && node --test test/*.test.cjs",
+    "setup": "./rattlepack setup",
+    "doctor": "./rattlepack doctor",
+    "check": "npm test && ./scripts/test.sh",
+    "test:rn": "./scripts/rn-smoke.sh"
+  },
+  "devDependencies": {
+    "metro-resolver": "0.88.2"
+  },
+  "dependencies": {
+    "@babel/parser": "7.29.21",
+    "hermes-parser": "0.37.0"
+  },
+  "description": "Rattle-native graph analysis and checked linking for React Native on Apple Silicon",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0 || >=26"
+  }
+}
