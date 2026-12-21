@@ -4,174 +4,174 @@
   "metro": "0.88.2",
   "rn": "0.89.1",
   "dev": {
-    "metroMs": 6.018,
-    "rattlepackMs": 3.33,
+    "metroMs": 5.836,
+    "rattlepackMs": 0.877,
     "samples": [
       {
-        "rattlepack": 7.984,
-        "metro": 12.117
+        "rattlepack": 0.938,
+        "metro": 12.974
       },
       {
-        "metro": 7.202,
-        "rattlepack": 3.447
+        "metro": 10.279,
+        "rattlepack": 1.149
       },
       {
-        "rattlepack": 3.475,
-        "metro": 6.754
+        "rattlepack": 0.738,
+        "metro": 6.577
       },
       {
-        "metro": 6.935,
-        "rattlepack": 4.729
+        "metro": 7.795,
+        "rattlepack": 1.061
       },
       {
-        "rattlepack": 4.97,
-        "metro": 5.836
+        "rattlepack": 0.619,
+        "metro": 13.79
       },
       {
-        "metro": 6.201,
-        "rattlepack": 3.172
+        "metro": 7.184,
+        "rattlepack": 0.972
       },
       {
-        "rattlepack": 10.871,
-        "metro": 6.929
+        "rattlepack": 0.559,
+        "metro": 5.213
       },
       {
-        "metro": 7.65,
-        "rattlepack": 6.09
+        "metro": 4.683,
+        "rattlepack": 0.992
       },
       {
-        "rattlepack": 3.212,
-        "metro": 5.818
+        "rattlepack": 0.619,
+        "metro": 5.901
       },
       {
-        "metro": 7.989,
-        "rattlepack": 2.294
+        "metro": 5.506,
+        "rattlepack": 0.982
       },
       {
-        "rattlepack": 2.86,
-        "metro": 5.077
+        "rattlepack": 0.594,
+        "metro": 5.19
       },
       {
-        "metro": 5.558,
-        "rattlepack": 1.92
+        "metro": 4.452,
+        "rattlepack": 0.869
       },
       {
-        "rattlepack": 2.633,
-        "metro": 5.654
+        "rattlepack": 0.497,
+        "metro": 4.832
       },
       {
-        "metro": 5.12,
-        "rattlepack": 1.99
+        "metro": 4.978,
+        "rattlepack": 1.132
       },
       {
-        "rattlepack": 5.427,
-        "metro": 6.518
+        "rattlepack": 0.647,
+        "metro": 10.191
       },
       {
-        "metro": 8.677,
-        "rattlepack": 5.885
+        "metro": 9.25,
+        "rattlepack": 1.011
       },
       {
-        "rattlepack": 2.887,
-        "metro": 4.619
+        "rattlepack": 0.496,
+        "metro": 7.341
       },
       {
-        "metro": 4.383,
-        "rattlepack": 2.014
+        "metro": 5.771,
+        "rattlepack": 1.011
       },
       {
-        "rattlepack": 4.559,
-        "metro": 4.631
+        "rattlepack": 0.653,
+        "metro": 4.668
       },
       {
-        "metro": 4.086,
-        "rattlepack": 2.092
+        "metro": 4.597,
+        "rattlepack": 0.885
       }
     ]
   },
   "minified": {
-    "metroMs": 8.719,
-    "rattlepackMs": 4.149,
+    "metroMs": 8.378,
+    "rattlepackMs": 0.978,
     "samples": [
       {
-        "rattlepack": 3.125,
-        "metro": 9.706
+        "rattlepack": 0.535,
+        "metro": 12.277
       },
       {
-        "metro": 11.128,
-        "rattlepack": 7.213
+        "metro": 11.819,
+        "rattlepack": 1.119
       },
       {
-        "rattlepack": 1.857,
-        "metro": 9.366
+        "rattlepack": 0.567,
+        "metro": 8.904
       },
       {
-        "metro": 11.305,
-        "rattlepack": 4.065
+        "metro": 7.775,
+        "rattlepack": 1.053
       },
       {
-        "rattlepack": 7.166,
-        "metro": 8.509
+        "rattlepack": 0.547,
+        "metro": 8.408
       },
       {
-        "metro": 8.291,
-        "rattlepack": 8.541
+        "metro": 8.865,
+        "rattlepack": 0.999
       },
       {
-        "rattlepack": 5.819,
-        "metro": 8.309
+        "rattlepack": 0.551,
+        "metro": 8.769
       },
       {
-        "metro": 25.476,
-        "rattlepack": 2.866
+        "metro": 8.002,
+        "rattlepack": 1
       },
       {
-        "rattlepack": 5.931,
-        "metro": 7.854
+        "rattlepack": 0.54,
+        "metro": 10.272
       },
       {
-        "metro": 7.174,
-        "rattlepack": 5.189
+        "metro": 6.681,
+        "rattlepack": 0.985
       },
       {
-        "rattlepack": 1.648,
-        "metro": 8.057
+        "rattlepack": 0.697,
+        "metro": 8.348
       },
       {
-        "metro": 10.214,
-        "rattlepack": 6.623
+        "metro": 7.355,
+        "rattlepack": 1.195
       },
       {
-        "rattlepack": 2.088,
-        "metro": 6.902
+        "rattlepack": 1.854,
+        "metro": 7.263
       },
       {
-        "metro": 11.409,
-        "rattlepack": 4.492
+        "metro": 10.29,
+        "rattlepack": 0.971
       },
       {
-        "rattlepack": 1.633,
-        "metro": 8.928
+        "rattlepack": 0.56,
+        "metro": 7.107
       },
       {
-        "metro": 6.948,
-        "rattlepack": 6.635
+        "metro": 12.591,
+        "rattlepack": 1.027
       },
       {
-        "rattlepack": 2.198,
-        "metro": 7.057
+        "rattlepack": 0.645,
+        "metro": 8.282
       },
       {
-        "metro": 9.622,
-        "rattlepack": 2.85
+        "metro": 6.712,
+        "rattlepack": 1.005
       },
       {
-        "rattlepack": 4.232,
-        "metro": 9.828
+        "rattlepack": 0.535,
+        "metro": 7.193
       },
       {
-        "metro": 7.868,
-        "rattlepack": 4.033
+        "metro": 9.626,
+        "rattlepack": 1.305
       }
     ]
   }

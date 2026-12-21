@@ -12,7 +12,8 @@ build can select it explicitly.
 ## Responsibilities
 
 - [Engine](../transform/engine.cjs) reads static app dependencies, preserves
-  import and require conditions, runs esbuild for syntax lowering, automatic
+  import and require conditions, uses Oxc to read ESM metadata and SWC for
+  syntax lowering, automatic
   JSX, environment flags and minification, then emits a CommonJS factory
   mapping literal requests to numeric dependency slots.
 - [Worker](../transform/worker.cjs) converts source locations to Metro's
@@ -35,7 +36,9 @@ build can select it explicitly.
   Metro's dev module registry and React Refresh. Inverse edges let updates
   propagate to accepting parents. Missing boundaries, changed dependency
   lists, new files, unsupported modules and batches over 64 files can reload
-  the app. Reconnecting clients with an old revision request a fresh bundle.
+  the app. A reconnect can replay one missed update (up to 1 MiB per route)
+  if the client's revision exactly matches its base. Otherwise the client
+  reloads. Error messages retain the previous valid patch.
 
 ## Operations and limits
 
@@ -52,9 +55,14 @@ The event batch window is 2 ms. Edits under node_modules are ignored.
 
 Use the default production engine for apps relying on custom Babel plugins,
 worklets, decorators, nonliteral require calls or unusual module semantics.
-The app engine uses esbuild's interop and has no dedicated React hook
-signature transform. State retention across edits depends on the boundary.
-The development server supports bundle requests, status and hot updates.
-It does not implement Metro's debugger, symbolication, separate asset HTTP
-routes, LAN serving, or a native build pipeline. On-device rendering and
+SWC registers components and emits React hook signatures in development.
+State retention across edits depends on the boundary. The hot path skips
+source map generation. Full bundles still support external maps, including
+relative URLs to maps stored in a different directory.
+
+The development server serves assets from the active platform bundle under
+`/assets/`. Only the density-specific URLs and hashes in the current Metro
+asset manifest are accepted. The URL never becomes a filesystem path.
+Custom public paths, Metro's debugger, symbolication, LAN serving and native
+builds remain unsupported. On-device rendering and
 component state preservation still need device verification.

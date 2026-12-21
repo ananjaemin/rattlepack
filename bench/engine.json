@@ -11,145 +11,145 @@
   "platforms": {
     "ios": {
       "modules": 533,
-      "bytes": 813895,
-      "hermesBytes": 1194695,
+      "bytes": 813212,
+      "hermesBytes": 1193599,
       "byteIdentical": false,
       "transformed": 2,
       "pairs": [
         {
           "first": "metro",
-          "metro": 360.82,
-          "rattlepack": 281.77,
+          "metro": 572.24,
+          "rattlepack": 612.53,
           "transformHits": 536
         },
         {
           "first": "rattlepack",
-          "rattlepack": 280.07,
+          "rattlepack": 798.97,
           "transformHits": 536,
-          "metro": 355.21
+          "metro": 870.29
         },
         {
           "first": "metro",
-          "metro": 304.48,
-          "rattlepack": 273.59,
+          "metro": 777.71,
+          "rattlepack": 1033.46,
           "transformHits": 536
         },
         {
           "first": "rattlepack",
-          "rattlepack": 293.17,
+          "rattlepack": 780.07,
           "transformHits": 536,
-          "metro": 361.1
+          "metro": 658.01
         },
         {
           "first": "metro",
-          "metro": 394.97,
-          "rattlepack": 325.87,
+          "metro": 570.71,
+          "rattlepack": 497.39,
           "transformHits": 536
         },
         {
           "first": "rattlepack",
-          "rattlepack": 338.4,
+          "rattlepack": 496.48,
           "transformHits": 536,
-          "metro": 359.56
+          "metro": 554.22
         },
         {
           "first": "metro",
-          "metro": 322.03,
-          "rattlepack": 264.35,
+          "metro": 574.43,
+          "rattlepack": 571.96,
           "transformHits": 536
         },
         {
           "first": "rattlepack",
-          "rattlepack": 282.23,
+          "rattlepack": 550.23,
           "transformHits": 536,
-          "metro": 307.33
+          "metro": 671.15
         },
         {
           "first": "metro",
-          "metro": 314.42,
-          "rattlepack": 327.83,
+          "metro": 704.47,
+          "rattlepack": 617.95,
           "transformHits": 536
         },
         {
           "first": "rattlepack",
-          "rattlepack": 298.84,
+          "rattlepack": 570.23,
           "transformHits": 536,
-          "metro": 325.68
+          "metro": 566
         }
       ],
-      "metroMs": 340.44,
-      "rattlepackMs": 287.7
+      "metroMs": 616.22,
+      "rattlepackMs": 592.25
     },
     "android": {
       "modules": 529,
-      "bytes": 817299,
-      "hermesBytes": 1198195,
+      "bytes": 816616,
+      "hermesBytes": 1197099,
       "byteIdentical": false,
       "transformed": 2,
       "pairs": [
         {
           "first": "metro",
-          "metro": 333.22,
-          "rattlepack": 330.55,
+          "metro": 521.57,
+          "rattlepack": 519.4,
           "transformHits": 532
         },
         {
           "first": "rattlepack",
-          "rattlepack": 304.28,
+          "rattlepack": 584.27,
           "transformHits": 532,
-          "metro": 327.53
+          "metro": 544.7
         },
         {
           "first": "metro",
-          "metro": 292.76,
-          "rattlepack": 288.15,
+          "metro": 691.92,
+          "rattlepack": 705.66,
           "transformHits": 532
         },
         {
           "first": "rattlepack",
-          "rattlepack": 292.2,
+          "rattlepack": 576.85,
           "transformHits": 532,
-          "metro": 306.29
+          "metro": 692.03
         },
         {
           "first": "metro",
-          "metro": 308.88,
-          "rattlepack": 271.94,
+          "metro": 453.5,
+          "rattlepack": 518.33,
           "transformHits": 532
         },
         {
           "first": "rattlepack",
-          "rattlepack": 295.09,
+          "rattlepack": 577.75,
           "transformHits": 532,
-          "metro": 335.62
+          "metro": 564.75
         },
         {
           "first": "metro",
-          "metro": 318.73,
-          "rattlepack": 312.98,
+          "metro": 622.08,
+          "rattlepack": 803.01,
           "transformHits": 532
         },
         {
           "first": "rattlepack",
-          "rattlepack": 307.52,
+          "rattlepack": 728.95,
           "transformHits": 532,
-          "metro": 314.17
+          "metro": 818.48
         },
         {
           "first": "metro",
-          "metro": 323.38,
-          "rattlepack": 330.78,
+          "metro": 542.87,
+          "rattlepack": 492.63,
           "transformHits": 532
         },
         {
           "first": "rattlepack",
-          "rattlepack": 309.15,
+          "rattlepack": 555.23,
           "transformHits": 532,
-          "metro": 325.08
+          "metro": 594.23
         }
       ],
-      "metroMs": 321.06,
-      "rattlepackMs": 305.9
+      "metroMs": 579.49,
+      "rattlepackMs": 577.3
     }
   }
 }

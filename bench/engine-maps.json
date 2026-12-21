@@ -11,165 +11,165 @@
   "platforms": {
     "ios": {
       "modules": 533,
-      "bytes": 813927,
-      "hermesBytes": 1194695,
+      "bytes": 813244,
+      "hermesBytes": 1193599,
       "byteIdentical": false,
       "transformed": 2,
       "pairs": [
         {
           "first": "metro",
-          "metro": 353.75,
-          "rattlepack": 282.94,
+          "metro": 590.96,
+          "rattlepack": 618.8,
           "transformHits": 536,
           "mapHit": true
         },
         {
           "first": "rattlepack",
-          "rattlepack": 283.74,
+          "rattlepack": 494.17,
           "transformHits": 536,
           "mapHit": true,
-          "metro": 321.94
+          "metro": 745.05
         },
         {
           "first": "metro",
-          "metro": 325.55,
-          "rattlepack": 322.32,
+          "metro": 635.89,
+          "rattlepack": 743.18,
           "transformHits": 536,
           "mapHit": true
         },
         {
           "first": "rattlepack",
-          "rattlepack": 303.43,
+          "rattlepack": 561.77,
           "transformHits": 536,
           "mapHit": true,
-          "metro": 318.27
+          "metro": 664.79
         },
         {
           "first": "metro",
-          "metro": 329.93,
-          "rattlepack": 290.59,
+          "metro": 548.21,
+          "rattlepack": 528.58,
           "transformHits": 536,
           "mapHit": true
         },
         {
           "first": "rattlepack",
-          "rattlepack": 298.47,
+          "rattlepack": 505.56,
           "transformHits": 536,
           "mapHit": true,
-          "metro": 322.3
+          "metro": 475.3
         },
         {
           "first": "metro",
-          "metro": 402.55,
-          "rattlepack": 297.26,
+          "metro": 518.89,
+          "rattlepack": 514.28,
           "transformHits": 536,
           "mapHit": true
         },
         {
           "first": "rattlepack",
-          "rattlepack": 322.8,
+          "rattlepack": 476.45,
           "transformHits": 536,
           "mapHit": true,
-          "metro": 313.39
+          "metro": 528.08
         },
         {
           "first": "metro",
-          "metro": 400.48,
-          "rattlepack": 335.14,
+          "metro": 499,
+          "rattlepack": 415.45,
           "transformHits": 536,
           "mapHit": true
         },
         {
           "first": "rattlepack",
-          "rattlepack": 370.52,
+          "rattlepack": 547.1,
           "transformHits": 536,
           "mapHit": true,
-          "metro": 368.98
+          "metro": 708.46
         }
       ],
-      "metroMs": 327.74,
-      "rattlepackMs": 300.95
+      "metroMs": 569.59,
+      "rattlepackMs": 521.43
     },
     "android": {
       "modules": 529,
-      "bytes": 817331,
-      "hermesBytes": 1198195,
+      "bytes": 816648,
+      "hermesBytes": 1197099,
       "byteIdentical": false,
       "transformed": 2,
       "pairs": [
         {
           "first": "metro",
-          "metro": 308.23,
-          "rattlepack": 282.46,
+          "metro": 455.93,
+          "rattlepack": 363.09,
           "transformHits": 532,
           "mapHit": true
         },
         {
           "first": "rattlepack",
-          "rattlepack": 282.84,
+          "rattlepack": 361.51,
           "transformHits": 532,
           "mapHit": true,
-          "metro": 306.48
+          "metro": 417.08
         },
         {
           "first": "metro",
-          "metro": 315.34,
-          "rattlepack": 276.62,
+          "metro": 390.46,
+          "rattlepack": 367.75,
           "transformHits": 532,
           "mapHit": true
         },
         {
           "first": "rattlepack",
-          "rattlepack": 284.77,
+          "rattlepack": 381.18,
           "transformHits": 532,
           "mapHit": true,
-          "metro": 312.7
+          "metro": 381.93
         },
         {
           "first": "metro",
-          "metro": 367.63,
-          "rattlepack": 309.66,
+          "metro": 402.85,
+          "rattlepack": 380.28,
           "transformHits": 532,
           "mapHit": true
         },
         {
           "first": "rattlepack",
-          "rattlepack": 301.81,
+          "rattlepack": 370.91,
           "transformHits": 532,
           "mapHit": true,
-          "metro": 307.48
+          "metro": 399.43
         },
         {
           "first": "metro",
-          "metro": 308.76,
-          "rattlepack": 290.65,
+          "metro": 386.14,
+          "rattlepack": 365.44,
           "transformHits": 532,
           "mapHit": true
         },
         {
           "first": "rattlepack",
-          "rattlepack": 295.38,
+          "rattlepack": 400.11,
           "transformHits": 532,
           "mapHit": true,
-          "metro": 311.21
+          "metro": 377.25
         },
         {
           "first": "metro",
-          "metro": 316.7,
-          "rattlepack": 272.51,
+          "metro": 387.97,
+          "rattlepack": 411.86,
           "transformHits": 532,
           "mapHit": true
         },
         {
           "first": "rattlepack",
-          "rattlepack": 307.92,
+          "rattlepack": 369.15,
           "transformHits": 532,
           "mapHit": true,
-          "metro": 340.79
+          "metro": 384.7
         }
       ],
-      "metroMs": 311.95,
-      "rattlepackMs": 287.71
+      "metroMs": 389.22,
+      "rattlepackMs": 370.03
     }
   }
 }

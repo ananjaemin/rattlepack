@@ -66,3 +66,30 @@ test('native linker assembles 100,000 reverse-ordered modules with exact byte pa
   const actual = link(0, {pre:'', post:'', modules:modules.reverse()}, refs);
   assert.ok(actual === expected.join('\n'));
 });
+
+test('map URL is relative to the bundle including symlinked parents and URL delimiters', t => {
+  const {mapUrl} = require('../bundle/paths.cjs');
+  const fs = require('node:fs');
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'rp-map-'));
+  t.after(() => fs.rmSync(tmp, {recursive:true, force:true}));
+  fs.mkdirSync(path.join(tmp,'build/js'),{recursive:true});
+  fs.symlinkSync(path.join(tmp,'build/js'),path.join(tmp,'alias'));
+  const out = path.join(tmp,'alias/main.js');
+  assert.equal(mapUrl(out,path.join(tmp,'build/js/main.map')),'main.map');
+  assert.equal(mapUrl(out,path.join(tmp,'maps v2/app #1?.map')),'../../maps%20v2/app%20%231%3F.map');
+});
+
+test('bundle and map outputs cannot replace transitive imports through path aliases', t => {
+  const {protectSources} = require('../bundle/paths.cjs');
+  const fs = require('node:fs');
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'rp-collision-'));
+  t.after(() => fs.rmSync(tmp, {recursive:true, force:true}));
+  fs.writeFileSync(path.join(tmp,'App.tsx'),'export default 42');
+  fs.symlinkSync(tmp,path.join(tmp,'alias'));
+  const source = fs.realpathSync(path.join(tmp,'App.tsx'));
+  const graph = {dependencies:new Map([[source,{path:source}]])};
+  const out = path.join(tmp,'app.js');
+  assert.doesNotThrow(() => protectSources(graph,[out,undefined]));
+  assert.throws(() => protectSources(graph,[source]), /overwrite/);
+  assert.throws(() => protectSources(graph,[out,path.join(tmp,'alias/App.tsx')]), /overwrite/);
+});

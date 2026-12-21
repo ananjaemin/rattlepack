@@ -53,7 +53,18 @@ async function run(root,app,platform,original,reference) {
     assert.ok(response.ok,code.slice(0,300));
     const initialMs = +(performance.now()-before).toFixed(3);
     const revision = reference ? null : code.match(/"revision":"([a-f0-9-]+)"/)?.[1];
-    if (!reference) assert.ok(revision);
+    if (!reference) {
+      assert.ok(revision);
+      const assets = [...code.matchAll(/registerAsset\((\{[^{}]+\})\)/g)]
+        .map(match=>JSON.parse(match[1])).filter(asset=>asset.name==='react-dark');
+      assert.ok(assets.length,'Missing template image');
+      const {httpServerLocation,name,type,hash} = assets[0];
+      const file = name+'.'+type;
+      const asset = await fetch('http://'+host+httpServerLocation+'/'+file+'?platform='+platform+'&hash='+hash);
+      assert.equal(asset.status,200);
+      assert.deepEqual(Buffer.from(await asset.arrayBuffer()),
+        fs.readFileSync(path.join(root,'node_modules/@react-native/new-app-screen/src/assets',file)));
+    }
     ws = new WebSocket('ws://' + host + (reference ? '/hot' :
       '/rattle-hot?platform='+platform+'&entry=index.js&revision='+revision));
     await once(ws,'open');

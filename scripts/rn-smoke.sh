@@ -19,7 +19,8 @@ for platform in ios android; do
   test -s "$fixture/$platform.hbc"
   test -n "$(find "$fixture/$platform-assets" -type f -print -quit)"
   ./rattlepack bundle index.js --engine rattle --root "$app" --platform "$platform" \
-    --out "$fixture/$platform-fast.js" --map "$fixture/$platform-fast.map"
+    --out "$fixture/$platform-fast.js" --map "$fixture/maps/$platform fast.map"
+  grep -Fq "sourceMappingURL=maps/$platform%20fast.map" "$fixture/$platform-fast.js"
   "$app/node_modules/hermes-compiler/hermesc/osx-bin/hermesc" -w -emit-binary \
     -out "$fixture/$platform-fast.hbc" "$fixture/$platform-fast.js"
   test -s "$fixture/$platform-fast.hbc"

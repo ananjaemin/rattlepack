@@ -82,3 +82,64 @@ test('injected client reconnects with last applied revision and reloads on refus
   assert.equal(reloads, 1);
   assert.equal(timer, null);
 });
+
+test('one missed patch is replayed and the client stays subscribed', {timeout:5000}, async t => {
+  const {port,broadcast} = await start(t);
+  const host = '127.0.0.1:' + port;
+  await (await fetch('http://' + host + '/index.bundle?platform=ios')).text();
+  const url = 'ws://' + host + '/rattle-hot?platform=ios&entry=index.js&revision=';
+  const patch = {...route,type:'update',baseRevision:1,revision:2,modules:[[4,'a']]};
+  broadcast(patch);
+  broadcast({...route,type:'error',message:'syntax error'});
+  const ws = new WebSocket(url + 1);
+  assert.deepEqual(JSON.parse((await once(ws,'message'))[0]),patch);
+  const next = {...patch,baseRevision:2,revision:3};
+  const message = once(ws,'message');
+  broadcast(next);
+  assert.deepEqual(JSON.parse((await message)[0]),next);
+  for (const [base,revision,type] of [[1,3,'update'],[3,4,'reload'],[4,5,'update']]) {
+    if (revision !== 3) broadcast({...patch,type,revision,baseRevision:base,modules:[[4,'x'.repeat(1024*1024)]]});
+    const stale = new WebSocket(url + base);
+    assert.equal(JSON.parse((await once(stale,'message'))[0]).type,'reload');
+  }
+});
+
+test('client refuses an update built for a different base revision', () => {
+  let socket, reloads = 0, calls = 0;
+  const context = {
+    WebSocket:class {
+      constructor() { socket = this; }
+      close() { this.onclose(); }
+    },
+    __rattleApply() { calls++; return true; },
+    __rattleReload() { reloads++; },
+  };
+  vm.runInNewContext(clientSource({...route,port:8081,revision:1}),context);
+  socket.onmessage({data:'{"type":"update","baseRevision":2,"revision":3}'});
+  assert.equal(calls,0);
+  assert.equal(reloads,1);
+});
+
+test('asset routes select the exact platform, hash and density from the current bundle', async t => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const {indexAssets} = require('../hot/assets.cjs');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'rp-assets-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const files = ['image.png','image@2x.png'].map(name=>path.join(dir,name));
+  files.forEach((f,i)=>fs.writeFileSync(f,'density'+i));
+  const index = indexAssets([{httpServerLocation:'/assets/images',name:'logo file',type:'png',
+    scales:[1,2],files,hash:'v1'}]);
+  const server = await listen({port:0,getAsset:({platform,asset})=>platform==='ios' && index.get(asset)});
+  t.after(()=>server.close());
+  const url = 'http://127.0.0.1:'+server.port+'/assets/images/logo%20file@2x.png?platform=ios&hash=v1';
+  const response = await fetch(url);
+  assert.equal(response.headers.get('content-type'),'image/png');
+  assert.equal(await response.text(),'density1');
+  assert.equal(await (await fetch(url.replace('@2x',''))).text(),'density0');
+  for (const invalid of [url.replace('v1','v0'),url.replace('ios','android'),url.replace('@2x','@3x')])
+    assert.equal((await fetch(invalid)).status,404);
+  fs.unlinkSync(files[1]);
+  fs.symlinkSync(files[0],files[1]);
+  assert.equal((await fetch(url)).status,404);
+});

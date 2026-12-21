@@ -5,7 +5,7 @@
 
 React Native build tools for Apple Silicon. Edit a component and send just the changed module to a running app. Trace an import across a monorepo, find cycles, or see which modules a change affects.
 
-**0.2.0 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.89.1 and Metro 0.88.2
+**0.2.1 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.89.1 and Metro 0.88.2
 
 [Quick start](#quick-start) · [Local HMR](#local-hmr) · [Production bundles](#production-bundles) · [Workspace analysis](#workspace-analysis) · [Documentation](#documentation)
 
@@ -15,14 +15,16 @@ Median time in milliseconds on an Apple M1 Max using the React Native community 
 
 | Operation | Metro | Rattlepack |
 |---|---:|---:|
-| App.tsx · development transform | 6.018 | 3.330 |
-| App.tsx · minified transform | 8.719 | 4.149 |
-| iOS · HMR delivery | 224.043 | 11.052 |
-| Android · HMR delivery | 651.747 | 8.508 |
-| iOS · production JS | 340.44 | 287.70 |
-| Android · production JS | 321.06 | 305.90 |
-| iOS · production JS and map | 327.74 | 300.95 |
-| Android · production JS and map | 311.95 | 287.71 |
+| App.tsx · development transform | 5.836 | 0.877 |
+| App.tsx · minified transform | 8.378 | 0.978 |
+| iOS · HMR delivery | 296.789 | 4.516 |
+| Android · HMR delivery | 286.592 | 5.545 |
+| iOS · production JS | 616.22 | 592.25 |
+| Android · production JS | 579.49 | 577.30 |
+| iOS · production JS and map | 569.59 | 521.43 |
+| Android · production JS and map | 389.22 | 370.03 |
+
+**First load** was slower in the HMR test. The initial iOS bundle took 4.53 s vs 2.11 s for Metro, and Android took 4.46 s vs 0.92 s. Each is a single observation with uncontrolled cache warmth.
 
 - **Transforms** measure a single file in one process. They exclude file watching, resolution and IPC.
 - **HMR** measures file write to decoded WebSocket message. Device rendering is outside the timer. Metro used Watchman and Rattlepack used local file watches. Event latency varied widely on this shared Mac.
@@ -54,7 +56,7 @@ APP=/absolute/path/to/mobile
 
 Load `http://127.0.0.1:8081/index.bundle?platform=ios` from a development client, or use `platform=android` with port forwarding. Edit a component. The server sends new module factories over WebSocket and asks React Refresh to update accepting components. Dependency changes can trigger a full reload.
 
-The [app transform engine](docs/hot.md) uses esbuild for JS, JSX, TS and TSX. Metro supplies the initial graph, vendor and Flow transforms, and the development runtime. State retention depends on the refresh boundary. The loopback server does not serve separate assets or debugger endpoints.
+The [app transform engine](docs/hot.md) uses SWC for JS, JSX, TS and TSX. Metro supplies the initial graph, vendor and Flow transforms, and the development runtime. State retention depends on the refresh boundary. Development builds emit React hook signatures. The loopback server serves assets from the current platform bundle. Debugger endpoints are unsupported.
 
 ## Production bundles
 

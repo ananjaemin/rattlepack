@@ -48,7 +48,7 @@ function mapSignature(cache,prepend,graph,opts) {
 }
 
 async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
-                       minify = true, sourceMap, assets = false, reference = false,
+                       minify = true, sourceMap, sourceMapUrl, assets = false, reference = false,
                        cache, engine = 'metro', dev = false, capture}) {
   root = fs.realpathSync(root);
   const app = createRequire(path.join(root, 'package.json'));
@@ -117,7 +117,7 @@ async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
   const result = await Metro.runBuild(config, {
     entry: path.relative(config.projectRoot, path.resolve(root, entry)),
     platform, dev, minify, assets,
-    sourceMap: !!sourceMap, sourceMapUrl: sourceMap && path.basename(sourceMap),
+    sourceMap: !!sourceMap, sourceMapUrl: sourceMap && (sourceMapUrl ?? path.basename(sourceMap)),
   });
   if (signature && !mapHit && result.map && result.map.length <= 16 * 1024 * 1024) {
     cache.mapped = {signature,map:result.map};

@@ -11,7 +11,7 @@ const path = require('node:path');
 function run(compiled, inputs) {
   const mod = {exports:{}};
   const ids = compiled.dependencies.map(d=>d.name);
-  const ctx = {__d(factory) {
+  const ctx = {$RefreshReg$(){},$RefreshSig$:()=>x=>x,__d(factory) {
     factory({},id=>inputs[id],null,null,mod,mod.exports,ids);
   }};
   vm.runInNewContext(compiled.code,ctx);
@@ -30,8 +30,9 @@ test('app transform executes TSX, preserves conditional exports and removes type
   for (const dev of [true,false]) {
     const result = await compile(source,'main.tsx',{dev,minify:!dev});
     const modes = Object.fromEntries(result.dependencies.map(d=>[d.name,d.data.isESMImport]));
-    assert.deepEqual(modes,{'react/jsx-runtime':false,pkg:true,'./local':false});
-    const exports = run(result,{'react/jsx-runtime':{jsx:(type,props)=>[type,props.count]},
+    const runtime = dev ? 'react/jsx-dev-runtime' : 'react/jsx-runtime';
+    assert.deepEqual(modes,{[runtime]:false,pkg:true,'./local':false});
+    const exports = run(result,{[runtime]:{[dev?'jsxDEV':'jsx']:(type,props)=>[type,props.count]},
       pkg:{value:40},'./local':2});
     assert.deepEqual(exports.View(),['box',42]);
     assert.equal(exports.environment,dev?'development':'production');
@@ -65,4 +66,24 @@ test('batch updates are atomic and preserve the previous graph on changed edges'
   assert.equal(update.modules.length,2);
   assert.equal(run({dependencies:[],code:update.modules[0][1]},{}),42);
   assert.notEqual(state.revision,'base');
+});
+
+test('refresh hooks carry signatures and patch builds omit maps without changing code',async()=>{
+  const source = 'import {useState} from "react"; export function View(){const [n]=useState(0); return <Box n={n}/>;}';
+  const initial = await compile(source,'View.tsx',{dev:true});
+  const update = await compile(source,'View.tsx',{dev:true,sourcemap:false});
+  assert.equal(update.sourcemap,undefined);
+  assert.equal(update.code,initial.code);
+  assert.match(update.code,/\$RefreshSig\$/);
+  assert.match(update.code,/\$RefreshReg\$/);
+  const release = await compile(source,'View.tsx',{minify:true});
+  assert.doesNotMatch(release.code,/\$Refresh(Sig|Reg)\$/);
+});
+
+test('static module scan preserves re-exports, runtime bindings and type erasure',async()=>{
+  const result = await compile('export * from "a"; export {b} from "b"; export type {T} from "types";','entry.ts');
+  assert.deepEqual(result.dependencies.map(d=>[d.name,d.data.isESMImport]),[['a',true],['b',true]]);
+  const result2 = await compile('const text = "require(42)"; module.exports = (require) => require("nested");','entry.js');
+  assert.deepEqual(result2.dependencies,[]);
+  assert.equal(await compile('export const x=import.meta.url','a.js'),null);
 });

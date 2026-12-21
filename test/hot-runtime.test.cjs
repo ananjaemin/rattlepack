@@ -107,3 +107,32 @@ test('compiled TypeScript patch executes in the real Metro module registry',
     assert.ok(ctx.__rattleApply(update));
     assert.equal(ctx.__r(7).count,2);
   });
+
+test('SWC hook signatures tell React Refresh when a component needs a remount',
+  {skip:!app}, async()=>{
+    const {compile} = require('../transform/engine.cjs');
+    const refresh = require(require.resolve('react-refresh/runtime',{paths:[app]}));
+    const ctx = vm.createContext({
+      $RefreshReg$:(type,id)=>refresh.register(type,'hook-test:'+id),
+      $RefreshSig$:refresh.createSignatureFunctionForTransform,
+      __d(factory) {
+        const mod = {exports:{}};
+        factory({},()=>({useState:n=>[n]}),null,null,mod,mod.exports,[0]);
+        ctx.view = mod.exports.Counter;
+      },
+    });
+    async function install(body) {
+      const {code} = await compile('import {useState} from "react"; export function Counter(){'+
+        'const [n]=useState(1);'+body+'}', 'Counter.tsx',{dev:true,sourcemap:false});
+      vm.runInContext(code,ctx);
+    }
+    await install('return n;');
+    const family = refresh.getFamilyByType(ctx.view);
+    assert.ok(family);
+    assert.equal(ctx.view(),1);
+    await install('return n+1;');
+    assert.ok(refresh.performReactRefresh().updatedFamilies.has(family));
+    assert.equal(ctx.view(),2);
+    await install('const [x]=useState(2);return n+x;');
+    assert.ok(refresh.performReactRefresh().staleFamilies.has(family));
+  });

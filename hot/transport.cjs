@@ -1,5 +1,6 @@
 'use strict';
 
+const {serveAsset} = require('./assets.cjs');
 const http = require('node:http');
 const {once} = require('node:events');
 const {WebSocketServer, WebSocket} = require('ws');
@@ -21,6 +22,12 @@ function parse(req, port) {
   const [path, query] = req.url.split('?');
   const params = new URLSearchParams(query);
   const platform = params.get('platform');
+  if (path.startsWith('/assets/') && ['ios','android'].includes(platform)) {
+    let asset;
+    try { asset = decodeURIComponent(path); } catch { return null; }
+    if (asset.split('/').some(part=>part==='..' || part==='.')) return null;
+    return {asset,platform,hash:params.get('hash')};
+  }
   if (path === '/status') return {status:true};
   if (path === '/rattle-hot') {
     const revision = params.get('revision');
@@ -32,15 +39,19 @@ function parse(req, port) {
   return target(/\.[jt]sx?$/.test(name) ? name : name + '.js', platform);
 }
 
-async function listen({port = 8081, getBundle}) {
+async function listen({port = 8081, getBundle, getAsset}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('Invalid port');
   const revisions = new Map();
+  // A client can miss the first edit between the initial GET and WS open.
+  // Retain at most one bounded, revision-specific patch per route.
+  const latest = new Map();
   const server = http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     const route = parse(req, port);
     if (!route || route.revision) return res.writeHead(403).end('Forbidden');
+    if (route.asset) return serveAsset(getAsset?.(route),route.hash,res);
     if (route.status) return res.end('packager-status:running');
     const {entry, platform, key} = route;
     const previous = revisions.get(key);
@@ -64,6 +75,12 @@ async function listen({port = 8081, getBundle}) {
       const {key, entry, platform} = route;
       const revision = revisions.get(key);
       if (revision == null || String(revision) !== route.revision) {
+        const patch = latest.get(key);
+        if (patch && patch.revision === revision && patch.base === route.revision) {
+          ws.routeKey = key;
+          ws.send(patch.payload);
+          return;
+        }
         ws.send(JSON.stringify({type:'reload', entry, platform, revision}));
         ws.close();
         return;
@@ -78,8 +95,18 @@ async function listen({port = 8081, getBundle}) {
     port,
     broadcast(message) {
       const {key} = target(message.entry, message.platform);
-      if (message.type !== 'error') revisions.set(key, message.revision);
       let payload;
+      if (message.type !== 'error') {
+        latest.delete(key);
+        if (message.type === 'update' && message.baseRevision != null &&
+            message.baseRevision === revisions.get(key)) {
+          payload = JSON.stringify(message);
+          if (Buffer.byteLength(payload) <= 1024 * 1024) {
+            latest.set(key,{base:String(message.baseRevision), revision:message.revision, payload});
+          }
+        }
+        revisions.set(key, message.revision);
+      }
       for (const ws of sockets.clients) {
         if (ws.routeKey !== key || ws.readyState !== WebSocket.OPEN) continue;
         // Force a stale client to reconnect rather than buffering unlimited edits.
@@ -128,7 +155,8 @@ function client(global, options) {
       try {
         var msg = JSON.parse(event.data);
         if (msg.type === 'error') { console.warn(msg.message || msg.error); return; }
-        if (msg.type === 'update' && global.__rattleApply(msg)) {
+        if (msg.type === 'update' && (msg.baseRevision == null || msg.baseRevision === revision) &&
+            global.__rattleApply(msg)) {
           revision = msg.revision;
           return;
         }

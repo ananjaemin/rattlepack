@@ -3,7 +3,7 @@ const {parseArgs} = require('node:util');
 const path = require('node:path');
 const fs = require('node:fs');
 const {createRequire} = require('node:module');
-const {checkOutputs} = require('./paths.cjs');
+const {checkOutputs,mapUrl,protectSources} = require('./paths.cjs');
 const {createBundler} = require('./index.cjs');
 
 function write(output, data) {
@@ -25,7 +25,7 @@ async function main() {
     engine:{type:'string'}, assets:{type:'string'}, watch:{type:'boolean'}, 'no-minify':{type:'boolean'},
   }});
   if (!values.out || positionals.length > 1)
-    throw Error('Usage: rattlepack bundle [ENTRY] --out FILE [--root DIR --platform ios --assets DIR --map FILE --no-minify --watch]');
+    throw Error('Usage: rattlepack bundle [ENTRY] --out FILE [--root DIR --platform ios --engine metro|rattle --assets DIR --map FILE --no-minify --watch]');
   const root = fs.realpathSync(values.root);
   const entry = positionals[0] ?? 'index.js';
   const out = path.resolve(values.out);
@@ -36,7 +36,10 @@ async function main() {
   process.chdir(root);
   const build = createBundler(root);
   async function emit() {
-    const result = await build({entry, engine:values.engine, platform: values.platform, workers: Number(values.workers),
+    const result = await build({entry,
+      sourceMapUrl: sourceMap && mapUrl(out,sourceMap),
+      capture: ({graph}) => protectSources(graph,[out,sourceMap]),
+      engine:values.engine, platform: values.platform, workers: Number(values.workers),
       minify: !values['no-minify'], sourceMap, assets: !!assets});
     if (assets) {
       const app = createRequire(path.join(root, 'package.json'));
@@ -46,7 +49,7 @@ async function main() {
     }
     if (sourceMap) write(sourceMap, result.map);
     write(out, result.code);
-    console.log(JSON.stringify({platform: values.platform, modules: result.modules, transformed:result.transformed, transformHits: result.hits, bytes: Buffer.byteLength(result.code), out}));
+    console.log(JSON.stringify({platform: values.platform, modules: result.modules, transformed:result.transformed, transformHits: result.hits, mapHit: result.mapHit, bytes: Buffer.byteLength(result.code), out}));
   }
   if (!values.watch) return emit();
   const app = createRequire(path.join(root, 'package.json'));

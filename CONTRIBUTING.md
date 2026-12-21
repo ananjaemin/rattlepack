@@ -26,5 +26,5 @@ Run app configs, compilers and local sockets only inside trusted environments.
 For changes to the transform engine or hot server, run the [app benchmarks](bench/hot.md)
 on a disposable fixture. The RN smoke suite also compiles both production
 engines, tests the app's installed Metro runtime, sends edits over real sockets
-and checks map invalidation. The two runtime tests in the standalone Node
+and checks map invalidation. The application runtime tests in the standalone Node
 suite need RATTLEPACK_RN_ROOT set to an installed RN app.

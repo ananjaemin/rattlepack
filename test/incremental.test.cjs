@@ -132,3 +132,33 @@ test('explicit mode handles removed dependencies and closes cleanly', async t =>
   await session.close();
   await assert.rejects(session.build(), /closed/);
 });
+
+test('explicit retarget to a module already in the graph remaps delta paths', async t => {
+  const {at, entry, parity} = fixture(t, {
+    'entry.js': "import './alias'; import './b';", 'a.js': '', 'b.js': '',
+  });
+  fs.symlinkSync('a.js', at('alias.js'));
+  const session = createSession(entry, {workers: 1, explicit: true});
+  t.after(() => session.close());
+  const first = await session.build();
+  fs.unlinkSync(at('alias.js'));
+  fs.symlinkSync('b.js', at('alias.js'));
+  const patch = await session.build([at('alias.js')], first.revision);
+  const merged = require('../graph/daemon.cjs').applyDelta(first, patch);
+  await parity(merged);
+  assert.deepEqual(patch.removed, [at('a.js')]);
+  assert.ok(merged.affected.includes(0));
+});
+
+test('automatic polling follows a retargeted entry symlink outside observed directories', async t => {
+  const {at, build, parity} = fixture(t, {
+    'src/a.js': 'export default 1;', 'src/b.js': 'export default 2;',
+  });
+  fs.symlinkSync('src/a.js', at('entry.js'));
+  await build();
+  fs.unlinkSync(at('entry.js'));
+  fs.symlinkSync('src/b.js', at('entry.js'));
+  const next = await build();
+  await parity(next);
+  assert.deepEqual(next.affected, [0]);
+});

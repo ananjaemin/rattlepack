@@ -114,18 +114,28 @@ function createSession(entry, {platform = 'ios', workers = 4, explicit = false} 
   }
 
   async function refresh(hints, dirty) {
-    for (const file of hints) {
-      try { dirty.add(fs.realpathSync(file)); }
-      catch { dirty.add(path.resolve(file)); }
-    }
     let structural = !state;
+    for (const file of hints) {
+      const absolute = path.resolve(file);
+      try {
+        const target = fs.realpathSync(absolute);
+        // A link can switch to another already-reachable module. The target
+        // alone then looks like an ordinary edit, but importers must reroute.
+        if (target !== absolute && (state?.ids.has(absolute) ||
+            fs.lstatSync(absolute).isSymbolicLink())) structural = true;
+        dirty.add(target);
+      } catch { dirty.add(absolute); }
+    }
     const touched = new Map();
     if (state) {
       for (const [file, old] of state.stamps) {
         const current = stamp(file);
         if (current !== old) {
-          dirty.add(file);
           touched.set(file, current);
+          if (file === entry && current && !state.ids.has(file) &&
+              fs.realpathSync(entry) === state.graph.modules[0].path) continue;
+          dirty.add(file);
+          if (current && state.ids.has(file) && fs.realpathSync(file) !== file) structural = true;
           if (!current) structural = true;
         }
       }
@@ -138,12 +148,13 @@ function createSession(entry, {platform = 'ios', workers = 4, explicit = false} 
       return {...state.graph, affected: [],
         stats: {parsed: 0, reused: state.cache.size, strategy: 'unchanged'}};
     }
-    const cache = new Map(state?.cache);
-    const observed = new Set(structural ? [] : state.observed);
+    // Stage only changed records until every parser succeeds. Most edits
+    // keep the same edges and never need a copy of the full cache or probes.
+    const staged = new Map();
     const retained = new Map();
     let parsed = 0;
     if (!structural) {
-      const work = [...dirty].filter(file => cache.has(file));
+      const work = [...dirty].filter(file => state.cache.has(file));
       const changes = new Set();
       const tasks = Array.from({length: Math.min(work.length, workers)}, async () => {
         const worker = pool.pop() ?? new Worker(require.resolve('./worker.cjs'));
@@ -151,8 +162,8 @@ function createSession(entry, {platform = 'ios', workers = 4, explicit = false} 
           while (work.length) {
             const file = work.pop();
             const next = await parse(worker, file);
-            if (!sameEdges(next.dependencies, cache.get(file).dependencies)) changes.add(file);
-            cache.set(file, next);
+            if (!sameEdges(next.dependencies, state.cache.get(file).dependencies)) changes.add(file);
+            staged.set(file, next);
             parsed++;
           }
           pool.push(worker);
@@ -165,9 +176,9 @@ function createSession(entry, {platform = 'ios', workers = 4, explicit = false} 
       if (failure) throw failure.reason;
       if (!changes.size) {
         for (const [file, value] of touched) state.stamps.set(file, value);
-        state.cache = cache;
+        for (const [file, value] of staged) state.cache.set(file, value);
         return {...state.graph, affected: affected(state, dirty),
-          stats: {parsed, reused: cache.size - parsed, strategy: dirty.size ? 'content' : 'unchanged'}};
+          stats: {parsed, reused: state.cache.size - parsed, strategy: dirty.size ? 'content' : 'unchanged'}};
       }
       for (const mod of state.graph.modules) {
         if (!changes.has(mod.path)) retained.set(mod.path, mod);
@@ -176,6 +187,9 @@ function createSession(entry, {platform = 'ios', workers = 4, explicit = false} 
 
     // Stage the new snapshot separately. A parsing or resolution failure
     // leaves the last committed reverse index and file stamps intact.
+    const cache = new Map(state?.cache);
+    for (const [file, value] of staged) cache.set(file, value);
+    const observed = new Set(structural ? [entry] : state.observed);
     const graph = await buildGraph(entry, {workers, platform, changed: [...dirty]}, cache,
       {pool, observed, retained});
     graph.stats.parsed += parsed;
@@ -183,6 +197,7 @@ function createSession(entry, {platform = 'ios', workers = 4, explicit = false} 
     graph.stats.strategy = !state ? 'cold' : structural ? 'resolve' : 'edges';
     const next = snapshot(graph, observed, cache, explicit);
     if (state && structural) {
+      if (state.graph.modules[0].path !== graph.modules[0].path) dirty.add(graph.modules[0].path);
       // A package redirect or a deleted higher-priority file can reroute
       // an unchanged importer. Include that importer and its reverse closure.
       for (const mod of graph.modules) {

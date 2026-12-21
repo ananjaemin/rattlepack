@@ -1,25 +1,73 @@
 'use strict';
 
-const esbuild = require('esbuild');
+const swc = require('@swc/core');
+const {parseSync,Visitor} = require('oxc-parser');
 const {decode} = require('@jridgewell/sourcemap-codec');
 const {extract} = require('../graph/extract.cjs');
 
-// Preserve import vs require for conditional exports even after CJS lowering.
-async function compile(source, filename, {dev = false, minify = false} = {}) {
-  if (!/\.[jt]sx?$/.test(filename) || /(^|[/\\])node_modules[/\\]/.test(filename) ||
-      /@flow\b|\brequire\s*\.\s*(context|resolve)|\bimport\s*\(/.test(source)) return null;
+// Static module metadata avoids materializing the TypeScript AST for the
+// common ESM case. Keep the scope-aware extractor for handwritten CommonJS.
+function importModes(source, filename) {
   const modes = new Map();
-  for (const edge of extract(source, filename)) {
-    if (edge.async || (modes.has(edge.request) && modes.get(edge.request) !== edge.mode)) return null;
-    modes.set(edge.request, edge.mode);
+  if (/\brequire\b|\\u/.test(source)) {
+    for (const edge of extract(source, filename)) {
+      if (edge.async || (modes.has(edge.request) && modes.get(edge.request) !== edge.mode)) return null;
+      modes.set(edge.request,edge.mode);
+    }
+  } else {
+    const parsed = parseSync(filename,source,{lang:language(filename)});
+    if (parsed.errors.length) {
+      if (language(filename)==='jsx') return null; // Unmarked Flow may still be valid for Metro.
+      throw new SyntaxError(filename + ' ' + parsed.errors[0].message);
+    }
+    const {staticImports, staticExports, dynamicImports, importMetas} = parsed.module;
+    if (dynamicImports.length || importMetas.length) return null;
+    for (const item of staticImports) modes.set(item.moduleRequest.value,'import');
+    for (const item of staticExports) {
+      for (const spec of item.entries) if (spec.moduleRequest) modes.set(spec.moduleRequest.value,'import');
+    }
   }
-  const loader = filename.endsWith('.tsx') ? 'tsx' : filename.endsWith('.ts') ? 'ts' : 'jsx';
-  const result = await esbuild.transform(source, {
-    sourcefile: filename, loader, format:'cjs', target:'es2018', jsx:'automatic',
-    minify, keepNames:dev, charset:'utf8', sourcemap:'external', sourcesContent:false,
-    define:{__DEV__:String(dev), 'process.env.NODE_ENV':JSON.stringify(dev ? 'development' : 'production')},
+  return modes;
+}
+
+function language(file) {
+  return file.endsWith('.tsx') ? 'tsx' : file.endsWith('.ts') ? 'ts' : 'jsx';
+}
+
+function emittedNames(code,handwritten) {
+  if (!code.includes('require')) return [];
+  if (handwritten) return [...new Set(extract(code,'output.js').map(edge=>edge.request))];
+  const parsed = parseSync('output.js',code);
+  if (parsed.errors.length) throw Error(parsed.errors[0].message);
+  const names = new Set();
+  new Visitor({CallExpression(node) {
+    if (node.callee.type === 'Identifier' && node.callee.name === 'require' &&
+        typeof node.arguments[0]?.value === 'string') names.add(node.arguments[0].value);
+  }}).visit(parsed.program);
+  return [...names];
+}
+
+async function compile(source, filename, {dev = false, minify = false, sourcemap = true} = {}) {
+  if (!/\.[jt]sx?$/.test(filename) || /(^|[/\\])node_modules[/\\]/.test(filename) ||
+      /@flow\b|\brequire\s*\.\s*(context|resolve)|\bimport\s*\(|\bimport\s*\.\s*meta/.test(source)) return null;
+  const modes = importModes(source,filename);
+  if (!modes) return null;
+  const lang = language(filename);
+  const result = swc.transformSync(source, {
+    filename, swcrc:false, configFile:false, sourceMaps:sourcemap, inlineSourcesContent:false,
+    minify, module:{type:'commonjs'},
+    jsc:{
+      parser:lang === 'jsx' ? {syntax:'ecmascript',jsx:true} : {syntax:'typescript',tsx:lang==='tsx'},
+      target:'es2018',
+      transform:{
+        react:{runtime:'automatic',development:dev,refresh:dev},
+        optimizer:{globals:{vars:{__DEV__:String(dev),
+          'process.env.NODE_ENV':JSON.stringify(dev ? 'development' : 'production')}}},
+      },
+      minify:minify ? {compress:true,mangle:true} : undefined,
+    },
   });
-  const names = [...new Set(extract(result.code, 'output.js').map(edge => edge.request))];
+  const names = emittedNames(result.code,/\brequire\b|\\u/.test(source));
   const dependencies = names.map(name => {
     const isESMImport = modes.get(name) === 'import';
     return {name, data:{key:JSON.stringify([name,isESMImport]), asyncType:null, isESMImport, locs:[]}};
@@ -33,7 +81,7 @@ async function compile(source, filename, {dev = false, minify = false} = {}) {
     'default:throw Error("Unknown dependency "+name)}}' +
     '(function(require,module,exports){\n';
   const code = prefix + result.code + '\n})(require,module,exports);\n});';
-  return {code, dependencies, sourcemap:JSON.parse(result.map)};
+  return {code, dependencies, sourcemap:result.map ? JSON.parse(result.map) : undefined};
 }
 
 module.exports = {compile, decode};

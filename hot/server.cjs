@@ -7,6 +7,7 @@ const {createRequire} = require('node:module');
 const {createBundler,link} = require('../bundle/index.cjs');
 const {compile} = require('../transform/engine.cjs');
 const {listen,clientSource} = require('./transport.cjs');
+const {indexAssets} = require('./assets.cjs');
 const {runtimeSource} = require('./runtime.cjs');
 
 function snapshot({sections,graph,opts,main,refs}) {
@@ -53,7 +54,7 @@ async function patch(state, paths) {
     try { source = await fs.promises.readFile(file,'utf8'); }
     catch (error) { if (error.code === 'ENOENT') return null; throw error; }
     if (source === meta.source) return false;
-    const result = await compile(source,file,{dev:true});
+    const result = await compile(source,file,{dev:true,sourcemap:false});
     if (!result || result.dependencies.length !== meta.keys.length ||
         result.dependencies.some((d,i) => d.data.key !== meta.keys[i])) return null;
     if (result.code === meta.body) return false;
@@ -72,8 +73,9 @@ async function patch(state, paths) {
   }
   if (!modules.length) return {type:'unchanged'};
   state.dirty = true;
+  const baseRevision = state.revision;
   state.revision = randomUUID();
-  return {type:'update', modules, inverseDependencies:inverseFor(modules.map(m=>m[0]),state.parents)};
+  return {type:'update', baseRevision, modules, inverseDependencies:inverseFor(modules.map(m=>m[0]),state.parents)};
 }
 
 async function start({root,port=8081,entry='index.js',workers=4,watch=true}) {
@@ -92,20 +94,34 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true}) {
       fast.get(oldest).close();
       fast.delete(oldest);
     }
-    const notify = () => observe(path.dirname(file),path.basename(file));
-    let watcher;
+    let watcher, disposed = false;
+    const notify = () => {
+      if (disposed) return;
+      if (!watcher) attach();
+      observe(path.dirname(file),path.basename(file));
+    };
     const handle = {close() {
+      disposed = true;
       watcher?.close();
       fs.unwatchFile(file,notify);
     }};
     const attach = () => {
       watcher?.close();
+      watcher = null;
       try {
-        watcher = fs.watch(file,event => {
-          if (event === 'rename') attach();
+        const current = fs.watch(file,event => {
+          if (disposed || watcher !== current) return;
+          if (event === 'rename') {
+            current.close();
+            watcher = null;
+          }
           notify();
         });
-        watcher.on('error',()=>watcher?.close());
+        watcher = current;
+        current.on('error',()=>{
+          current.close();
+          if (watcher === current) watcher = null;
+        });
       } catch { /* Polling remains active while an editor swaps files. */ }
     };
     attach();
@@ -119,17 +135,26 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true}) {
   }
   async function fresh(platform) {
     let state;
-    const result = await build({entry,platform,workers,engine:'rattle',dev:true,minify:false,
+    const result = await build({entry,platform,workers,engine:'rattle',dev:true,minify:false,assets:true,
       capture:info => { state = snapshot(info); }});
     state.code = result.code;
+    state.assets = indexAssets(result.assets);
     states.set(platform,state);
+    // A structural change can orphan watched files. Keep watches that are
+    // still used by either platform, freeing slots for newly imported files.
+    for (const [file,handle] of fast) {
+      if (states.get('ios')?.files.has(file) || states.get('android')?.files.has(file)) continue;
+      handle.close();
+      fast.delete(file);
+    }
     for (const file of state.files.keys()) {
       if (fast.size >= 256) break;
       track(file);
     }
     return state;
   }
-  const transport = await listen({port, getBundle:route => enqueue(async () => {
+  const getAsset = route => states.get(route.platform)?.assets.get(route.asset);
+  const transport = await listen({port, getAsset, getBundle:route => enqueue(async () => {
     if (route.entry !== entry) throw Error('Unexpected entry');
     const state = states.get(route.platform) ?? await fresh(route.platform);
     if (state.dirty) {

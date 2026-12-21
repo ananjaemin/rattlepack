@@ -33,6 +33,7 @@ HELP
         [[ $(uname -sm) == 'Darwin arm64' ]] || exit 1
         [[ -x "$root/.darwin/rattle-aarch64-macos" ]] || { echo 'Run ./rattlepack setup' >&2; exit 1; }
         (cd "$root" && npm ls --omit=dev --depth=0)
+        node "$root/scripts/check-transform.cjs"
         "$root/rattle-darwin" run "$root/examples/hello.rt"
         exit 0 ;;
 esac
