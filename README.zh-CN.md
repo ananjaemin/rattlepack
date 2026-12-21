@@ -13,6 +13,79 @@
 
 [依赖图与增量构建的证明范围](docs/invariants.md) · [Rocket.Chat benchmarks](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
+## 快速开始
+
+在 React Native 应用根目录选择一种包管理器。安装或升级后运行一次 setup。Yarn 用户请使用 `node-modules` 链接器。
+
+**npm**
+
+```sh
+npm install -D rattlepack@alpha
+npx rattlepack setup
+npx rattlepack doctor
+```
+
+**pnpm**
+
+```sh
+pnpm add -D rattlepack@alpha
+pnpm exec rattlepack setup
+pnpm exec rattlepack doctor
+```
+
+**Yarn**
+
+```sh
+yarn add -D rattlepack@alpha
+yarn rattlepack setup
+yarn rattlepack doctor
+```
+
+[安装脚本](scripts/setup.sh)将社区版 Rattle 编译器和运行库下载到 `.darwin/`，并校验预先指定的 SHA-256 摘要。构建驱动使用基础 ARM64 后端和 `--unproved` 生成本地 Mach-O 可执行文件。此构建未经形式化证明，请仅用于可信项目。
+
+## 启动本地热更新
+
+在包含 `index.js` 的应用根目录运行。下文的 `npx rattlepack` 可替换为 `pnpm exec rattlepack` 或 `yarn rattlepack`。
+
+```sh
+APP="$PWD"
+npx rattlepack start index.js --root "$APP" --port 8081
+```
+
+开发客户端需能访问主机的回环端口。iOS 加载 `http://127.0.0.1:8081/index.bundle?platform=ios`，Android 将参数改为 `platform=android`，并配置端口转发。
+
+修改组件后，服务器通过 WebSocket 发送变更模块，由 React Native 在支持热更新的边界执行刷新。依赖结构变化时会重新加载应用。组件状态能否保留取决于刷新边界，尚未在真机上验证。开发构建会生成 React Hook 签名。本地服务器按平台提供当前包内的资源，暂不支持调试器连接。详见[转换与热更新支持范围](docs/hot.md)。
+
+[HMR](docs/hot.md) · `--watch-folder DIR`
+
+## 打包现有应用
+
+```sh
+APP="$PWD"
+OUT=$(mktemp -d)
+npx rattlepack bundle index.js --root "$APP" --platform ios \
+  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
+npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
+  --out "$OUT/index.android.bundle" --watch
+```
+
+默认的 `--engine rattle` 使用原生解析器和[链接器](src/link.rt)、并行 SWC 转换及自有运行时，不读取 Metro 或 Babel 配置。需要沿用应用的 Metro 0.87.x / 0.88.x 配置时可指定 `--engine metro`。暂不支持自定义序列化器。
+
+`--no-minify` · `--workers 1…16` · `--watch-folder DIR`
+
+## 分析大型工作区
+
+```sh
+APP="$PWD"
+npx rattlepack resolve react-native --from "$APP/index.js" --platform ios
+npx rattlepack graph "$APP/index.js" --workers 4 --changed "$APP/App.tsx"
+npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
+```
+
+最后一条命令适用于应用目录旁有 `packages` 目录的工作区。Hermes 和 Babel 并行提取源码中以字面量指定的依赖。Rattle 按声明顺序解析包导出，建立目录索引，遍历依赖图，检测循环依赖，并沿反向依赖追踪受影响的模块。
+
+源码依赖图可能包含未执行的分支，也可能缺少代码转换时注入的依赖。打包命令使用转换后的依赖图。
+
 ## Babel 持久化缓存
 
 在 Rocket.Chat 源码未变的情况下重新构建生产包，iOS 上 Metro 和 Rattlepack 的耗时中位数分别为 9,816 ms 和 230 ms，Android 上分别为 7,894 ms 和 218 ms。每组均使用新进程测量三次。
@@ -36,7 +109,7 @@
 
 [Rocket.Chat · 0.4.0](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
 
-## 快速开始
+## 从源码开发
 
 ```sh
 git clone https://github.com/ananjaemin/rattlepack.git
@@ -46,50 +119,6 @@ npm run setup
 npm run doctor
 npm run check
 ```
-
-[安装脚本](scripts/setup.sh)将社区版 Rattle 编译器和运行库下载到 `.darwin/`，并校验预先指定的 SHA-256 摘要。构建驱动使用基础 ARM64 后端和 `--unproved` 生成本地 Mach-O 可执行文件。此构建未经形式化证明，请仅用于可信项目。
-
-## 启动本地热更新
-
-将 `APP` 指向已安装依赖、包含 `index.js`的应用目录。在 Rattlepack 仓库根目录运行以下命令。
-
-```sh
-APP=/absolute/path/to/mobile
-./rattlepack start index.js --root "$APP" --port 8081
-```
-
-开发客户端需能访问主机的回环端口。iOS 加载 `http://127.0.0.1:8081/index.bundle?platform=ios`，Android 将参数改为 `platform=android`，并配置端口转发。
-
-修改组件后，服务器通过 WebSocket 发送变更模块，由 React Native 在支持热更新的边界执行刷新。依赖结构变化时会重新加载应用。组件状态能否保留取决于刷新边界，尚未在真机上验证。开发构建会生成 React Hook 签名。本地服务器按平台提供当前包内的资源，暂不支持调试器连接。详见[转换与热更新支持范围](docs/hot.md)。
-
-[HMR](docs/hot.md) · `--watch-folder DIR`
-
-## 打包现有应用
-
-```sh
-APP=/absolute/path/to/mobile
-OUT=$(mktemp -d)
-./rattlepack bundle index.js --root "$APP" --platform ios \
-  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
-./rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
-  --out "$OUT/index.android.bundle" --watch
-```
-
-默认的 `--engine rattle` 使用原生解析器和[链接器](src/link.rt)、并行 SWC 转换及自有运行时，不读取 Metro 或 Babel 配置。需要沿用应用的 Metro 0.87.x / 0.88.x 配置时可指定 `--engine metro`。暂不支持自定义序列化器。
-
-`--no-minify` · `--workers 1…16` · `--watch-folder DIR`
-
-## 分析大型工作区
-
-```sh
-./rattlepack resolve react-native --from "$APP/index.js" --platform ios
-./rattlepack graph "$APP/index.js" --workers 4 --changed "$APP/App.tsx"
-./rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
-```
-
-最后一条命令适用于应用目录旁有 `packages` 目录的工作区。Hermes 和 Babel 并行提取源码中以字面量指定的依赖。Rattle 按声明顺序解析包导出，建立目录索引，遍历依赖图，检测循环依赖，并沿反向依赖追踪受影响的模块。
-
-源码依赖图可能包含未执行的分支，也可能缺少代码转换时注入的依赖。打包命令使用转换后的依赖图。
 
 ## 文档与验证
 

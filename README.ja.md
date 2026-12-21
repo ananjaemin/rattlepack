@@ -13,6 +13,79 @@ Metro を読み込まずに iOS と Android の初回バンドルを生成し、
 
 [グラフと増分ビルドの証明範囲](docs/invariants.md) · [Rocket.Chat benchmarks](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
+## クイックスタート
+
+React Native アプリのルートでパッケージマネージャーを一つ選んでください。インストールや更新の後に setup を一度実行します。Yarn では `node-modules` リンカーを使ってください。
+
+**npm**
+
+```sh
+npm install -D rattlepack@alpha
+npx rattlepack setup
+npx rattlepack doctor
+```
+
+**pnpm**
+
+```sh
+pnpm add -D rattlepack@alpha
+pnpm exec rattlepack setup
+pnpm exec rattlepack doctor
+```
+
+**Yarn**
+
+```sh
+yarn add -D rattlepack@alpha
+yarn rattlepack setup
+yarn rattlepack doctor
+```
+
+[セットアップスクリプト](scripts/setup.sh)はコミュニティ版 Rattle の配布ファイルを 2 件ダウンロードし、SHA-256 を照合して `.darwin/` に保存します。ARM64 向けの実行ファイルは `--unproved` でリンクされ、形式検証による保証はありません。信頼できるプロジェクトでのみ使用してください。
+
+## ローカルで HMR を使う
+
+`index.js` のあるアプリのルートで実行します。以下の `npx rattlepack` は `pnpm exec rattlepack` または `yarn rattlepack` に置き換えられます。
+
+```sh
+APP="$PWD"
+npx rattlepack start index.js --root "$APP" --port 8081
+```
+
+開発用クライアントから `http://127.0.0.1:8081/index.bundle?platform=ios` を読み込み、コンポーネントを編集します。Android では `platform=android` を指定し、ホストのループバックポートに接続できるようポート転送を設定してください。
+
+変更されたモジュールを WebSocket で送り、React Refresh が更新を受け入れられる範囲で差し替えます。依存関係が変わるとアプリ全体を再読み込みします。編集後のコンポーネントの状態保持と実機での描画は未検証です。開発ビルドでは React Hook のシグネチャを生成します。ローカルサーバーは対象プラットフォームのバンドルに含まれるアセットを配信します。デバッガー接続には未対応です。
+
+[HMR](docs/hot.md) · `--watch-folder DIR`
+
+## 本番用バンドルを生成する
+
+```sh
+APP="$PWD"
+OUT=$(mktemp -d)
+npx rattlepack bundle index.js --root "$APP" --platform ios \
+  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
+npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
+  --out "$OUT/index.android.bundle" --watch
+```
+
+既定の `--engine rattle` はネイティブリゾルバーと[リンカー](src/link.rt)、並列 SWC 変換、独自ランタイムを使います。Metro や Babel の設定は読み込みません。アプリの Metro 0.87.x / 0.88.x 設定を使うには `--engine metro` を指定します。カスタムシリアライザーは未対応です。
+
+`--no-minify` · `--workers 1…16` · `--watch-folder DIR`
+
+## 大規模なワークスペースを解析する
+
+```sh
+APP="$PWD"
+npx rattlepack resolve react-native --from "$APP/index.js" --platform ios
+npx rattlepack graph "$APP/index.js" --workers 4 --changed "$APP/App.tsx"
+npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
+```
+
+最後の例はアプリと同じ階層に `packages` ディレクトリがある場合に使います。Hermes と Babel のワーカーが静的な依存関係を並列に抽出し、Rattle がパッケージのエクスポート解決、ディレクトリの索引作成、グラフ探索、循環検出、変更の影響範囲の特定を行います。
+
+ソース解析用のグラフには実行されない分岐が含まれることがあり、変換時に追加される依存関係は反映されません。バンドル生成には変換後のグラフを使います。
+
 ## Babel の永続キャッシュ
 
 Rocket.Chat のコードを変更せずに本番ビルドを繰り返した場合、中央値は iOS で Metro が 9,816 ms、Rattlepack が 230 ms、Android ではそれぞれ 7,894 ms と 218 ms でした。各条件で新しいプロセスを 3 回起動しました。
@@ -36,7 +109,7 @@ Rocket.Chat の `index.js` からアプリ全体をビルドしました。Rattl
 
 [Rocket.Chat · 0.4.0](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
 
-## クイックスタート
+## ソースから開発する
 
 ```sh
 git clone https://github.com/ananjaemin/rattlepack.git
@@ -46,50 +119,6 @@ npm run setup
 npm run doctor
 npm run check
 ```
-
-[セットアップスクリプト](scripts/setup.sh)はコミュニティ版 Rattle の配布ファイルを 2 件ダウンロードし、SHA-256 を照合して `.darwin/` に保存します。ARM64 向けの実行ファイルは `--unproved` でリンクされ、形式検証による保証はありません。信頼できるプロジェクトでのみ使用してください。
-
-## ローカルで HMR を使う
-
-依存パッケージをインストール済みの React Native アプリを用意します。`APP` には `index.js`があるディレクトリを指定します。
-
-```sh
-APP=/absolute/path/to/mobile
-./rattlepack start index.js --root "$APP" --port 8081
-```
-
-開発用クライアントから `http://127.0.0.1:8081/index.bundle?platform=ios` を読み込み、コンポーネントを編集します。Android では `platform=android` を指定し、ホストのループバックポートに接続できるようポート転送を設定してください。
-
-変更されたモジュールを WebSocket で送り、React Refresh が更新を受け入れられる範囲で差し替えます。依存関係が変わるとアプリ全体を再読み込みします。編集後のコンポーネントの状態保持と実機での描画は未検証です。開発ビルドでは React Hook のシグネチャを生成します。ローカルサーバーは対象プラットフォームのバンドルに含まれるアセットを配信します。デバッガー接続には未対応です。
-
-[HMR](docs/hot.md) · `--watch-folder DIR`
-
-## 本番用バンドルを生成する
-
-```sh
-APP=/absolute/path/to/mobile
-OUT=$(mktemp -d)
-./rattlepack bundle index.js --root "$APP" --platform ios \
-  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
-./rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
-  --out "$OUT/index.android.bundle" --watch
-```
-
-既定の `--engine rattle` はネイティブリゾルバーと[リンカー](src/link.rt)、並列 SWC 変換、独自ランタイムを使います。Metro や Babel の設定は読み込みません。アプリの Metro 0.87.x / 0.88.x 設定を使うには `--engine metro` を指定します。カスタムシリアライザーは未対応です。
-
-`--no-minify` · `--workers 1…16` · `--watch-folder DIR`
-
-## 大規模なワークスペースを解析する
-
-```sh
-./rattlepack resolve react-native --from "$APP/index.js" --platform ios
-./rattlepack graph "$APP/index.js" --workers 4 --changed "$APP/App.tsx"
-./rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
-```
-
-最後の例はアプリと同じ階層に `packages` ディレクトリがある場合に使います。Hermes と Babel のワーカーが静的な依存関係を並列に抽出し、Rattle がパッケージのエクスポート解決、ディレクトリの索引作成、グラフ探索、循環検出、変更の影響範囲の特定を行います。
-
-ソース解析用のグラフには実行されない分岐が含まれることがあり、変換時に追加される依存関係は反映されません。バンドル生成には変換後のグラフを使います。
 
 ## 関連ドキュメント
 
