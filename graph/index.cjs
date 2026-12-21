@@ -25,12 +25,12 @@ class Queue {
 
 const binary = path.resolve(__dirname, '../.darwin/rattlepack');
 
-function discover(entry, platform, count, cache, stats, session) {
+function discover(entry, platform, count, cache, stats, session, pipeline) {
   const retained = session?.retained;
   let success = false;
   const modules = new Map();
   const workers = [];
-  const resolver = spawn(binary, [session ? 'observe' : 'stream'], {stdio: ['pipe', 'pipe', 'inherit']});
+  const resolver = spawn(binary, [session || pipeline?.observed ? 'observe' : 'stream'], {stdio: ['pipe', 'pipe', 'inherit']});
   const lines = createInterface({input: resolver.stdout, crlfDelay: Infinity});
   const closed = new Promise(resolve => resolver.once('close', resolve));
   return new Promise((resolve, reject) => {
@@ -44,13 +44,29 @@ function discover(entry, platform, count, cache, stats, session) {
     function add(file) {
       if (modules.has(file)) return;
       modules.set(file, {path: file, dependencies: []});
-      if (!/\.(json|png|jpe?g|gif|webp|svg|ttf|otf|mp[34]|wav|pdf)$/i.test(file)) todo.push(file);
+      if (pipeline || !/\.(json|png|jpe?g|gif|webp|svg|ttf|otf|mp[34]|wav|pdf)$/i.test(file)) todo.push(file);
     }
 
     // Parse newly resolved modules immediately, without waiting for siblings.
     function pump() {
       while (!paused && todo.length && (idle.length || workers.length < count)) {
         const file = todo.shift();
+        if (pipeline) {
+          let job;
+          try { job = pipeline.prepare(file); }
+          catch (error) { reject(error); return; }
+          if (job.result) {
+            stats.reused++;
+            modules.get(file).output = job.result;
+            enqueue(file,job.result.dependencies.map(edge=>({...edge})));
+          } else {
+            if (!idle.length) startWorker();
+            active++;
+            stats.parsed++;
+            idle.pop().postMessage({path:file,...job});
+          }
+          continue;
+        }
         const old = retained?.get(file);
         if (old) {
           stats.reused++;
@@ -84,10 +100,15 @@ function discover(entry, platform, count, cache, stats, session) {
       }
     }
 
-    function parsed(worker, {path: file, dependencies, source, error}) {
+    function parsed(worker, {path: file, dependencies, source, error, output}) {
       if (error) return reject(new Error(file + ': ' + error));
       active--;
       idle.push(worker);
+      if (pipeline) {
+        modules.get(file).output = output;
+        pipeline.save(file,output);
+        dependencies = output.dependencies.map(edge=>({...edge}));
+      }
       cache?.set(file, {source, dependencies: dependencies.map(edge => ({...edge}))});
       enqueue(file, dependencies);
       pump();
@@ -113,19 +134,23 @@ function discover(entry, platform, count, cache, stats, session) {
       else reject(new Error('Resolver exited unexpectedly (' + status + ')'));
     });
     lines.on('line', target => {
-      if (ending && session && /^[DF]\t/.test(target)) {
-        session.observed.add(target.slice(2));
+      if (ending && (session || pipeline?.observed) && /^[DF]\t/.test(target)) {
+        (session ?? pipeline).observed.add(target.slice(2));
         return;
       }
       const job = pending.shift();
       if (!job) return reject(new Error('Unexpected resolver output'));
+      if (!target && pipeline) {
+        try { target = pipeline.missing(job.file,job.edge.request); }
+        catch (error) { reject(error); return; }
+      }
       if (!target) return reject(new Error('Cannot resolve ' + JSON.stringify(job.edge.request) + ' from ' + job.file));
       job.edge.path = target;
       add(target);
       pump();
     });
     function startWorker() {
-      const worker = session?.pool.pop() ?? new Worker(require.resolve('./worker.cjs'));
+      const worker = session?.pool.pop() ?? (pipeline ? pipeline.worker() : new Worker(require.resolve('./worker.cjs')));
       workers.push(worker);
       idle.push(worker);
       worker.on('message', result => parsed(worker, result));
@@ -134,8 +159,9 @@ function discover(entry, platform, count, cache, stats, session) {
         if (!ending) reject(new Error('Parser worker stopped unexpectedly'));
       });
     }
-    if (!cache?.size) for (let i = 0; i < count; i++) startWorker();
+    if (!pipeline && !cache?.size) for (let i = 0; i < count; i++) startWorker();
     add(entry);
+    for (const file of pipeline?.roots ?? []) add(file);
     pump();
   }).finally(async () => {
     lines.close();
@@ -194,4 +220,4 @@ function createGraphBuilder() {
   return (entry, options) => buildGraph(entry, options, cache);
 }
 
-module.exports = {buildGraph, createGraphBuilder};
+module.exports = {buildGraph, createGraphBuilder, discover};

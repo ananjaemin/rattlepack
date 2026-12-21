@@ -1,0 +1,132 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const {createRequire} = require('node:module');
+const {Worker} = require('node:worker_threads');
+const {discover} = require('../graph/index.cjs');
+const {openCache} = require('./cache.cjs');
+const {prelude} = require('./runtime.cjs');
+const {link} = require('../bundle/link.cjs');
+
+const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|ttf|otf|woff2?|mp[34]|m4a|wav|pdf)$/i;
+function bootstrap(root) {
+  const app = createRequire(path.join(root,'package.json'));
+  let rn;
+  try { rn = app.resolve('react-native/package.json'); }
+  catch (error) { if (error.code === 'MODULE_NOT_FOUND') return []; throw error; }
+  const fromRN = createRequire(rn);
+  const polyfills = path.dirname(fromRN.resolve('@react-native/js-polyfills'));
+  return [path.join(polyfills,'console.js'),path.join(polyfills,'error-guard.js'),
+    app.resolve('react-native/setup-env')].map(file=>fs.realpathSync(file));
+}
+
+function special(file,root,platform) {
+  if (file.endsWith('.json')) {
+    const source = fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'');
+    JSON.parse(source);
+    return {code:'__d(function(g,r,d,a,m){m.exports=JSON.parse('+JSON.stringify(source)+')});',dependencies:[]};
+  }
+  const {assetData} = require('./assets.cjs');
+  const asset = assetData(file,root,platform);
+  const {files,fileSystemLocation,...descriptor} = asset;
+  return {asset,dependencies:[{request:'react-native/asset-registry',mode:'require',key:'registry'}],
+    code:'__d(function(g,r,d,a,m,e,ids){m.exports=r(ids[0]).registerAsset('+JSON.stringify(descriptor)+')});'};
+}
+
+function orderedModules(found,roots) {
+  const ids = new Map();
+  const ordered = [];
+  function add(file) {
+    if (ids.has(file)) return;
+    ids.set(file,ordered.length);
+    ordered.push(found.get(file));
+  }
+  for (const file of roots) add(file);
+  for (const mod of ordered) for (const edge of mod.dependencies) add(edge.path);
+  return {ids,ordered};
+}
+
+function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,replay}) {
+  const {ids,ordered} = orderedModules(found,[main,...roots]);
+  const refs = new Map(), deps = new Map(), assets = [], maps = [];
+  const sections = {pre:prelude(dev),modules:[],post:[...roots,main].map(file=>'__r('+ids.get(file)+');').join('\n')};
+  let line = sections.pre.split('\n').length;
+  for (const mod of ordered) {
+    const {output,path:file} = mod;
+    const id = ids.get(file);
+    const targets = mod.dependencies.map(edge=>ids.get(edge.path));
+    refs.set(id,targets);
+    if (output.asset) assets.push(output.asset);
+    const name = dev ? ','+JSON.stringify(path.relative(root,file)) : '';
+    const code = output.code.slice(0,-2)+','+id+','+JSON.stringify(targets)+name+');';
+    sections.modules.push([id,code]);
+    if (sourceMap && !replay) {
+      if (output.sourcemap) {
+        const map = typeof output.sourcemap === 'string' ? JSON.parse(output.sourcemap) : output.sourcemap;
+        maps.push({offset:{line:line+1,column:0},map:{...map,sources:[path.relative(root,file)],
+          sourcesContent:[fs.readFileSync(file,'utf8')]}});
+      }
+      line += code.split('\n').length;
+    }
+    if (capture) deps.set(file,{path:file,output:[{data:{rattle:output.local,code:output.code}}],
+      dependencies:new Map(mod.dependencies.map(edge=>[edge.key,edge]))});
+  }
+  if (sourceMap) sections.post += '\n//# sourceMappingURL='+(sourceMapUrl || encodeURIComponent(path.basename(sourceMap)));
+  capture?.({sections,graph:{dependencies:deps},opts:{createModuleId:file=>ids.get(file)},main,refs});
+  if (replay) return replay;
+  const code = link(ids.get(main),sections,refs,cache);
+  return {code,assets,modules:ordered.length,map:sourceMap ? JSON.stringify({version:3,sections:maps}) : undefined};
+}
+
+async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,
+                      cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
+  const start = performance.now();
+  const main = fs.realpathSync(path.resolve(root,entry));
+  const roots = bootstrap(root);
+  const options = {dev,minify,platform,sourcemap:!!sourceMap};
+  const store = openCache(root,{...options,main,roots,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
+    cacheDir,cache?.transforms);
+  const previous = store.replay();
+  if (previous) {
+    if (cache) cache.transforms = previous;
+    const {found,result} = previous.snapshot;
+    if (capture) assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,replay:result});
+    return {...result,engine:'standalone',transformed:0,hits:previous.entries.size,mapHit:!!sourceMap,
+      timings:{replay:true,total:+(performance.now()-start).toFixed(2)}};
+  }
+  const observed = new Set([main,...roots]);
+  const stats = {parsed:0,reused:0};
+  const ready = performance.now();
+  const found = await discover(main,platform,workers,null,stats,null,{
+    roots,observed,
+    prepare(file) {
+      observed.add(file);
+      if (media.test(file) || file.endsWith('.json')) return {result:special(file,root,platform)};
+      if (/[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/.test(file))
+        throw Error('Unsupported Metro-specific dependency: '+file);
+      return store.read(file);
+    },
+    save:store.save,
+    missing(origin,request) {
+      if (media.test(request) && request.startsWith('.')) return path.resolve(path.dirname(origin),request);
+      return null;
+    },
+    worker:()=>new Worker(require.resolve('./worker.cjs'),{workerData:options}),
+  });
+  const graphDone = performance.now();
+  const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache});
+  const linked = performance.now();
+  for (const asset of result.assets) {
+    observed.add(asset.fileSystemLocation);
+    for (const file of asset.files) observed.add(file);
+  }
+  const state = store.commit({found,result},observed);
+  if (cache) cache.transforms = state;
+  const end = performance.now();
+  const ms = (a,b)=>+(b-a).toFixed(2);
+  return {...result,engine:'standalone',hits:stats.reused,transformed:stats.parsed,
+    timings:{startup:ms(start,ready),graphAndTransforms:ms(ready,graphDone),
+      linkAndMap:ms(graphDone,linked),cacheWrite:ms(linked,end),total:ms(start,end)}};
+}
+module.exports = {build};

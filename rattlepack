@@ -14,8 +14,8 @@ Rattlepack · React Native tools for Apple Silicon
 
   setup
   doctor
-  start [ENTRY] [--root DIR --port 8081 --workers 4]
-  bundle [ENTRY] [--engine metro|rattle] --out FILE [--root DIR --platform ios|android --assets DIR --map FILE --no-minify --watch]
+  start [ENTRY] [--root DIR --watch-folder DIR --port 8081 --workers 4]
+  bundle [ENTRY] [--engine rattle|metro] --out FILE [--root DIR --platform ios|android --assets DIR --map FILE --no-minify --watch --watch-folder DIR]
   resolve REQUEST --from FILE --platform PLATFORM [--import]
   batch FILE [--profile]
   graph ENTRY [--platform ios --workers 4 --changed FILE]

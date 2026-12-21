@@ -5,30 +5,26 @@
 
 面向 Apple 芯片 Mac 的 React Native 构建工具。Rattlepack 用 Rattle 实现了原生模块解析器和带校验的链接器，支持增量依赖图分析、应用代码转换和本地模块热替换（HMR）。
 
-**0.2.1 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.89.1 和 Metro 0.88.2
+无需加载 Metro 即可生成 iOS 和 Android 初始包并提供本地热更新。
+
+**0.3.0 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.89.1 和 Metro 0.88.2
 
 ## 性能实测
 
 在 Apple M1 Max 上使用 React Native 社区模板测试。下表为各项耗时的中位数，单位为毫秒，越低越好。
 
-| 测试项 | Metro | Rattlepack |
+| 构建 | Metro (ms) | Rattlepack (ms) |
 |---|---:|---:|
-| App.tsx 开发模式转换 | 5.836 | 0.877 |
-| App.tsx 转换并压缩 | 8.378 | 0.978 |
-| iOS 热更新消息送达 | 296.789 | 4.516 |
-| Android 热更新消息送达 | 286.592 | 5.545 |
-| iOS 生产构建 · JS | 616.22 | 592.25 |
-| Android 生产构建 · JS | 579.49 | 577.30 |
-| iOS 生产构建 · JS 与源码映射 | 569.59 | 521.43 |
-| Android 生产构建 · JS 与源码映射 | 389.22 | 370.03 |
+| iOS · 开发 · 空缓存 | 9564.52 | 1832.64 |
+| iOS · 开发 · 已有缓存 | 1282.64 | 142.95 |
+| iOS · 生产 · 空缓存 | 14642.63 | 2868.26 |
+| iOS · 生产 · 已有缓存 | 1564.43 | 123.88 |
+| Android · 开发 · 空缓存 | 9573.47 | 1931.75 |
+| Android · 开发 · 已有缓存 | 1272.33 | 110.05 |
+| Android · 生产 · 空缓存 | 19664.84 | 2998.3 |
+| Android · 生产 · 已有缓存 | 2215.79 | 130.46 |
 
-**首次加载**在这次热更新测试中较慢。iOS 首次请求耗时 4.53 秒（Metro 为 2.11 秒），Android 耗时 4.46 秒（Metro 为 0.92 秒）。每项只测了一次，缓存状态未统一。
-
-- **转换**测量进程内单文件转换耗时，不含文件监听、模块解析或进程间通信。
-- **热更新**从写入文件计时，到客户端收到并解码 WebSocket 消息为止，不含设备端应用更新和渲染。Metro 使用 Watchman，Rattlepack 直接监听本地文件。这台共享 Mac 上的事件延迟波动很大。
-- **生产构建**在预热缓存后重复构建相同输入。两边都使用 Metro 的依赖图。Rattlepack 启用了应用转换引擎，处理了两个应用文件，并复用了上次校验过的链接结果和源码映射。
-
-[查看测试方法和原始数据](bench/hot.md)。在此前的一轮测试中，Metro 生成 Android 包和源码映射的速度更快。建议在自己的项目中另测冷启动和依赖结构变更。
+关闭源码映射，每种条件用新进程测量三次。该模板的生产版 JS 体积增加了约 41%。 [Benchmark](bench/startup.md) · [JSON](bench/startup.json)
 
 ## 快速开始
 
@@ -45,7 +41,7 @@ npm run check
 
 ## 启动本地热更新
 
-将 `APP` 指向已安装依赖、包含 `index.js` 和 Metro 配置的应用目录。在 Rattlepack 仓库根目录运行以下命令。
+将 `APP` 指向已安装依赖、包含 `index.js`的应用目录。在 Rattlepack 仓库根目录运行以下命令。
 
 ```sh
 APP=/absolute/path/to/mobile
@@ -55,6 +51,8 @@ APP=/absolute/path/to/mobile
 开发客户端需能访问主机的回环端口。iOS 加载 `http://127.0.0.1:8081/index.bundle?platform=ios`，Android 将参数改为 `platform=android`，并配置端口转发。
 
 修改组件后，服务器通过 WebSocket 发送变更模块，由 React Native 在支持热更新的边界执行刷新。依赖结构变化时会重新加载应用。组件状态能否保留取决于刷新边界，尚未在真机上验证。开发构建会生成 React Hook 签名。本地服务器按平台提供当前包内的资源，暂不支持调试器连接。详见[转换与热更新支持范围](docs/hot.md)。
+
+[HMR](docs/hot.md) · `--watch-folder DIR`
 
 ## 打包现有应用
 
@@ -67,11 +65,9 @@ OUT=$(mktemp -d)
   --out "$OUT/index.android.bundle" --assets "$OUT/android" --watch
 ```
 
-入口路径相对于 `APP`，输出路径相对于当前工作目录。将源码映射放在 JS 包旁边，并为资源指定独立目录。`--watch` 监听应用目录、Metro 项目根目录和 `watchFolders`。输出文件应放在这些目录之外。修改配置或依赖后请重启。
+默认的 `--engine rattle` 使用原生解析器和[链接器](src/link.rt)、并行 SWC 转换及自有运行时，不读取 Metro 或 Babel 配置。需要沿用应用的 Metro 0.88.x 配置时可指定 `--engine metro`。暂不支持自定义序列化器。
 
-- 默认生成压缩后的生产版 JS。可用 `--no-minify` 关闭压缩，用 `--workers` 指定 1 到 16 个工作进程。
-- 默认使用 `--engine metro`。选择 `--engine rattle` 后，Rattlepack 使用 SWC 转换应用代码。Metro 0.88.x 负责解析依赖、回退转换、运行时补丁、模块封装和可选的源码映射。资源复制使用应用中的 React Native 社区 CLI 插件。
-- [原生链接器](src/link.rt)校验字节长度、入口模块、模块引用和数字 ID 的唯一性，再按 ID 顺序输出。当前不支持自定义序列化器或非数字模块 ID。集成依赖 Metro 内部 API，切换构建流程前请先验证应用行为。
+`--no-minify` · `--workers 1…16` · `--watch-folder DIR`
 
 ## 分析大型工作区
 

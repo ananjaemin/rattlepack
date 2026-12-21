@@ -67,7 +67,11 @@ async function compile(source, filename, {dev = false, minify = false, sourcemap
       minify:minify ? {compress:true,mangle:true} : undefined,
     },
   });
-  const names = emittedNames(result.code,/\brequire\b|\\u/.test(source));
+  return wrap(result.code, modes, result.map ? JSON.parse(result.map) : undefined,/\brequire\b|\\u/.test(source));
+}
+
+function wrap(body,modes,sourcemap,handwritten=false) {
+  const names = emittedNames(body,handwritten);
   const dependencies = names.map(name => {
     const isESMImport = modes.get(name) === 'import';
     return {name, data:{key:JSON.stringify([name,isESMImport]), asyncType:null, isESMImport, locs:[]}};
@@ -80,8 +84,8 @@ async function compile(source, filename, {dev = false, minify = false, sourcemap
     'function require(name){switch(name){' + dispatch +
     'default:throw Error("Unknown dependency "+name)}}' +
     '(function(require,module,exports){\n';
-  const code = prefix + result.code + '\n})(require,module,exports);\n});';
-  return {code, dependencies, sourcemap:result.map ? JSON.parse(result.map) : undefined};
+  const code = prefix + body + '\n})(require,module,exports);\n});';
+  return {code, dependencies, sourcemap};
 }
 
-module.exports = {compile, decode};
+module.exports = {compile, decode, wrap};

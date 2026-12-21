@@ -7,14 +7,14 @@ const root = path.resolve(__dirname,'..');
 const files = ['README.md','README.zh-CN.md','README.ja.md','README.ko.md'];
 
 test('localized READMEs use the same examples, links, release and benchmark medians',()=>{
-  const transform = require('../bench/transform.json');
-  const hot = require('../bench/hot.json');
-  const prod = require('../bench/engine.json').platforms;
-  const maps = require('../bench/engine-maps.json').platforms;
-  const pair = item => [item.metroMs,item.rattlepackMs];
-  const delivery = item => [item.metro.medianMs,item.rattlepack.medianMs];
-  const expected = [pair(transform.dev),pair(transform.minified),delivery(hot.ios),
-    delivery(hot.android),pair(prod.ios),pair(prod.android),pair(maps.ios),pair(maps.android)];
+  const {samples} = require('../bench/startup.json');
+  const expected = [];
+  for (const platform of ['ios','android']) for (const mode of ['dev','release']) {
+    const group = samples.filter(row=>row.platform===platform && row.mode===mode);
+    assert.equal(group.length,3);
+    for (const cache of ['empty','warm']) expected.push(['metro','rattle'].map(engine=>
+      group.map(row=>row[engine][cache].ms).sort((a,b)=>a-b)[1]));
+  }
   let examples;
   for (const file of files) {
     const text = fs.readFileSync(path.join(root,file),'utf8');

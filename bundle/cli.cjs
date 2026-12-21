@@ -22,11 +22,12 @@ async function main() {
   const {values, positionals} = parseArgs({allowPositionals:true, options:{
     root:{type:'string', default:'.'}, platform:{type:'string', default:'ios'},
     workers:{type:'string', default:'4'}, out:{type:'string'}, map:{type:'string'},
-    engine:{type:'string'}, assets:{type:'string'}, watch:{type:'boolean'}, 'no-minify':{type:'boolean'},
+    engine:{type:'string',default:'rattle'}, 'watch-folder':{type:'string',multiple:true}, assets:{type:'string'}, watch:{type:'boolean'}, 'no-minify':{type:'boolean'},
   }});
   if (!values.out || positionals.length > 1)
     throw Error('Usage: rattlepack bundle [ENTRY] --out FILE [--root DIR --platform ios --engine metro|rattle --assets DIR --map FILE --no-minify --watch]');
   const root = fs.realpathSync(values.root);
+  const folders = (values['watch-folder'] ?? []).map(dir=>fs.realpathSync(dir));
   const entry = positionals[0] ?? 'index.js';
   const out = path.resolve(values.out);
   const sourceMap = values.map && path.resolve(values.map);
@@ -41,7 +42,9 @@ async function main() {
       capture: ({graph}) => protectSources(graph,[out,sourceMap]),
       engine:values.engine, platform: values.platform, workers: Number(values.workers),
       minify: !values['no-minify'], sourceMap, assets: !!assets});
-    if (assets) {
+    if (assets && result.engine === 'standalone') {
+      require('../standalone/assets.cjs').copyAssets(result.assets,values.platform,assets);
+    } else if (assets) {
       const app = createRequire(path.join(root, 'package.json'));
       const plugin = path.dirname(app.resolve('@react-native/community-cli-plugin/package.json'));
       const save = require(path.join(plugin, 'dist/commands/bundle/saveAssets.js')).default;
@@ -49,11 +52,12 @@ async function main() {
     }
     if (sourceMap) write(sourceMap, result.map);
     write(out, result.code);
-    console.log(JSON.stringify({platform: values.platform, modules: result.modules, transformed:result.transformed, transformHits: result.hits, mapHit: result.mapHit, bytes: Buffer.byteLength(result.code), out}));
+    console.log(JSON.stringify({engine:result.engine ?? 'metro',timings:result.timings,platform: values.platform, modules: result.modules, transformed:result.transformed, transformHits: result.hits, mapHit: result.mapHit, bytes: Buffer.byteLength(result.code), out}));
   }
   if (!values.watch) return emit();
   const app = createRequire(path.join(root, 'package.json'));
-  const config = await app('metro').loadConfig({cwd: root});
+  const config = values.engine === 'metro' ? await app('metro').loadConfig({cwd: root}) :
+    {projectRoot:root,watchFolders:folders};
   const roots = [root, config.projectRoot, ...config.watchFolders]
     .map(file => fs.realpathSync(file)).sort((a,b) => a.length - b.length)
     .filter((file,i,all) => !all.slice(0,i).some(p => file === p || file.startsWith(p + path.sep)));

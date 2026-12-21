@@ -5,7 +5,9 @@
 
 React Native build tools for Apple Silicon. Edit a component and send just the changed module to a running app. Trace an import across a monorepo, find cycles, or see which modules a change affects.
 
-**0.2.1 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.89.1 and Metro 0.88.2
+Build iOS and Android bundles and serve local HMR without loading Metro.
+
+**0.3.0 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.89.1 and Metro 0.88.2
 
 [Quick start](#quick-start) · [Local HMR](#local-hmr) · [Production bundles](#production-bundles) · [Workspace analysis](#workspace-analysis) · [Documentation](#documentation)
 
@@ -13,24 +15,18 @@ React Native build tools for Apple Silicon. Edit a component and send just the c
 
 Median time in milliseconds on an Apple M1 Max using the React Native community template. Lower is faster.
 
-| Operation | Metro | Rattlepack |
+| Build | Metro (ms) | Rattlepack (ms) |
 |---|---:|---:|
-| App.tsx · development transform | 5.836 | 0.877 |
-| App.tsx · minified transform | 8.378 | 0.978 |
-| iOS · HMR delivery | 296.789 | 4.516 |
-| Android · HMR delivery | 286.592 | 5.545 |
-| iOS · production JS | 616.22 | 592.25 |
-| Android · production JS | 579.49 | 577.30 |
-| iOS · production JS and map | 569.59 | 521.43 |
-| Android · production JS and map | 389.22 | 370.03 |
+| iOS · Development · Empty | 9564.52 | 1832.64 |
+| iOS · Development · Warm | 1282.64 | 142.95 |
+| iOS · Production · Empty | 14642.63 | 2868.26 |
+| iOS · Production · Warm | 1564.43 | 123.88 |
+| Android · Development · Empty | 9573.47 | 1931.75 |
+| Android · Development · Warm | 1272.33 | 110.05 |
+| Android · Production · Empty | 19664.84 | 2998.3 |
+| Android · Production · Warm | 2215.79 | 130.46 |
 
-**First load** was slower in the HMR test. The initial iOS bundle took 4.53 s vs 2.11 s for Metro, and Android took 4.46 s vs 0.92 s. Each is a single observation with uncontrolled cache warmth.
-
-- **Transforms** measure a single file in one process. They exclude file watching, resolution and IPC.
-- **HMR** measures file write to decoded WebSocket message. Device rendering is outside the timer. Metro used Watchman and Rattlepack used local file watches. Event latency varied widely on this shared Mac.
-- **Production** measures repeated builds with warm caches. Both tools used Metro's graph. Rattlepack transformed two app files and reused validated link output and source maps for identical inputs.
-
-[Methods and raw samples](bench/hot.md) include an earlier run where Metro was faster on Android with source maps. Measure cold builds and dependency changes on your own app before adopting the tool.
+Three fresh processes per condition, with source maps off. Production JS was about 41% larger on this template. [Benchmark](bench/startup.md) · [JSON](bench/startup.json)
 
 ## Quick start
 
@@ -47,7 +43,7 @@ npm run check
 
 ## Local HMR
 
-Run from the Rattlepack checkout. Set `APP` to an installed React Native project with an `index.js` entry and Metro configuration.
+Run from the Rattlepack checkout. Set `APP` to an installed React Native project with an `index.js` entry.
 
 ```sh
 APP=/absolute/path/to/mobile
@@ -56,7 +52,7 @@ APP=/absolute/path/to/mobile
 
 Load `http://127.0.0.1:8081/index.bundle?platform=ios` from a development client, or use `platform=android` with port forwarding. Edit a component. The server sends new module factories over WebSocket and asks React Refresh to update accepting components. Dependency changes can trigger a full reload.
 
-The [app transform engine](docs/hot.md) uses SWC for JS, JSX, TS and TSX. Metro supplies the initial graph, vendor and Flow transforms, and the development runtime. State retention depends on the refresh boundary. Development builds emit React hook signatures. The loopback server serves assets from the current platform bundle. Debugger endpoints are unsupported.
+[HMR](docs/hot.md) · `--watch-folder DIR`
 
 ## Production bundles
 
@@ -69,9 +65,9 @@ OUT=$(mktemp -d)
   --out "$OUT/index.android.bundle" --assets "$OUT/android" --watch
 ```
 
-The default `--engine metro` preserves the app's transforms. Use `--engine rattle` to try the app engine. Both paths use the [Rattle linker](src/link.rt) to check lengths, the entry, module references and unique numeric IDs. Custom serializers are unsupported.
+The default `--engine rattle` uses the native resolver and [linker](src/link.rt), parallel SWC transforms and the Rattlepack runtime. It ignores Metro and Babel configuration. Use `--engine metro` for compatibility with the app’s Metro 0.88.x installation. Custom serializers are unsupported.
 
-The entry is relative to `APP`. Outputs are relative to the shell's working directory. Keep them outside Metro's watched roots. Use `--no-minify` to disable minification and `--workers 1` through `--workers 16` to control parallelism. Restart after changing dependencies or configuration.
+`--no-minify` · `--workers 1…16` · `--watch-folder DIR`
 
 ## Workspace analysis
 

@@ -3,7 +3,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
-const {createRequire} = require('node:module');
 const {createBundler,link} = require('../bundle/index.cjs');
 const {compile} = require('../transform/engine.cjs');
 const {listen,clientSource} = require('./transport.cjs');
@@ -78,7 +77,7 @@ async function patch(state, paths) {
   return {type:'update', baseRevision, modules, inverseDependencies:inverseFor(modules.map(m=>m[0]),state.parents)};
 }
 
-async function start({root,port=8081,entry='index.js',workers=4,watch=true}) {
+async function start({root,port=8081,entry='index.js',workers=4,watch=true,watchFolders=[]}) {
   root = fs.realpathSync(root);
   const build = createBundler(root);
   const states = new Map();
@@ -207,9 +206,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true}) {
   }
   try {
     if (watch) {
-      const app = createRequire(path.join(root,'package.json'));
-      const config = await app('metro').loadConfig({cwd:root});
-      const roots = [root,config.projectRoot,...config.watchFolders].map(x=>fs.realpathSync(x))
+      const roots = [root,...watchFolders].map(x=>fs.realpathSync(x))
         .sort((a,b)=>a.length-b.length);
       for (const [i,dir] of roots.entries()) {
         if (roots.slice(0,i).some(p=>dir===p || dir.startsWith(p+path.sep))) continue;

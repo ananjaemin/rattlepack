@@ -31,7 +31,7 @@ async function main() {
       const candidate = {...opts,engine};
       const initial = await rebuild(candidate);
       if (engine === 'rattle') {
-        assert.ok(initial.transformed >= 2);
+        assert.ok(initial.modules >= 2 && initial.engine === 'standalone');
         assert.ok(initial.code.includes('App.tsx'));
         if (opts.sourceMap) assert.ok(hasAppMap(JSON.parse(initial.map)));
       } else {

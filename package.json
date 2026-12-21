@@ -1,6 +1,6 @@
 {
   "name": "rattlepack",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "bin": {
     "rattlepack": "./rattlepack"
@@ -17,10 +17,13 @@
     "metro-resolver": "0.88.2"
   },
   "dependencies": {
+    "@babel/generator": "7.29.21",
     "@babel/parser": "7.29.21",
+    "@babel/types": "7.29.20",
     "@jridgewell/sourcemap-codec": "1.6.0",
     "@swc/core": "1.16.32",
     "hermes-parser": "0.37.0",
+    "image-size": "2.4.0",
     "oxc-parser": "0.163.0",
     "ws": "8.23.4"
   },

@@ -2,30 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {createRequire} = require('node:module');
-const {spawnSync} = require('node:child_process');
-
-const binary = path.resolve(__dirname, '../.darwin/rattlepack');
-
-function link(entry, {pre, post, modules}, references, cache) {
-  const header = [[entry, Buffer.byteLength(pre), Buffer.byteLength(post)].join(' ')];
-  const parts = [pre];
-  for (const [id, code] of modules) {
-    if (!Number.isSafeInteger(id) || id < 0) throw Error('Expected numeric Metro module IDs');
-    const deps = references.get(id);
-    if (!deps) throw Error('Unknown Metro module ' + id);
-    header.push([id, Buffer.byteLength(code), ...deps].join(' '));
-    parts.push(code);
-  }
-  parts.push(post);
-  const input = Buffer.from(header.join('\n') + '\n\n' + parts.join(''));
-  if (cache?.linked?.input.equals(input)) return cache.linked.code;
-  const result = spawnSync(binary, ['link'], {input, maxBuffer: input.length + 65536});
-  if (result.error) throw result.error;
-  if (result.status !== 0) throw Error(result.stderr.toString().trim() || 'Native linker failed');
-  const code = result.stdout.toString('utf8');
-  if (cache) cache.linked = input.length <= 16 * 1024 * 1024 ? {input,code} : undefined;
-  return code;
-}
+const {link} = require('./link.cjs');
 
 // Only reuse a map when every input including module order, original
 // content (via Metro's full transform key), URL and ignore policy matches.
@@ -49,22 +26,20 @@ function mapSignature(cache,prepend,graph,opts) {
 
 async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
                        minify = true, sourceMap, sourceMapUrl, assets = false, reference = false,
-                       cache, engine = 'metro', dev = false, capture}) {
+                       cache, engine = 'rattle', dev = false, capture, cacheDir}) {
   root = fs.realpathSync(root);
   const app = createRequire(path.join(root, 'package.json'));
   if (!['ios', 'android'].includes(platform)) throw Error('Expected ios or android');
   if (!Number.isInteger(workers) || workers < 1 || workers > 16) throw Error('Expected 1–16 workers');
+  if (!reference && (engine === 'rattle' || engine === 'standalone')) {
+    return require('../standalone/index.cjs').build({root,entry,platform,workers,minify,dev,
+      sourceMap,sourceMapUrl,capture,cache,cacheDir});
+  }
   const version = app('metro/package.json').version;
   if (!version.startsWith('0.88.')) throw Error('Expected Metro 0.88.x, found ' + version);
   const Metro = app('metro');
   const config = await Metro.loadConfig({cwd: root, maxWorkers: workers});
-  if (!['metro','rattle'].includes(engine)) throw Error('Expected metro or rattle engine');
-  if (engine === 'rattle') {
-    if (config.transformer.globalPrefix || config.serializer.unstable_inlineDependencyMap)
-      throw Error('Rattle transforms require standard Metro module IDs and prefix');
-    config.transformer.rattleFallback = app.resolve(config.transformerPath);
-    config.transformerPath = require.resolve('../transform/worker.cjs');
-  }
+  if (!reference && engine !== 'metro') throw Error('Expected rattle or metro engine');
   config.resolver.useWatchman = false;
   config.reporter = {update(event) {
     if (event.type === 'bundling_error') console.error(event.error.message);

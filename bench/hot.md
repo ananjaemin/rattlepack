@@ -1,5 +1,7 @@
 # App transforms and live updates
 
+The recorded samples are from the Metro-backed 0.2 series. For standalone builds see [startup](startup.md).
+
 Measurements use an Apple M1 Max, Node 24.22.1, React Native 0.89.1 and
 Metro 0.88.2. Use an installed disposable RN community template matching
 scripts/rn-smoke.sh. The HMR benchmark edits App.tsx and restores the original

@@ -1,0 +1,549 @@
+{
+  "cpu": "Apple M1 Max",
+  "node": "v24.22.1",
+  "rn": "0.89.1",
+  "metro": "0.88.2",
+  "workers": 4,
+  "samples": [
+    {
+      "platform": "ios",
+      "mode": "dev",
+      "metro": {
+        "empty": {
+          "ms": 12643,
+          "bytes": 4021279,
+          "assets": 7
+        },
+        "warm": {
+          "ms": 2172.52,
+          "bytes": 4021279,
+          "assets": 7
+        }
+      },
+      "rattle": {
+        "empty": {
+          "ms": 2311.01,
+          "bytes": 5020889,
+          "assets": 7,
+          "modules": 613,
+          "hits": 8,
+          "transformed": 605,
+          "timings": {
+            "startup": 4.77,
+            "graphAndTransforms": 1971.26,
+            "linkAndMap": 157.06,
+            "cacheWrite": 43.98,
+            "total": 2177.07
+          }
+        },
+        "warm": {
+          "ms": 142.95,
+          "bytes": 5020889,
+          "assets": 7,
+          "modules": 613,
+          "hits": 605,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 37.79
+          }
+        }
+      }
+    },
+    {
+      "platform": "ios",
+      "mode": "dev",
+      "rattle": {
+        "empty": {
+          "ms": 1832.64,
+          "bytes": 5020889,
+          "assets": 7,
+          "modules": 613,
+          "hits": 8,
+          "transformed": 605,
+          "timings": {
+            "startup": 5.56,
+            "graphAndTransforms": 1495.69,
+            "linkAndMap": 190.43,
+            "cacheWrite": 40.94,
+            "total": 1732.63
+          }
+        },
+        "warm": {
+          "ms": 162.25,
+          "bytes": 5020889,
+          "assets": 7,
+          "modules": 613,
+          "hits": 605,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 47.52
+          }
+        }
+      },
+      "metro": {
+        "empty": {
+          "ms": 5825.17,
+          "bytes": 4021279,
+          "assets": 7
+        },
+        "warm": {
+          "ms": 1282.64,
+          "bytes": 4021279,
+          "assets": 7
+        }
+      }
+    },
+    {
+      "platform": "ios",
+      "mode": "dev",
+      "metro": {
+        "empty": {
+          "ms": 9564.52,
+          "bytes": 4021279,
+          "assets": 7
+        },
+        "warm": {
+          "ms": 903.56,
+          "bytes": 4021279,
+          "assets": 7
+        }
+      },
+      "rattle": {
+        "empty": {
+          "ms": 1680.84,
+          "bytes": 5020889,
+          "assets": 7,
+          "modules": 613,
+          "hits": 8,
+          "transformed": 605,
+          "timings": {
+            "startup": 4.49,
+            "graphAndTransforms": 1461.49,
+            "linkAndMap": 112.14,
+            "cacheWrite": 22,
+            "total": 1600.12
+          }
+        },
+        "warm": {
+          "ms": 121.01,
+          "bytes": 5020889,
+          "assets": 7,
+          "modules": 613,
+          "hits": 605,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 25.77
+          }
+        }
+      }
+    },
+    {
+      "platform": "ios",
+      "mode": "release",
+      "metro": {
+        "empty": {
+          "ms": 20000.53,
+          "bytes": 812229,
+          "assets": 2
+        },
+        "warm": {
+          "ms": 2299.8,
+          "bytes": 812229,
+          "assets": 2
+        }
+      },
+      "rattle": {
+        "empty": {
+          "ms": 3926.88,
+          "bytes": 1145523,
+          "assets": 2,
+          "modules": 516,
+          "hits": 3,
+          "transformed": 513,
+          "timings": {
+            "startup": 11.39,
+            "graphAndTransforms": 3670.82,
+            "linkAndMap": 86.33,
+            "cacheWrite": 17.27,
+            "total": 3785.81
+          }
+        },
+        "warm": {
+          "ms": 137.58,
+          "bytes": 1145523,
+          "assets": 2,
+          "modules": 516,
+          "hits": 513,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 26.18
+          }
+        }
+      }
+    },
+    {
+      "platform": "ios",
+      "mode": "release",
+      "rattle": {
+        "empty": {
+          "ms": 2868.26,
+          "bytes": 1145523,
+          "assets": 2,
+          "modules": 516,
+          "hits": 3,
+          "transformed": 513,
+          "timings": {
+            "startup": 3.09,
+            "graphAndTransforms": 2619.48,
+            "linkAndMap": 115.18,
+            "cacheWrite": 10.18,
+            "total": 2747.93
+          }
+        },
+        "warm": {
+          "ms": 104.92,
+          "bytes": 1145523,
+          "assets": 2,
+          "modules": 516,
+          "hits": 513,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 18.35
+          }
+        }
+      },
+      "metro": {
+        "empty": {
+          "ms": 14642.63,
+          "bytes": 812229,
+          "assets": 2
+        },
+        "warm": {
+          "ms": 1249.38,
+          "bytes": 812229,
+          "assets": 2
+        }
+      }
+    },
+    {
+      "platform": "ios",
+      "mode": "release",
+      "metro": {
+        "empty": {
+          "ms": 11690.72,
+          "bytes": 812229,
+          "assets": 2
+        },
+        "warm": {
+          "ms": 1564.43,
+          "bytes": 812229,
+          "assets": 2
+        }
+      },
+      "rattle": {
+        "empty": {
+          "ms": 2013.82,
+          "bytes": 1145523,
+          "assets": 2,
+          "modules": 516,
+          "hits": 3,
+          "transformed": 513,
+          "timings": {
+            "startup": 8.7,
+            "graphAndTransforms": 1842.84,
+            "linkAndMap": 43.55,
+            "cacheWrite": 14.89,
+            "total": 1909.98
+          }
+        },
+        "warm": {
+          "ms": 123.88,
+          "bytes": 1145523,
+          "assets": 2,
+          "modules": 516,
+          "hits": 513,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 48.41
+          }
+        }
+      }
+    },
+    {
+      "platform": "android",
+      "mode": "dev",
+      "rattle": {
+        "empty": {
+          "ms": 1931.75,
+          "bytes": 5036684,
+          "assets": 7,
+          "modules": 617,
+          "hits": 8,
+          "transformed": 609,
+          "timings": {
+            "startup": 3.35,
+            "graphAndTransforms": 1626.97,
+            "linkAndMap": 108.93,
+            "cacheWrite": 56.39,
+            "total": 1795.64
+          }
+        },
+        "warm": {
+          "ms": 110.05,
+          "bytes": 5036684,
+          "assets": 7,
+          "modules": 617,
+          "hits": 609,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 27.8
+          }
+        }
+      },
+      "metro": {
+        "empty": {
+          "ms": 9573.47,
+          "bytes": 4033972,
+          "assets": 7
+        },
+        "warm": {
+          "ms": 1032.25,
+          "bytes": 4033972,
+          "assets": 7
+        }
+      }
+    },
+    {
+      "platform": "android",
+      "mode": "dev",
+      "metro": {
+        "empty": {
+          "ms": 10777.1,
+          "bytes": 4033972,
+          "assets": 7
+        },
+        "warm": {
+          "ms": 1769.99,
+          "bytes": 4033972,
+          "assets": 7
+        }
+      },
+      "rattle": {
+        "empty": {
+          "ms": 2458.17,
+          "bytes": 5036684,
+          "assets": 7,
+          "modules": 617,
+          "hits": 8,
+          "transformed": 609,
+          "timings": {
+            "startup": 6.59,
+            "graphAndTransforms": 2155.37,
+            "linkAndMap": 142.86,
+            "cacheWrite": 40.8,
+            "total": 2345.63
+          }
+        },
+        "warm": {
+          "ms": 106.29,
+          "bytes": 5036684,
+          "assets": 7,
+          "modules": 617,
+          "hits": 609,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 32.79
+          }
+        }
+      }
+    },
+    {
+      "platform": "android",
+      "mode": "dev",
+      "rattle": {
+        "empty": {
+          "ms": 1541.92,
+          "bytes": 5036684,
+          "assets": 7,
+          "modules": 617,
+          "hits": 8,
+          "transformed": 609,
+          "timings": {
+            "startup": 2.93,
+            "graphAndTransforms": 1342.29,
+            "linkAndMap": 80.74,
+            "cacheWrite": 23.15,
+            "total": 1449.11
+          }
+        },
+        "warm": {
+          "ms": 111.23,
+          "bytes": 5036684,
+          "assets": 7,
+          "modules": 617,
+          "hits": 609,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 33.07
+          }
+        }
+      },
+      "metro": {
+        "empty": {
+          "ms": 7419.45,
+          "bytes": 4033972,
+          "assets": 7
+        },
+        "warm": {
+          "ms": 1272.33,
+          "bytes": 4033972,
+          "assets": 7
+        }
+      }
+    },
+    {
+      "platform": "android",
+      "mode": "release",
+      "rattle": {
+        "empty": {
+          "ms": 1881.39,
+          "bytes": 1151369,
+          "assets": 2,
+          "modules": 519,
+          "hits": 3,
+          "transformed": 516,
+          "timings": {
+            "startup": 9.15,
+            "graphAndTransforms": 1717.12,
+            "linkAndMap": 32.27,
+            "cacheWrite": 25.44,
+            "total": 1783.97
+          }
+        },
+        "warm": {
+          "ms": 84.23,
+          "bytes": 1151369,
+          "assets": 2,
+          "modules": 519,
+          "hits": 516,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 14.89
+          }
+        }
+      },
+      "metro": {
+        "empty": {
+          "ms": 11781.43,
+          "bytes": 815633,
+          "assets": 2
+        },
+        "warm": {
+          "ms": 2215.79,
+          "bytes": 815633,
+          "assets": 2
+        }
+      }
+    },
+    {
+      "platform": "android",
+      "mode": "release",
+      "metro": {
+        "empty": {
+          "ms": 21263.75,
+          "bytes": 815633,
+          "assets": 2
+        },
+        "warm": {
+          "ms": 2997.63,
+          "bytes": 815633,
+          "assets": 2
+        }
+      },
+      "rattle": {
+        "empty": {
+          "ms": 3131.36,
+          "bytes": 1151369,
+          "assets": 2,
+          "modules": 519,
+          "hits": 3,
+          "transformed": 516,
+          "timings": {
+            "startup": 5.67,
+            "graphAndTransforms": 2950.55,
+            "linkAndMap": 35.95,
+            "cacheWrite": 20.7,
+            "total": 3012.88
+          }
+        },
+        "warm": {
+          "ms": 253.52,
+          "bytes": 1151369,
+          "assets": 2,
+          "modules": 519,
+          "hits": 516,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 146.35
+          }
+        }
+      }
+    },
+    {
+      "platform": "android",
+      "mode": "release",
+      "rattle": {
+        "empty": {
+          "ms": 2998.3,
+          "bytes": 1151369,
+          "assets": 2,
+          "modules": 519,
+          "hits": 3,
+          "transformed": 516,
+          "timings": {
+            "startup": 5.69,
+            "graphAndTransforms": 2796.15,
+            "linkAndMap": 72.05,
+            "cacheWrite": 10.76,
+            "total": 2884.64
+          }
+        },
+        "warm": {
+          "ms": 130.46,
+          "bytes": 1151369,
+          "assets": 2,
+          "modules": 519,
+          "hits": 516,
+          "transformed": 0,
+          "timings": {
+            "replay": true,
+            "total": 24.78
+          }
+        }
+      },
+      "metro": {
+        "empty": {
+          "ms": 19664.84,
+          "bytes": 815633,
+          "assets": 2
+        },
+        "warm": {
+          "ms": 1515.11,
+          "bytes": 815633,
+          "assets": 2
+        }
+      }
+    }
+  ]
+}

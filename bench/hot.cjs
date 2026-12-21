@@ -52,9 +52,11 @@ async function run(root,app,platform,original,reference) {
     const code = await response.text();
     assert.ok(response.ok,code.slice(0,300));
     const initialMs = +(performance.now()-before).toFixed(3);
+    let runtime;
     const revision = reference ? null : code.match(/"revision":"([a-f0-9-]+)"/)?.[1];
     if (!reference) {
       assert.ok(revision);
+      runtime = require('../scripts/check-registration.cjs').checkRegistration(code,platform);
       const assets = [...code.matchAll(/registerAsset\((\{[^{}]+\})\)/g)]
         .map(match=>JSON.parse(match[1])).filter(asset=>asset.name==='react-dark');
       assert.ok(assets.length,'Missing template image');
@@ -83,7 +85,7 @@ async function run(root,app,platform,original,reference) {
       const msg = await update;
       const elapsed = performance.now()-startTime;
       assert.equal(msg.type,'update');
-      if (!reference) assert.equal(msg.modules.length,1);
+      if (!reference) { assert.equal(msg.modules.length,1); assert.ok(runtime.__rattleApply(msg)); }
       if (i) samples.push(+elapsed.toFixed(3));
     }
     if (!reference) {
@@ -119,7 +121,7 @@ async function main() {
   assert.ok(original.includes('templateFileName="App.tsx"'), 'Use a disposable RN 0.89.1 template');
   const smoke = process.env.HOT_SMOKE === '1';
   const report = {metroWatchman:!smoke,cpu:require('node:os').cpus()[0].model,node:process.version,
-    metro:app('metro/package.json').version,rn:app('react-native/package.json').version};
+    metro:smoke ? undefined : app('metro/package.json').version,rn:app('react-native/package.json').version};
   for (const platform of ['ios','android']) {
     report[platform] = {};
     for (const reference of smoke ? [false] : platform==='ios' ? [true,false] : [false,true]) {

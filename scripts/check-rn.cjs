@@ -18,7 +18,7 @@ async function main() {
     console.log(platform, 'matches Metro JS and source map');
   }
   const build = createBundler(root);
-  const options = {sourceMap:'app.map'};
+  const options = {engine:'metro',sourceMap:'app.map'};
   const initial = await build(options);
   const cached = await build(options);
   assert.equal(cached.mapHit,true);
