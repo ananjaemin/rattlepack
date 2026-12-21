@@ -7,7 +7,7 @@ the project's compiler can appear in the cache. Only use trusted projects.
 
 The key includes the project, entry, platform, engine files, runtime, polyfills
 and map options. A digest of the worker environment invalidates stale transforms
-without recording the raw environment. A changed source triggers graph discovery
+without recording the raw environment. In a fresh process a changed source triggers graph discovery
 and content hashing. Unchanged transforms can still be reused. A change to a
 compiler input discards the whole Babel transform set for that configuration.
 
@@ -16,6 +16,22 @@ drains. Inputs include root Babel and TypeScript configuration, package locks,
 nested application Babel configuration, and generated Worklets. Missing Worklet
 files force regeneration. Another platform may rewrite a Worklet without
 invalidating the cache if its content is identical.
+
+## Incremental JS watch builds
+
+Use `./rattlepack bundle index.js --watch --out ../app.js` with the output
+outside all watched roots. Add `--babel` or `--worklets` when required.
+The first build links the complete graph. A warm watcher keeps one worker,
+the checked dependency slots and UTF-8 module chunks. It transforms edited
+JS and TS files, checks every request, key and import mode in order, then
+writes the complete bundle atomically. The disk snapshot stays unchanged.
+
+A new dependency, deletion, rename, unknown path, configuration edit or
+failed batch triggers full discovery on the next build. Maps, asset copying,
+Hermes compilation, Metro mode and forced verification use the full path.
+Recursive watchers cover the configured roots. Up to 256 local source files
+also get direct watchers for lower latency. OS event delivery can vary.
+After a disk replay the first edit may pay worker and compiler startup.
 
 ## External inputs
 

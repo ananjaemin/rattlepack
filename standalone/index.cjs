@@ -113,6 +113,8 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   if (bypass) cacheDir = false;
   const store = openCache(root,{...options,main,roots,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
     cacheDir,bypass ? null : cache?.transforms);
+  const session = cache?.watch;
+  if (session) session.options = options;
   const previous = store.replay();
   if (previous) {
     if (cache) cache.transforms = previous;
@@ -124,7 +126,8 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const observed = new Set([main,...roots]);
   const stats = {parsed:0,reused:0};
   const ready = performance.now();
-  const found = await discover(main,platform,workers,null,stats,null,{
+  if (session) session.observed = observed;
+  const found = await discover(main,platform,workers,null,stats,session,{
     roots,observed,inputs:store.inputs,
     prepare(file) {
       observed.add(file);

@@ -7,7 +7,9 @@ Apple Silicon 向けの React Native ビルドツールです。Rattle で実装
 
 Metro を読み込まずに iOS と Android の初回バンドルを生成し、ローカル HMR を提供します。
 
-**0.4.1 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作確認済み
+**0.5.0-alpha.0 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作確認済み
+
+[リリースノート](CHANGELOG.md) · JS の増分ビルドでは `--map`、`--assets`、`--hbc` を省いて `--watch` を使います。依存関係が変わるとグラフ全体を再探索します。
 
 ## Babel の永続キャッシュ
 
@@ -68,7 +70,7 @@ OUT=$(mktemp -d)
 ./rattlepack bundle index.js --root "$APP" --platform ios \
   --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
 ./rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
-  --out "$OUT/index.android.bundle" --assets "$OUT/android" --watch
+  --out "$OUT/index.android.bundle" --watch
 ```
 
 既定の `--engine rattle` はネイティブリゾルバーと[リンカー](src/link.rt)、並列 SWC 変換、独自ランタイムを使います。Metro や Babel の設定は読み込みません。アプリの Metro 0.87.x / 0.88.x 設定を使うには `--engine metro` を指定します。カスタムシリアライザーは未対応です。

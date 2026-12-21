@@ -1,6 +1,6 @@
 {
   "name": "rattlepack",
-  "version": "0.4.1",
+  "version": "0.5.0-alpha.0",
   "private": true,
   "bin": {
     "rattlepack": "./rattlepack"
@@ -11,9 +11,15 @@
     "setup": "./rattlepack setup",
     "doctor": "./rattlepack doctor",
     "check": "npm test && ./scripts/test.sh",
-    "test:rn": "./scripts/rn-smoke.sh"
+    "test:rn": "./scripts/rn-smoke.sh",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "pack:alpha": "bash scripts/pack-alpha.sh",
+    "test:package": "bash scripts/package-smoke.sh"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "metro-resolver": "0.88.2"
   },
   "dependencies": {
@@ -32,5 +38,38 @@
   "license": "UNLICENSED",
   "engines": {
     "node": "^22.13.0 || ^24.3.0 || >=26"
+  },
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ananjaemin/rattlepack.git"
+  },
+  "files": [
+    "rattlepack",
+    "rattle-darwin",
+    "metro.cjs",
+    "src/*.rt",
+    "bundle/*.cjs",
+    "graph/*.cjs",
+    "hot/*.cjs",
+    "standalone/*.cjs",
+    "transform/*.cjs",
+    "examples/hello.rt",
+    "scripts/setup.sh",
+    "scripts/check-transform.cjs",
+    "transform-lock.json",
+    "docs/*.md",
+    "docs/banner.svg",
+    "CHANGELOG.md",
+    "README*.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
   }
 }

@@ -30,7 +30,7 @@ case "${1:-}" in
       cp -R "$packages/react-native-popup-menu-android" "$app/node_modules/@react-native/popup-menu-android"
     fi
     ;;
-  rocket|rocket-full|babel-speed)
+  rocket|rocket-full|babel-speed|edit-speed)
     app="$fixture/rocket"
     mkdir "$app"
     sha=69a5449809c7211b8b4aca1c471413484a28454e
@@ -38,11 +38,13 @@ case "${1:-}" in
       tar -xz --strip-components=1 -C "$app"
     (cd "$app" && npx --yes pnpm@10.33.4 install --frozen-lockfile --ignore-scripts >&2)
     ;;
-  *) echo 'Usage: bash bench/production.sh template|rntester|rocket|rocket-full|babel-speed' >&2; exit 1 ;;
+  *) echo 'Usage: bash bench/production.sh template|rntester|rocket|rocket-full|babel-speed|edit-speed' >&2; exit 1 ;;
 esac
-if [[ "$1" == rocket-full || "$1" == babel-speed ]]; then
+if [[ "$1" == rocket-full || "$1" == babel-speed || "$1" == edit-speed ]]; then
   (cd "$app" && node node_modules/patch-package/index.js --error-on-fail >&2)
-  if [[ "$1" == rocket-full ]]; then
+  if [[ "$1" == edit-speed ]]; then
+    node bench/edit-speed.cjs "$fixture" ios android
+  elif [[ "$1" == rocket-full ]]; then
     NODE_ENV=production node bench/full-app.cjs "$app" "$fixture"
   else
     for engine in metro rattle; do

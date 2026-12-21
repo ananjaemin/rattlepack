@@ -4,11 +4,33 @@ Use an Apple Silicon Mac with Node 24. Follow the [setup steps](README.md)
 and run the following before submitting a change.
 
 ```sh
+npm run lint
+npm run format:check
+npm run test:package
 npm run check
 npm run test:rn
 node bench/scale.cjs
 git diff --check
 ```
+
+Biome runs before native setup in CI. Lint covers JavaScript and TypeScript
+across the repository. Errors fail CI. A few existing findings remain warnings
+through file-specific overrides in [biome.json](biome.json).
+
+Run `npm run format` to apply formatting to the files in `formatter.includes`.
+Add new source files to that list as you introduce them. Existing files can
+adopt formatting separately to keep functional diffs readable.
+
+Run `npm run pack:alpha` to build an installable archive in `dist/`. The script
+uses the package allowlist and stages the lockfile as `transform-lock.json`.
+The checkout and archive retain the private publishing guard. No install
+scripts run automatically. After installing the archive, run
+`npx rattlepack setup` and `npx rattlepack doctor` on Apple Silicon.
+
+The package smoke test needs a checkout with `npm run setup` complete.
+It installs the archive into a disposable project with lifecycle scripts
+disabled, checks the compiler and library checksums using the local downloads,
+runs the installed CLI, and verifies an identical cached rebuild.
 
 The RN smoke test downloads a disposable community template, installs its
 dependencies with lifecycle scripts disabled, emits iOS and Android assets,

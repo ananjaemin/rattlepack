@@ -7,9 +7,11 @@ React Native build tools for Apple Silicon. Edit a component and send just the c
 
 Build iOS and Android bundles and serve local HMR without loading Metro.
 
-**0.4.1 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.88.2 / 0.89.1 and Metro 0.87.2 / 0.88.2
+**0.5.0-alpha.0 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.88.2 / 0.89.1 and Metro 0.87.2 / 0.88.2
 
 [Quick start](#quick-start) · [Local HMR](#local-hmr) · [Production bundles](#production-bundles) · [Workspace analysis](#workspace-analysis) · [Documentation](#documentation)
+
+[Release notes](CHANGELOG.md) · For incremental JS builds, use `--watch` without `--map`, `--assets` or `--hbc`. Changes to dependencies trigger full graph discovery.
 
 ## Persistent Babel cache
 
@@ -68,7 +70,7 @@ OUT=$(mktemp -d)
 ./rattlepack bundle index.js --root "$APP" --platform ios \
   --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
 ./rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
-  --out "$OUT/index.android.bundle" --assets "$OUT/android" --watch
+  --out "$OUT/index.android.bundle" --watch
 ```
 
 The default `--engine rattle` uses the native resolver and [linker](src/link.rt), parallel SWC transforms and the Rattlepack runtime. It ignores Metro and Babel configuration. Use `--engine metro` for compatibility with the app’s Metro 0.87.x / 0.88.x installation. Custom serializers are unsupported.

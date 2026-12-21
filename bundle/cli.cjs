@@ -42,12 +42,21 @@ async function main() {
   checkOutputs(path.resolve(root, entry), outputs);
   process.chdir(root);
   const build = createBundler(root);
-  async function emit() {
-    const result = await build({entry,babel:values.babel,worklets:values.worklets,polyfills:values.polyfill,
+  const options = {root,entry,babel:values.babel,worklets:values.worklets,polyfills:values.polyfill,
       sourceMapUrl: sourceMap && mapUrl(out,sourceMap),
-      capture: ({graph}) => protectSources(graph,[out,sourceMap,hbc]),
+      capture: ({graph}) => {
+        protectSources(graph,[out,sourceMap,hbc]);
+        if (session) trackSources(graph);
+      },
       engine:values.engine, platform: values.platform, workers: Number(values.workers),
-      minify: !values['no-minify'], sourceMap, assets: !!assets});
+      minify: !values['no-minify'], sourceMap, assets: !!assets};
+  const session = values.watch && ['rattle','standalone'].includes(values.engine) &&
+    !sourceMap && !hbc && !assets && process.env.RATTLEPACK_VERIFY_CONTENT!=='1' &&
+    process.env.RATTLEPACK_BABEL_CACHE!=='0' ?
+    require('./incremental.cjs').incremental(options,{reuseOutput:true}) : null;
+  async function emit(files) {
+    const start = performance.now();
+    const result = session ? await session.build(files) : await build(options);
     const binary = hbc && require('./hermes.cjs').bytecode(root,result.code,values['hbc-compact']);
     if (assets && result.engine === 'standalone') {
       require('../standalone/assets.cjs').copyAssets(result.assets,values.platform,assets);
@@ -60,6 +69,7 @@ async function main() {
     if (hbc) write(hbc,binary);
     if (sourceMap) write(sourceMap, result.map);
     write(out, result.code);
+    if (session) result.timings.emitTotal = +(performance.now()-start).toFixed(2);
     console.log(JSON.stringify({engine:result.engine ?? 'metro',timings:result.timings,platform: values.platform, modules: result.modules, transformed:result.transformed, transformHits: result.hits, mapHit: result.mapHit, bytes: Buffer.byteLength(result.code), hbc, hbcBytes:binary?.length, out}));
   }
   if (!values.watch) return emit();
@@ -70,33 +80,100 @@ async function main() {
     .map(file => fs.realpathSync(file)).sort((a,b) => a.length - b.length)
     .filter((file,i,all) => !all.slice(0,i).some(p => file === p || file.startsWith(p + path.sep)));
   checkOutputs(path.resolve(root, entry), outputs, roots);
+  // Bound the number of direct file handles. The recursive watchers still
+  // cover the whole project, new files and atomic replacements.
+  const direct = new Map();
+  const notified = new Map();
+  function signature(file) {
+    const stat = fs.statSync(file,{bigint:true});
+    return [stat.ino,stat.ctimeNs,stat.mtimeNs,stat.size].join(':');
+  }
+  function trackSources(graph) {
+    if (stopped) return;
+    for (const watcher of direct.values()) watcher.close();
+    direct.clear();
+    notified.clear();
+    for (const file of graph.dependencies.keys()) {
+      if (direct.size>=256) break;
+      if (!/\.[cm]?[jt]sx?$/.test(file) || file.includes('/node_modules/') ||
+          !roots.some(dir=>file.startsWith(dir+path.sep))) continue;
+      try {
+        const watcher = fs.watch(file,event=>onChange(path.dirname(file),event,path.basename(file)));
+        direct.set(file,watcher);
+        watcher.on('error',()=>watcher.close());
+      } catch { /* Recursive watcher remains active. */ }
+    }
+  }
   let running = false;
   let pending = false;
-  let timer;
+  let timer, stopped = false;
+  let files = new Set();
   async function rebuild() {
     if (running) { pending = true; return; }
     running = true;
     do {
       pending = false;
-      try { await emit(); }
+      clearTimeout(timer);
+      const batch = files;
+      files = new Set();
+      // Truncate and write can send separate events. Record the version
+      // actually dispatched after debounce, not the first notification.
+      for (const file of batch ?? []) {
+        if (!direct.has(file)) continue;
+        try { notified.set(file,signature(file)); }
+        catch { notified.delete(file); }
+      }
+      try { await emit(batch); }
       catch (error) { console.error(error.message); }
-    } while (pending);
+    } while (pending && !stopped);
     running = false;
   }
-  function onChange(_, file) {
+  // macOS can deliver thousands of historical installation events after
+  // attaching a recursive watcher. For deleted paths check the nearest
+  // surviving ancestor, whose metadata changes on removal.
+  const attached = Date.now();
+  function historical(file) {
+    try {
+      for (;;) {
+        const stat = fs.lstatSync(file,{throwIfNoEntry:false});
+        if (stat) return stat.ctimeMs < attached;
+        const parent = path.dirname(file);
+        if (file===parent) return false;
+        file = parent;
+      }
+    } catch { return false; }
+  }
+  function onChange(dir, event, file) {
     if (file && values.worklets && /(?:^|\/)react-native-worklets\/\.worklets(?:\/|$)/.test(file)) return;
     if (file && (file.startsWith('.git/') || file.startsWith('node_modules/.cache/'))) return;
+    if (stopped) return;
+    if (session && file && historical(path.resolve(dir,file))) return;
+    const absolute = file && path.resolve(dir,file);
+    let debounce = session ? 1 : 80;
+    if (direct.has(absolute) && event==='change') {
+      try {
+        const stamp = signature(absolute);
+        if (notified.get(absolute)===stamp) return;
+        if (stamp.endsWith(':0')) debounce = 25;
+        notified.set(absolute,stamp);
+      } catch { notified.delete(absolute); }
+    }
+    if (!file || event!=='change') files = null;
+    else files?.add(path.resolve(dir,file));
     clearTimeout(timer);
-    timer = setTimeout(rebuild, 80);
+    timer = setTimeout(rebuild, debounce);
   }
   const watchers = [];
   function stop() {
+    stopped = true;
+    session?.close().catch(console.error);
+    for (const watcher of direct.values()) watcher.close();
     for (const watcher of watchers) watcher.close();
     clearTimeout(timer);
     pending = false;
   }
   try {
-    for (const dir of roots) watchers.push(fs.watch(dir, {recursive:true}, onChange));
+    for (const dir of roots) watchers.push(fs.watch(dir, {recursive:true}, (event,file)=>onChange(dir,event,file)));
   } catch (error) { stop(); throw error; }
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);

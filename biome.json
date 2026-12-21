@@ -1,0 +1,56 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**/*.{cjs,mjs,js,jsx,ts,tsx}",
+      "biome.json",
+      "package.json",
+      "!!**/node_modules",
+      "!!**/.darwin",
+      "!!**/dist"
+    ]
+  },
+  "formatter": {
+    "includes": [
+      "biome.json",
+      "package.json",
+      "bundle/incremental.cjs",
+      "test/edit-build.test.cjs",
+      "bench/edit-speed.cjs"
+    ],
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 110
+  },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "style": { "useTemplate": "off" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "bench/babel-report.cjs",
+        "bench/production.cjs",
+        "hot/transport.cjs",
+        "standalone/runtime.cjs"
+      ],
+      "linter": { "rules": { "suspicious": { "noAssignInExpressions": "warn" } } }
+    },
+    {
+      "includes": ["hot/transport.cjs", "standalone/compact.cjs", "test/graph-core.test.cjs"],
+      "linter": { "rules": { "correctness": { "noInnerDeclarations": "warn" } } }
+    },
+    {
+      "includes": ["bench/incremental.cjs"],
+      "linter": { "rules": { "correctness": { "noUnsafeFinally": "warn" } } }
+    },
+    {
+      "includes": ["test/transport.test.cjs"],
+      "linter": { "rules": { "suspicious": { "useIterableCallbackReturn": "warn" } } }
+    }
+  ]
+}

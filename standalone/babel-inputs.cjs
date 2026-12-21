@@ -11,7 +11,16 @@ function track() {
     if (typeof file==='string') files.add(path.resolve(file));
     return read.call(this,file,...args);
   };
-  return ()=>[...files,...Object.keys(require.cache)];
+  const known = new Set();
+  return ()=>{
+    const added = [];
+    for (const file of [...files,...Object.keys(require.cache)]) {
+      if (!known.has(file)) added.push(file);
+      known.add(file);
+    }
+    files.clear();
+    return added;
+  };
 }
 
 function configFiles(root,inputs) {

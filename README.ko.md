@@ -7,9 +7,11 @@ Apple Silicon Mac에서 실행하는 React Native 빌드 도구입니다. 컴포
 
 Metro를 로드하지 않고 iOS·Android 초기 번들을 만들고 로컬 HMR을 제공합니다.
 
-**0.4.1 프리뷰** · macOS 13 이상 arm64 · Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증
+**0.5.0-alpha.0 프리뷰** · macOS 13 이상 arm64 · Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증
 
 [빠른 시작](#빠른-시작) · [로컬 HMR](#로컬-hmr) · [프로덕션 번들](#프로덕션-번들) · [워크스페이스 분석](#워크스페이스-분석) · [문서](#문서)
+
+[릴리즈 노트](CHANGELOG.md) · JS 증분 빌드에는 `--map`, `--assets`, `--hbc` 없이 `--watch`를 사용하세요. 의존성이 바뀌면 그래프를 다시 탐색합니다.
 
 ## Babel 영구 캐시
 
@@ -68,7 +70,7 @@ OUT=$(mktemp -d)
 ./rattlepack bundle index.js --root "$APP" --platform ios \
   --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
 ./rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
-  --out "$OUT/index.android.bundle" --assets "$OUT/android" --watch
+  --out "$OUT/index.android.bundle" --watch
 ```
 
 기본값 `--engine rattle`은 네이티브 리졸버와 [링커](src/link.rt), 병렬 SWC 변환기, 자체 런타임을 사용합니다. Metro와 Babel 설정은 읽지 않습니다. 앱의 Metro 0.87.x / 0.88.x 설정이 필요하면 `--engine metro`를 사용하세요. 사용자 정의 직렬화기는 지원하지 않습니다.

@@ -22,14 +22,14 @@ async function transform(source,file) {
   return wrap(code,modes,sourcemap,false,options.compact);
 }
 
-parentPort.on('message',async ({path,source})=>{
+parentPort.on('message',async ({path,source,incremental})=>{
   try {
     if (path===null) return parentPort.postMessage({inputs:inputs()});
     const output = await transform(source,path);
     output.dependencies = output.dependencies.map(({name,data})=>({
       request:name,mode:data.isESMImport?'import':'require',key:data.key,
     }));
-    parentPort.postMessage({path,output});
+    parentPort.postMessage({path,output,inputs:incremental && inputs ? inputs() : undefined});
   } catch (error) {
     parentPort.postMessage({path,error:error.message});
   }
