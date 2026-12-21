@@ -1,7 +1,7 @@
 # App transforms and HMR
 
 Both commands use the standalone engine by default. The optional
-`bundle --engine metro` adapter uses the app's Metro 0.88.x installation.
+`bundle --engine metro` adapter uses the app's Metro 0.87.x or 0.88.x installation.
 
 ```sh
 ./rattlepack start index.js --root "$APP" --port 8081 --workers 4
@@ -57,8 +57,9 @@ Recursive watches cover the app and each additional `--watch-folder DIR`. Up to 
 source files also have direct watches and one-second metadata polling.
 The event batch window is 2 ms. Edits under node_modules are ignored.
 
-Use `bundle --engine metro` for apps relying on custom Babel plugins,
-worklets, decorators, nonliteral require calls or unusual module semantics.
+Use [production Babel and Worklets mode](../bench/full-app.md) for projects
+that need their own compiler plugins. Use `bundle --engine metro` for custom
+Metro resolution. These production options do not change the HMR server.
 SWC registers components and emits React hook signatures in development.
 State retention across edits depends on the boundary. The hot path skips
 source map generation. Full bundles still support external maps, including

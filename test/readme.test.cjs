@@ -8,19 +8,11 @@ const files = ['README.md','README.zh-CN.md','README.ja.md','README.ko.md'];
 
 test('localized READMEs use the same examples, links, release and production sizes',()=>{
   const expected = [];
-  for (const fixture of ['rntester','rocket','template']) {
-    const {samples} = require('../bench/production-'+fixture+'.json');
-    for (const platform of ['ios','android']) {
-      const group = samples.filter(row=>row.platform===platform);
-      assert.equal(group.length,3);
-      const {metro,rattle} = group[0];
-      assert.ok(rattle.bytes<metro.bytes);
-      for (const row of group) {
-        assert.equal(row.metro.bytes,metro.bytes);
-        assert.equal(row.rattle.bytes,rattle.bytes);
-        assert.equal(row.metro.assets,row.rattle.assets);
-      }
-      expected.push([metro.bytes,rattle.bytes,+(100*(1-rattle.bytes/metro.bytes)).toFixed(1)]);
+  const {platforms} = require('../bench/full-app.json');
+  for (const {metro,standalone} of Object.values(platforms)) {
+    for (const key of ['bytes','hbc','compact']) {
+      assert.ok(standalone[key]<metro[key]);
+      expected.push([metro[key],standalone[key],+(100*(1-standalone[key]/metro[key])).toFixed(1)]);
     }
   }
   let examples;
@@ -31,7 +23,7 @@ test('localized READMEs use the same examples, links, release and production siz
     const snippets = text.match(/```sh\n[\s\S]*?```/g);
     examples ??= snippets;
     assert.deepEqual(snippets,examples,file);
-    const values = [...text.matchAll(/\| ([\d.]+) \| ([\d.]+) \| −([\d.]+)%/g)].map(m=>[+m[1],+m[2],+m[3]]);
+    const values = [...text.replaceAll(',','').matchAll(/\| ([\d.]+) \| ([\d.]+) \| −([\d.]+)%/g)].map(m=>[+m[1],+m[2],+m[3]]);
     assert.deepEqual(values,expected,file);
     for (const [,url] of text.matchAll(/(?:\]\(|src=")([^)"]+)/g)) {
       if (!url.startsWith('#') && !url.startsWith('https://'))

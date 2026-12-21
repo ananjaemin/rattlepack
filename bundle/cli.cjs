@@ -22,26 +22,33 @@ async function main() {
   const {values, positionals} = parseArgs({allowPositionals:true, options:{
     root:{type:'string', default:'.'}, platform:{type:'string', default:'ios'},
     workers:{type:'string', default:'4'}, out:{type:'string'}, map:{type:'string'},
+    hbc:{type:'string'},'hbc-compact':{type:'boolean'},
+    babel:{type:'boolean'},worklets:{type:'boolean'},polyfill:{type:'string',multiple:true},
     engine:{type:'string',default:'rattle'}, 'watch-folder':{type:'string',multiple:true}, assets:{type:'string'}, watch:{type:'boolean'}, 'no-minify':{type:'boolean'},
   }});
   if (!values.out || positionals.length > 1)
-    throw Error('Usage: rattlepack bundle [ENTRY] --out FILE [--root DIR --platform ios --engine metro|rattle --assets DIR --map FILE --no-minify --watch]');
+    throw Error('Usage: rattlepack bundle [ENTRY] --out FILE [--root DIR --platform ios --engine metro|rattle --assets DIR --map FILE --hbc FILE --hbc-compact --babel --worklets --polyfill MODULE --no-minify --watch]');
+  if (values['hbc-compact'] && !values.hbc) throw Error('--hbc-compact requires --hbc FILE');
+  if (values.engine==='metro' && (values.babel || values.worklets || values.polyfill))
+    throw Error('Metro uses its own Babel and polyfill configuration');
   const root = fs.realpathSync(values.root);
   const folders = (values['watch-folder'] ?? []).map(dir=>fs.realpathSync(dir));
   const entry = positionals[0] ?? 'index.js';
   const out = path.resolve(values.out);
   const sourceMap = values.map && path.resolve(values.map);
   const assets = values.assets && path.resolve(values.assets);
-  const outputs = [out, sourceMap, assets].filter(Boolean);
+  const hbc = values.hbc && path.resolve(values.hbc);
+  const outputs = [out, sourceMap, assets,hbc].filter(Boolean);
   checkOutputs(path.resolve(root, entry), outputs);
   process.chdir(root);
   const build = createBundler(root);
   async function emit() {
-    const result = await build({entry,
+    const result = await build({entry,babel:values.babel,worklets:values.worklets,polyfills:values.polyfill,
       sourceMapUrl: sourceMap && mapUrl(out,sourceMap),
-      capture: ({graph}) => protectSources(graph,[out,sourceMap]),
+      capture: ({graph}) => protectSources(graph,[out,sourceMap,hbc]),
       engine:values.engine, platform: values.platform, workers: Number(values.workers),
       minify: !values['no-minify'], sourceMap, assets: !!assets});
+    const binary = hbc && require('./hermes.cjs').bytecode(root,result.code,values['hbc-compact']);
     if (assets && result.engine === 'standalone') {
       require('../standalone/assets.cjs').copyAssets(result.assets,values.platform,assets);
     } else if (assets) {
@@ -50,9 +57,10 @@ async function main() {
       const save = require(path.join(plugin, 'dist/commands/bundle/saveAssets.js')).default;
       await save(result.assets, values.platform, assets);
     }
+    if (hbc) write(hbc,binary);
     if (sourceMap) write(sourceMap, result.map);
     write(out, result.code);
-    console.log(JSON.stringify({engine:result.engine ?? 'metro',timings:result.timings,platform: values.platform, modules: result.modules, transformed:result.transformed, transformHits: result.hits, mapHit: result.mapHit, bytes: Buffer.byteLength(result.code), out}));
+    console.log(JSON.stringify({engine:result.engine ?? 'metro',timings:result.timings,platform: values.platform, modules: result.modules, transformed:result.transformed, transformHits: result.hits, mapHit: result.mapHit, bytes: Buffer.byteLength(result.code), hbc, hbcBytes:binary?.length, out}));
   }
   if (!values.watch) return emit();
   const app = createRequire(path.join(root, 'package.json'));
@@ -76,6 +84,7 @@ async function main() {
     running = false;
   }
   function onChange(_, file) {
+    if (file && values.worklets && /(?:^|\/)react-native-worklets\/\.worklets(?:\/|$)/.test(file)) return;
     if (file && (file.startsWith('.git/') || file.startsWith('node_modules/.cache/'))) return;
     clearTimeout(timer);
     timer = setTimeout(rebuild, 80);

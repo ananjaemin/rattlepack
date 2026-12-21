@@ -32,11 +32,14 @@ mv "$app"/node_modules/@react-native/metro-* "$fixture/rn-metro-packages/"
 mv "$app/metro.config.js" "$fixture/"
 for platform in ios android; do
   NODE_OPTIONS="$guard" ./rattlepack bundle index.js --root "$app" --platform "$platform" \
+    --hbc "$fixture/$platform-compact.hbc" --hbc-compact \
     --assets "$fixture/$platform-native-assets" --out "$fixture/$platform-fast.js" --map "$fixture/maps/$platform fast.map"
   grep -Fq "sourceMappingURL=maps/$platform%20fast.map" "$fixture/$platform-fast.js"
   "$app/node_modules/hermes-compiler/hermesc/osx-bin/hermesc" -w -emit-binary \
     -out "$fixture/$platform-fast.hbc" "$fixture/$platform-fast.js"
   test -s "$fixture/$platform-fast.hbc"
+  test -s "$fixture/$platform-compact.hbc"
+  test "$(wc -c < "$fixture/$platform-compact.hbc")" -lt "$(wc -c < "$fixture/$platform-fast.hbc")"
   test -n "$(find "$fixture/$platform-native-assets" -type f -print -quit)"
   # Reject regressions in shipped JS size on the same release fixture.
   test "$(wc -c < "$fixture/$platform-fast.js")" -lt "$(wc -c < "$fixture/$platform.js")"

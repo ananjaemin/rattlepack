@@ -40,12 +40,18 @@ function special(file,root,platform) {
     code:'__d(function(g,r,d,a,m,e,ids){m.exports=r(ids[0]).registerAsset('+JSON.stringify(descriptor)+')});'};
 }
 
-function orderedModules(found,roots) {
+function orderedModules(found,roots,worklets) {
   const ids = new Map();
   const ordered = [];
   function add(file) {
     if (ids.has(file)) return;
-    ids.set(file,ordered.length);
+    let id = ordered.length;
+    if (worklets) {
+      if (/\/react-native-worklets\/(src\/index\.ts|lib\/module\/index\.js)$/.test(file)) id = -2;
+      const hash = file.match(/\/react-native-worklets\/\.worklets\/(\d+)\.js$/);
+      if (hash) id = Number(hash[1]);
+    }
+    ids.set(file,id);
     ordered.push(found.get(file));
   }
   for (const file of roots) add(file);
@@ -53,8 +59,9 @@ function orderedModules(found,roots) {
   return {ids,ordered};
 }
 
-function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,replay}) {
-  const {ids,ordered} = orderedModules(found,[main,...roots]);
+function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,replay}) {
+  const {ids,ordered} = orderedModules(found,[main,...roots],worklets);
+  if (worklets) ordered.sort((a,b)=>ids.get(a.path)-ids.get(b.path));
   const refs = new Map(), deps = new Map(), assets = [], maps = [];
   const sections = {pre:prelude(dev),modules:[],post:[...roots,main].map(file=>'__r('+ids.get(file)+');').join('\n')};
   let line = sections.pre.split('\n').length;
@@ -86,18 +93,31 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
 }
 
 async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,
-                      cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
+                      babel,worklets,polyfills,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
   const start = performance.now();
   const main = fs.realpathSync(path.resolve(root,entry));
   const roots = bootstrap(root);
-  const options = {dev,minify,platform,sourcemap:!!sourceMap};
+  const setup = roots.pop();
+  const app = createRequire(path.join(root,'package.json'));
+  let workletsDir;
+  if (worklets) {
+    workletsDir = path.dirname(app.resolve('react-native-worklets/package.json'));
+    roots.unshift(path.join(workletsDir,'bundleMode/polyfills/prepareBundleMode.js'));
+    babel = true;
+  }
+  const extra = (polyfills ?? []).map(file=>fs.realpathSync(app.resolve(file)));
+  roots.push(...extra);
+  if (setup) roots.push(setup);
+  const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root};
+  // Project plugins can read arbitrary files and environment values.
+  if (babel) cacheDir = false;
   const store = openCache(root,{...options,main,roots,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
-    cacheDir,cache?.transforms);
+    cacheDir,babel ? null : cache?.transforms);
   const previous = store.replay();
   if (previous) {
     if (cache) cache.transforms = previous;
     const {found,result} = previous.snapshot;
-    if (capture) assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,replay:result});
+    if (capture) assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,replay:result});
     return {...result,engine:'standalone',transformed:0,hits:previous.entries.size,mapHit:!!sourceMap,
       timings:{replay:true,total:+(performance.now()-start).toFixed(2)}};
   }
@@ -115,6 +135,10 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     },
     save:store.save,
     missing(origin,request) {
+      // Babel writes new modules after the resolver has indexed this directory.
+      if (worklets && /^react-native-worklets\/\.worklets\/\d+\.js$/.test(request)) {
+        return fs.realpathSync(path.join(workletsDir,'.worklets',path.basename(request)));
+      }
       if (/^@swc\/helpers\/_\/_[a-z0-9_]+$/.test(request)) return require.resolve(request);
       if (media.test(request) && request.startsWith('.')) return path.resolve(path.dirname(origin),request);
       return null;
@@ -122,14 +146,16 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     worker:()=>new Worker(require.resolve('./worker.cjs'),{workerData:options}),
   });
   const graphDone = performance.now();
-  const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache});
+  const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets});
   const linked = performance.now();
   for (const asset of result.assets) {
     observed.add(asset.fileSystemLocation);
     for (const file of asset.files) observed.add(file);
   }
-  const state = store.commit({found,result},observed);
-  if (cache) cache.transforms = state;
+  if (!babel) {
+    const state = store.commit({found,result},observed);
+    if (cache) cache.transforms = state;
+  }
   const end = performance.now();
   const ms = (a,b)=>+(b-a).toFixed(2);
   return {...result,engine:'standalone',hits:stats.reused,transformed:stats.parsed,

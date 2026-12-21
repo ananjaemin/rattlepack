@@ -7,26 +7,26 @@ Apple Silicon Mac에서 실행하는 React Native 빌드 도구입니다. 컴포
 
 Metro를 로드하지 않고 iOS·Android 초기 번들을 만들고 로컬 HMR을 제공합니다.
 
-**0.3.1 프리뷰** · macOS 13 이상 arm64 · Node.js 24, React Native 0.89.1, Metro 0.88.2에서 검증
+**0.4.0 프리뷰** · macOS 13 이상 arm64 · Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증
 
 [빠른 시작](#빠른-시작) · [로컬 HMR](#로컬-hmr) · [프로덕션 번들](#프로덕션-번들) · [워크스페이스 분석](#워크스페이스-분석) · [문서](#문서)
 
 ## 배포 번들 크기
 
-압축 최적화를 적용한 JavaScript의 바이트 수입니다. 작을수록 좋습니다.
+Rocket.Chat 앱 전체를 `index.js`부터 빌드했습니다. Rattlepack에서는 Metro 로드를 차단하고 각 행에서 동일한 Hermes 옵션을 적용했습니다.
 
-| App | Metro | Rattlepack | Δ |
+| Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
-| RNTester · iOS | 1607545 | 1538887 | −4.3% |
-| RNTester · Android | 1596492 | 1533592 | −3.9% |
-| Rocket.Chat i18n · iOS | 2919978 | 2287310 | −21.7% |
-| Rocket.Chat i18n · Android | 2924195 | 2291316 | −21.6% |
-| HelloWorld · iOS | 812229 | 762075 | −6.2% |
-| HelloWorld · Android | 815633 | 766033 | −6.1% |
+| iOS · JS | 11,337,084 | 10,275,679 | −9.4% |
+| iOS · Hermes | 14,572,251 | 14,006,805 | −3.9% |
+| iOS · Hermes -g0 | 12,095,680 | 11,747,572 | −2.9% |
+| Android · JS | 11,355,861 | 10,294,515 | −9.3% |
+| Android · Hermes | 14,604,514 | 14,040,343 | −3.9% |
+| Android · Hermes -g0 | 12,122,384 | 11,775,308 | −2.9% |
 
-RNTester와 HelloWorld는 앱 전체, Rocket.Chat은 다국어 모듈만 측정했습니다. RNTester의 gzip 크기는 더 컸고 Hermes 바이트코드 크기 차이는 0.2% 이내였습니다.
+네이티브 모듈을 모의한 JS 환경에서 앱 등록과 제스처 Worklet 하나를 검증했습니다. 기기 동작은 미검증입니다. 이 앱에는 `--worklets`를 사용하고 Hermes 디버그 정보를 제외하려면 `--hbc-compact`를 추가하세요.
 
-[JS · gzip · Hermes · ms](bench/production.md) · [0.3.0](bench/startup.md)
+[Rocket.Chat · 0.4.0](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
 
 ## 빠른 시작
 
@@ -60,12 +60,12 @@ APP=/absolute/path/to/mobile
 APP=/absolute/path/to/mobile
 OUT=$(mktemp -d)
 ./rattlepack bundle index.js --root "$APP" --platform ios \
-  --out "$OUT/main.jsbundle" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
+  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
 ./rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
   --out "$OUT/index.android.bundle" --assets "$OUT/android" --watch
 ```
 
-기본값 `--engine rattle`은 네이티브 리졸버와 [링커](src/link.rt), 병렬 SWC 변환기, 자체 런타임을 사용합니다. Metro와 Babel 설정은 읽지 않습니다. 앱의 Metro 0.88.x 설정이 필요하면 `--engine metro`를 사용하세요. 사용자 정의 직렬화기는 지원하지 않습니다.
+기본값 `--engine rattle`은 네이티브 리졸버와 [링커](src/link.rt), 병렬 SWC 변환기, 자체 런타임을 사용합니다. Metro와 Babel 설정은 읽지 않습니다. 앱의 Metro 0.87.x / 0.88.x 설정이 필요하면 `--engine metro`를 사용하세요. 사용자 정의 직렬화기는 지원하지 않습니다.
 
 `--no-minify` · `--workers 1…16` · `--watch-folder DIR`
 

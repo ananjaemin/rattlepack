@@ -31,7 +31,9 @@ import or require). Output has one path per line, blank for a miss.
 Inputs cannot contain tabs or newlines. Keep the filesystem stable during replay.
 See [RN benchmark](../bench/README.md) and [measurements](../bench/results.json).
 
-Package imports (#), object redirects, assets, Haste, custom search paths
+Package-local `react-native` and `browser` file redirects to relative files
+are supported for relative imports and directory index files. Package imports
+(#), false and bare-package redirects, Haste, custom search paths
 and Metro's virtual filesystem are outside this first version. Use trusted
 projects with valid package.json files. This is a subset of Metro resolution.
 

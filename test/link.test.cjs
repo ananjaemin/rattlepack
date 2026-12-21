@@ -93,3 +93,11 @@ test('bundle and map outputs cannot replace transitive imports through path alia
   assert.throws(() => protectSources(graph,[source]), /overwrite/);
   assert.throws(() => protectSources(graph,[out,path.join(tmp,'alias/App.tsx')]), /overwrite/);
 });
+
+test('link preserves signed worklet IDs and sorts numeric hashes without truncation',()=>{
+  const hash = 10372808092507;
+  const modules = [[hash,'worklet'],[0,'main'],[-2,'runtime']];
+  const refs = new Map([[0,[-2,hash]],[-2,[]],[hash,[-2]]]);
+  assert.equal(link(0,{pre:'',modules,post:''},refs),'runtime\nmain\nworklet');
+  assert.throws(()=>link(0,{pre:'',modules:[[Number.MAX_SAFE_INTEGER+1,'bad']],post:''},refs),/numeric/);
+});

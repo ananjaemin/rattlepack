@@ -5,6 +5,9 @@ const {compile,wrap} = require('../transform/engine.cjs');
 if (options.minify && !options.dev) options.compact = require('./compact.cjs').compact;
 
 async function transform(source,file) {
+  if (options.babel && !file.endsWith('/react-native/Libraries/Utilities/HMRClient.js')) {
+    return require('./babel.cjs').transform(source,file,options);
+  }
   const app = await compile(source,file,options);
   if (app) return {...app,local:true};
   const {transformVendor} = require('./vendor.cjs');

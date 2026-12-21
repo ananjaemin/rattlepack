@@ -8,7 +8,7 @@ function link(entry, {pre, post, modules}, references, cache) {
   const header = [[entry, Buffer.byteLength(pre), Buffer.byteLength(post)].join(' ')];
   const parts = [pre];
   for (const [id, code] of modules) {
-    if (!Number.isSafeInteger(id) || id < 0) throw Error('Expected numeric Metro module IDs');
+    if (!Number.isSafeInteger(id)) throw Error('Expected numeric Metro module IDs');
     const deps = references.get(id);
     if (!deps) throw Error('Unknown Metro module ' + id);
     header.push([id, Buffer.byteLength(code), ...deps].join(' '));

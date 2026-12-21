@@ -35,6 +35,7 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
   const closed = new Promise(resolve => resolver.once('close', resolve));
   return new Promise((resolve, reject) => {
     const todo = new Queue();
+    const optionalByFile = new Map();
     const idle = [];
     const pending = new Queue();
     let active = 0;
@@ -143,6 +144,22 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
       if (!target && pipeline) {
         try { target = pipeline.missing(job.file,job.edge.request); }
         catch (error) { reject(error); return; }
+      }
+      // Consult the original source only for unresolved CommonJS requests.
+      // This keeps successful resolution and cached transform replay cheap.
+      if (!target && pipeline && job.edge.mode==='require') {
+        try {
+          const {optionalRequests,missingModule} = require('../standalone/optional.cjs');
+          if (!optionalByFile.has(job.file)) {
+            const source = fs.readFileSync(job.file,'utf8');
+            optionalByFile.set(job.file,optionalRequests(source,job.file));
+          }
+          if (optionalByFile.get(job.file)?.has(job.edge.request)) {
+            const missing = missingModule(job.edge.request);
+            modules.set(missing.path,missing);
+            target = missing.path;
+          }
+        } catch (error) { reject(error); return; }
       }
       if (!target) return reject(new Error('Cannot resolve ' + JSON.stringify(job.edge.request) + ' from ' + job.file));
       job.edge.path = target;

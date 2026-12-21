@@ -12,6 +12,8 @@ function execute(code,platform) {
     windowPhysicalPixels:pixels,screenPhysicalPixels:pixels};
   const emitter = {addListener(){},removeListeners(){}};
   const native = {
+    RNGestureHandlerModule:{...emitter,install:()=>true},RNCallKeep:emitter,
+    RNDeviceInfo:{...emitter,getConstants:()=>({}),hasSystemFeatureSync:()=>false},
     RNLocalize:{getLocales:()=>[{languageTag:'en',languageCode:'en',isRTL:false}]},
     SampleTurboModule:{...emitter,getConstants:()=>({})},
     ImageLoader:{...emitter,prefetchImage:()=>Promise.resolve(true)},

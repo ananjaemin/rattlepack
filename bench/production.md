@@ -1,4 +1,6 @@
-# Production bundles on Apple Silicon
+# Production bundles on Apple Silicon (0.3.1)
+
+See [full application results](full-app.md) for Rocket.Chat on 0.4.0.
 
 The [RNTester source](https://github.com/facebook/react-native/tree/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester)
 is the React Native project's own test application. We built both complete

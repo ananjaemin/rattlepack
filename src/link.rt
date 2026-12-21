@@ -8,7 +8,7 @@ fn assemble(input: &[u8]) -> Option<Vec<u8>> {
     let header = std::str::from_utf8(&input[..end]).ok()?;
     let mut lines = header.lines();
     let mut sizes = lines.next()?.split(' ');
-    let entry = sizes.next()?.parse::<usize>().ok()?;
+    let entry = sizes.next()?.parse::<i64>().ok()?;
     let pre = sizes.next()?.parse::<usize>().ok()?;
     let post = sizes.next()?.parse::<usize>().ok()?;
     if sizes.next().is_some() { return None; }
@@ -18,12 +18,12 @@ fn assemble(input: &[u8]) -> Option<Vec<u8>> {
     let mut refs = vec![entry];
     for line in lines {
         let mut fields = line.split(' ');
-        let id = fields.next()?.parse::<usize>().ok()?;
+        let id = fields.next()?.parse::<i64>().ok()?;
         let size = fields.next()?.parse::<usize>().ok()?;
         let next = cursor.checked_add(size)?;
         if next > data.len() || modules.insert(id, (cursor, next)).is_some() { return None; }
         cursor = next;
-        for dep in fields { refs.push(dep.parse::<usize>().ok()?); }
+        for dep in fields { refs.push(dep.parse::<i64>().ok()?); }
     }
     if cursor.checked_add(post)? != data.len() { return None; }
     for id in refs {

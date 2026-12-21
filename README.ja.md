@@ -7,24 +7,24 @@ Apple Silicon 向けの React Native ビルドツールです。Rattle で実装
 
 Metro を読み込まずに iOS と Android の初回バンドルを生成し、ローカル HMR を提供します。
 
-**0.3.1 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.89.1、Metro 0.88.2 で動作確認済み
+**0.4.0 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作確認済み
 
 ## 本番バンドルのサイズ
 
-最小化した JavaScript のバイト数です。小さいほど軽量です。
+Rocket.Chat の `index.js` からアプリ全体をビルドしました。Rattlepack では Metro の読み込みを禁止し、各行で同じ Hermes オプションを使用しました。
 
-| App | Metro | Rattlepack | Δ |
+| Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
-| RNTester · iOS | 1607545 | 1538887 | −4.3% |
-| RNTester · Android | 1596492 | 1533592 | −3.9% |
-| Rocket.Chat i18n · iOS | 2919978 | 2287310 | −21.7% |
-| Rocket.Chat i18n · Android | 2924195 | 2291316 | −21.6% |
-| HelloWorld · iOS | 812229 | 762075 | −6.2% |
-| HelloWorld · Android | 815633 | 766033 | −6.1% |
+| iOS · JS | 11,337,084 | 10,275,679 | −9.4% |
+| iOS · Hermes | 14,572,251 | 14,006,805 | −3.9% |
+| iOS · Hermes -g0 | 12,095,680 | 11,747,572 | −2.9% |
+| Android · JS | 11,355,861 | 10,294,515 | −9.3% |
+| Android · Hermes | 14,604,514 | 14,040,343 | −3.9% |
+| Android · Hermes -g0 | 12,122,384 | 11,775,308 | −2.9% |
 
-RNTester と HelloWorld はアプリ全体、Rocket.Chat は翻訳モジュールのみを測定しました。RNTester では gzip 後のサイズが大きく、Hermes バイトコードのサイズ差は 0.2% 以内でした。
+ネイティブモジュールを模擬した JS 環境でアプリ登録とジェスチャー用 Worklet 1 件を検証しました。実機動作は未検証です。このアプリには `--worklets` を使用し、Hermes のデバッグ情報を省くには `--hbc-compact` を追加します。
 
-[JS · gzip · Hermes · ms](bench/production.md) · [0.3.0](bench/startup.md)
+[Rocket.Chat · 0.4.0](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
 
 ## クイックスタート
 
@@ -60,12 +60,12 @@ APP=/absolute/path/to/mobile
 APP=/absolute/path/to/mobile
 OUT=$(mktemp -d)
 ./rattlepack bundle index.js --root "$APP" --platform ios \
-  --out "$OUT/main.jsbundle" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
+  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
 ./rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
   --out "$OUT/index.android.bundle" --assets "$OUT/android" --watch
 ```
 
-既定の `--engine rattle` はネイティブリゾルバーと[リンカー](src/link.rt)、並列 SWC 変換、独自ランタイムを使います。Metro や Babel の設定は読み込みません。アプリの Metro 0.88.x 設定を使うには `--engine metro` を指定します。カスタムシリアライザーは未対応です。
+既定の `--engine rattle` はネイティブリゾルバーと[リンカー](src/link.rt)、並列 SWC 変換、独自ランタイムを使います。Metro や Babel の設定は読み込みません。アプリの Metro 0.87.x / 0.88.x 設定を使うには `--engine metro` を指定します。カスタムシリアライザーは未対応です。
 
 `--no-minify` · `--workers 1…16` · `--watch-folder DIR`
 

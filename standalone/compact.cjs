@@ -8,6 +8,7 @@ function compact(body,dependencies,sourcemap) {
   if (body.includes('__rpDefine') || /\beval\s*\(/.test(body)) return null;
   const slots = new Map(dependencies.map(({name},i)=>[name,i]));
   let packed = body;
+  let esm = false;
   if (body.includes('require') || body.includes('Object.defineProperty')) {
     const ast = parseSync('factory.js',body);
     if (ast.errors.length) return null;
@@ -25,17 +26,44 @@ function compact(body,dependencies,sourcemap) {
     function replace(start,end,text) {
       edits.push([start,end,text.padEnd(end-start)]);
     }
+    const wrapped = new Set();
     let identifiers = 0, calls = 0;
     new Visitor({
       Identifier(node) { if (node.name==='require') identifiers++; },
       CallExpression(node) {
+        // SWC emits helper._(require("...")) for interop. The loader
+        // can perform both operations without changing the method receiver
+        // or the order of the property lookup and module initialization.
+        if (wrapped.has(node.start)) return;
+        const member = node.callee;
+        if (member.type==='MemberExpression' && !member.computed && !member.optional &&
+            member.property.name==='_' && member.object.type==='Identifier' &&
+            node.arguments.length===1 && !node.optional) {
+          const inner = node.arguments[0];
+          if (inner.type==='CallExpression' && inner.callee.type==='Identifier' &&
+              inner.callee.name==='require' && inner.arguments.length===1 &&
+              inner.arguments[0].type==='Literal' && slots.has(inner.arguments[0].value)) {
+            const slot = slots.get(inner.arguments[0].value);
+            const value = 'require('+slot+','+member.object.name+')';
+            if (value.length<=node.end-node.start && !/[\r\n]/.test(body.slice(node.start,node.end))) {
+              replace(node.start,node.end,value);
+              wrapped.add(inner.start);
+              calls++;
+            }
+          }
+        }
         // Only share SWC's exact descriptors. Keep the getter itself so
         // live bindings and circular imports retain their original behavior.
         if (canShare && top.has(node.start) && node.callee.type==='MemberExpression' &&
             body.startsWith('Object.defineProperty(exports,',node.start)) {
           const call = body.slice(node.start,node.end);
           if (call==='Object.defineProperty(exports,"__esModule",{value:!0})') {
-            replace(node.start,node.end,'__rpDefine(exports)');
+            // SWC's leading interop marker can be installed by the loader
+            // before the first statement. Preserve all original map columns.
+            if (body.slice(0,node.start)==='"use strict";' && /[,;]/.test(body[node.end])) {
+              replace(node.start,node.end+1,'');
+              esm = true;
+            } else replace(node.start,node.end,'__rpDefine(exports)');
           } else if (/^Object\.defineProperty\(exports,"[a-zA-Z_$][\w$]*",\{enumerable:!0,get:function\(\)\{return [\w$]+\}\}\)$/.test(call)) {
             const [,key,desc] = node.arguments;
             replace(node.start,key.start,'__rpDefine(exports,');
@@ -71,6 +99,7 @@ function compact(body,dependencies,sourcemap) {
     inputSourceMap:sourcemap ? JSON.stringify({...sourcemap,mappings:';'+sourcemap.mappings}) : false,
   });
   if (!result.code.endsWith(');')) return null;
-  return {dependencies,code:result.code,sourcemap:result.map ? JSON.parse(result.map) : undefined,compact:true};
+  const code = esm ? result.code.slice(0,-2)+',1);' : result.code;
+  return {dependencies,code,sourcemap:result.map ? JSON.parse(result.map) : undefined,compact:true};
 }
 module.exports = {compact};

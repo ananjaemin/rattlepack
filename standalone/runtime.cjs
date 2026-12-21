@@ -20,8 +20,16 @@ function boot(g, installHot) {
     return get ? Object.defineProperty(exports,key,{enumerable:true,get}) :
       Object.defineProperty(exports,'__esModule',{value:true});
   }
-  if (!installHot) g.__p = (factory,id,deps) => {
-    g.__d((global,load,d,a,mod,exports) => factory(slot=>load(deps[slot]),mod,exports,define),id,deps);
+  if (!installHot) g.__p = (factory,id,deps,esmDeps) => {
+    // ESM factories carry an extra marker before the linker-supplied ID.
+    if (esmDeps) { id = deps; deps = esmDeps; }
+    g.__d((global,load,d,a,mod,exports) => {
+      if (esmDeps) define(exports);
+      function require(slot,helper) {
+        return arguments.length===2 ? helper._(load(deps[slot])) : load(deps[slot]);
+      }
+      factory(require,mod,exports,define);
+    },id,deps);
   };
   function load(id) {
     const record = records.get(id);

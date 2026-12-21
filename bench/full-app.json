@@ -1,0 +1,39 @@
+{
+  "project": "Rocket.Chat.ReactNative",
+  "revision": "69a5449809c7211b8b4aca1c471413484a28454e",
+  "node": "v24.22.1",
+  "rn": "0.88.2",
+  "metro": "0.87.2",
+  "hermes": "260318099.0.5",
+  "worklets": "0.14.0",
+  "platforms": {
+    "ios": {
+      "metro": {
+        "modules": 5882,
+        "bytes": 11337084,
+        "hbc": 14572251,
+        "compact": 12095680
+      },
+      "standalone": {
+        "modules": 5922,
+        "bytes": 10275679,
+        "hbc": 14006805,
+        "compact": 11747572
+      }
+    },
+    "android": {
+      "metro": {
+        "modules": 5882,
+        "bytes": 11355861,
+        "hbc": 14604514,
+        "compact": 12122384
+      },
+      "standalone": {
+        "modules": 5924,
+        "bytes": 10294515,
+        "hbc": 14040343,
+        "compact": 11775308
+      }
+    }
+  }
+}

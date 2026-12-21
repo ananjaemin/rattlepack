@@ -30,7 +30,7 @@ case "${1:-}" in
       cp -R "$packages/react-native-popup-menu-android" "$app/node_modules/@react-native/popup-menu-android"
     fi
     ;;
-  rocket)
+  rocket|rocket-full)
     app="$fixture/rocket"
     mkdir "$app"
     sha=69a5449809c7211b8b4aca1c471413484a28454e
@@ -38,6 +38,11 @@ case "${1:-}" in
       tar -xz --strip-components=1 -C "$app"
     (cd "$app" && npx --yes pnpm@10.33.4 install --frozen-lockfile --ignore-scripts >&2)
     ;;
-  *) echo 'Usage: bash bench/production.sh template|rntester|rocket' >&2; exit 1 ;;
+  *) echo 'Usage: bash bench/production.sh template|rntester|rocket|rocket-full' >&2; exit 1 ;;
 esac
-node bench/production.cjs "$app" "$1"
+if [[ "$1" == rocket-full ]]; then
+  (cd "$app" && node node_modules/patch-package/index.js --error-on-fail >&2)
+  NODE_ENV=production node bench/full-app.cjs "$app" "$fixture"
+else
+  node bench/production.cjs "$app" "$1"
+fi

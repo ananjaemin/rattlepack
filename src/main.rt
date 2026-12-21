@@ -106,6 +106,27 @@ impl Search {
     }
 }
 
+// Package-local redirects use paths relative to the owning manifest, even
+// when the importer lives several directories below the package root.
+fn redirect(cache: &mut Cache, parent: &Path, base: &Path) -> Option<PathBuf> {
+    for dir in parent.ancestors() {
+        if dir.ends_with("node_modules") { break; }
+        if let Some((pkg, _)) = cached(cache, dir) {
+            let relative = base.strip_prefix(dir).ok()?.to_str()?;
+            let key = format!("./{}", relative);
+            for field in ["react-native", "browser"] {
+                if let Some(map) = pkg.get(field) {
+                    if let Some(Value::Text(target)) = map.get(&key).or_else(|| map.get(&format!("{}.js", key))) {
+                        if target.starts_with("./") { return Some(normalize(&dir.join(target))); }
+                    }
+                }
+            }
+            break;
+        }
+    }
+    None
+}
+
 fn plan(files: &mut FileMap, cache: &mut Cache, parent: &Path,
         roots: &mut Option<Vec<PathBuf>>, request: &str, mode: &str) -> Option<Vec<Probe>> {
     let mut probes = Vec::new();
@@ -117,7 +138,10 @@ fn plan(files: &mut FileMap, cache: &mut Cache, parent: &Path,
             if part == ".." { base.pop(); }
             else if !part.is_empty() && part != "." { base.push(part); }
         }
-        if !directory { probes.push(Probe::Source(base.clone())); }
+        if !directory {
+            if let Some(mapped) = redirect(cache, parent, &base) { base = mapped; }
+            probes.push(Probe::Source(base.clone()));
+        }
         // Defer directory checks until all source candidates have failed.
         probes.push(Probe::Legacy(base));
         return Some(probes);
@@ -196,7 +220,9 @@ fn probe_files(files: &mut FileMap, cache: &mut Cache, probes: &[Probe], platfor
                     eprintln!("Invalid package entry in {}", manifest.display());
                     return None;
                 }
-                files.source(&base.join("index"), platform)
+                let index = base.join("index");
+                let target = redirect(cache, base, &index).unwrap_or(index);
+                files.source(&target, platform)
             }
         };
         if found.is_some() { return found; }

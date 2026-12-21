@@ -7,24 +7,24 @@
 
 无需加载 Metro 即可生成 iOS 和 Android 初始包并提供本地热更新。
 
-**0.3.1 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.89.1 和 Metro 0.88.2
+**0.4.0 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2
 
 ## 生产包大小
 
-下表为最小化后 JavaScript 的字节数，越小越好。
+从 Rocket.Chat 的 `index.js` 构建完整应用。Rattlepack 禁止加载 Metro，每行使用相同的 Hermes 选项。
 
-| App | Metro | Rattlepack | Δ |
+| Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
-| RNTester · iOS | 1607545 | 1538887 | −4.3% |
-| RNTester · Android | 1596492 | 1533592 | −3.9% |
-| Rocket.Chat i18n · iOS | 2919978 | 2287310 | −21.7% |
-| Rocket.Chat i18n · Android | 2924195 | 2291316 | −21.6% |
-| HelloWorld · iOS | 812229 | 762075 | −6.2% |
-| HelloWorld · Android | 815633 | 766033 | −6.1% |
+| iOS · JS | 11,337,084 | 10,275,679 | −9.4% |
+| iOS · Hermes | 14,572,251 | 14,006,805 | −3.9% |
+| iOS · Hermes -g0 | 12,095,680 | 11,747,572 | −2.9% |
+| Android · JS | 11,355,861 | 10,294,515 | −9.3% |
+| Android · Hermes | 14,604,514 | 14,040,343 | −3.9% |
+| Android · Hermes -g0 | 12,122,384 | 11,775,308 | −2.9% |
 
-RNTester 和 HelloWorld 使用完整应用入口，Rocket.Chat 仅测试本地化模块。RNTester 的 gzip 体积更大，Hermes 字节码体积差异在 0.2% 以内。
+在模拟原生模块的 JS 环境中验证了应用注册和一个手势 Worklet，尚未验证真机行为。此应用需要 `--worklets`，添加 `--hbc-compact` 可去除 Hermes 调试信息。
 
-[JS · gzip · Hermes · ms](bench/production.md) · [0.3.0](bench/startup.md)
+[Rocket.Chat · 0.4.0](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
 
 ## 快速开始
 
@@ -60,12 +60,12 @@ APP=/absolute/path/to/mobile
 APP=/absolute/path/to/mobile
 OUT=$(mktemp -d)
 ./rattlepack bundle index.js --root "$APP" --platform ios \
-  --out "$OUT/main.jsbundle" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
+  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
 ./rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
   --out "$OUT/index.android.bundle" --assets "$OUT/android" --watch
 ```
 
-默认的 `--engine rattle` 使用原生解析器和[链接器](src/link.rt)、并行 SWC 转换及自有运行时，不读取 Metro 或 Babel 配置。需要沿用应用的 Metro 0.88.x 配置时可指定 `--engine metro`。暂不支持自定义序列化器。
+默认的 `--engine rattle` 使用原生解析器和[链接器](src/link.rt)、并行 SWC 转换及自有运行时，不读取 Metro 或 Babel 配置。需要沿用应用的 Metro 0.87.x / 0.88.x 配置时可指定 `--engine metro`。暂不支持自定义序列化器。
 
 `--no-minify` · `--workers 1…16` · `--watch-folder DIR`
 
