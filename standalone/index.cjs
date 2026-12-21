@@ -109,10 +109,10 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   roots.push(...extra);
   if (setup) roots.push(setup);
   const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root};
-  // Project plugins can read arbitrary files and environment values.
-  if (babel) cacheDir = false;
+  const bypass = babel && process.env.RATTLEPACK_BABEL_CACHE==='0';
+  if (bypass) cacheDir = false;
   const store = openCache(root,{...options,main,roots,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
-    cacheDir,babel ? null : cache?.transforms);
+    cacheDir,bypass ? null : cache?.transforms);
   const previous = store.replay();
   if (previous) {
     if (cache) cache.transforms = previous;
@@ -125,7 +125,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const stats = {parsed:0,reused:0};
   const ready = performance.now();
   const found = await discover(main,platform,workers,null,stats,null,{
-    roots,observed,
+    roots,observed,inputs:store.inputs,
     prepare(file) {
       observed.add(file);
       if (media.test(file) || file.endsWith('.json')) return {result:special(file,root,platform)};
@@ -152,7 +152,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     observed.add(asset.fileSystemLocation);
     for (const file of asset.files) observed.add(file);
   }
-  if (!babel) {
+  if (!bypass) {
     const state = store.commit({found,result},observed);
     if (cache) cache.transforms = state;
   }

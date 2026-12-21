@@ -31,7 +31,7 @@ function snapshot({sections,graph,opts,main,refs}) {
     'globalThis.__rattleReload=function(){__r('+settings+').default.reload()};\n';
   const disableMetro = hmr == null ? '' :
     '(function(c){c.setup=c.enable=c.disable=c.registerBundle=function(){};})(__r('+hmr+').default);\n';
-  return {sections, refs, files, parents, entryId:opts.createModuleId(main),
+  return {sections, refs, files, parents, inputs:[...graph.dependencies.keys()], entryId:opts.createModuleId(main),
     hooks:hooks + disableMetro, revision:randomUUID(), dirty:false};
 }
 
@@ -86,8 +86,48 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
   // macOS can delay recursive directory events. Watch a bounded set of
   // app files directly too, retaining recursive coverage for moves and adds.
   const fast = new Map();
+  // Exhausted watch quotas should not terminate an otherwise healthy server.
+  // Poll known inputs and their parent directories to cover replacement,
+  // deletion and additions such as a new platform-specific sibling.
+  let polling = false;
+  const polls = new Map();
+  function refreshPolls() {
+    if (!polling || closing) return;
+    const wanted = new Set([root,...watchFolders]);
+    function add(file) {
+      if (!path.isAbsolute(file) || /(^|\/)(node_modules|\.git|\.darwin)\//.test(path.relative(root,file))) return;
+      wanted.add(file);
+      wanted.add(path.dirname(file));
+    }
+    for (const state of states.values()) {
+      for (const file of state.inputs) add(file);
+      for (const {file} of state.assets.values()) add(file);
+    }
+    for (const [file,notify] of polls) {
+      if (wanted.has(file)) continue;
+      fs.unwatchFile(file,notify);
+      polls.delete(file);
+    }
+    for (const file of wanted) {
+      if (polls.has(file)) continue;
+      const notify = ()=>observe(path.dirname(file),path.basename(file));
+      fs.watchFile(file,{interval:1000},notify);
+      polls.set(file,notify);
+    }
+  }
+  function fallback(error) {
+    if (closing || polling) return true;
+    if (!['EMFILE','ENFILE','ENOSPC'].includes(error.code)) return false;
+    polling = true;
+    for (const watcher of watchers.splice(0)) watcher.close();
+    for (const watcher of fast.values()) watcher.close();
+    fast.clear();
+    console.warn('[Rattlepack] '+error.code+' while watching files, polling dependencies every second');
+    refreshPolls();
+    return true;
+  }
   function track(file) {
-    if (!watch || closing || fast.has(file)) return;
+    if (!watch || polling || closing || fast.has(file)) return;
     if (fast.size >= 256) {
       const oldest = fast.keys().next().value;
       fast.get(oldest).close();
@@ -139,6 +179,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
     state.code = result.code;
     state.assets = indexAssets(result.assets);
     states.set(platform,state);
+    refreshPolls();
     // A structural change can orphan watched files. Keep watches that are
     // still used by either platform, freeing slots for newly imported files.
     for (const [file,handle] of fast) {
@@ -201,6 +242,8 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
     for (const watcher of watchers) watcher.close();
     for (const watcher of fast.values()) watcher.close();
     fast.clear();
+    for (const [file,notify] of polls) fs.unwatchFile(file,notify);
+    polls.clear();
     await transport.close();
     await work;
   }
@@ -210,9 +253,18 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
         .sort((a,b)=>a.length-b.length);
       for (const [i,dir] of roots.entries()) {
         if (roots.slice(0,i).some(p=>dir===p || dir.startsWith(p+path.sep))) continue;
-        const watcher = fs.watch(dir,{recursive:true},(_,file)=>observe(dir,file));
-        watchers.push(watcher);
-        watcher.on('error', error => { console.error(error); close().catch(console.error); });
+        try {
+          const watcher = fs.watch(dir,{recursive:true},(_,file)=>observe(dir,file));
+          watchers.push(watcher);
+          watcher.on('error', error => {
+            if (fallback(error)) return;
+            console.error(error);
+            close().catch(console.error);
+          });
+        } catch (error) {
+          if (!fallback(error)) throw error;
+          break;
+        }
       }
     }
     return {port:transport.port,change,close};

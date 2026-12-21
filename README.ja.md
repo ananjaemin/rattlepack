@@ -7,7 +7,13 @@ Apple Silicon 向けの React Native ビルドツールです。Rattle で実装
 
 Metro を読み込まずに iOS と Android の初回バンドルを生成し、ローカル HMR を提供します。
 
-**0.4.0 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作確認済み
+**0.4.1 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作確認済み
+
+## Babel の永続キャッシュ
+
+Rocket.Chat のコードを変更せずに本番ビルドを繰り返した場合、中央値は iOS で Metro が 9,816 ms、Rattlepack が 230 ms、Android ではそれぞれ 7,894 ms と 218 ms でした。各条件で新しいプロセスを 3 回起動しました。
+
+[測定方法](bench/babel-speed.md) · [キャッシュの制約](docs/babel-cache.md)
 
 ## 本番バンドルのサイズ
 
@@ -87,6 +93,6 @@ OUT=$(mktemp -d)
 - [グラフの検証方法](docs/invariants.md) · [差分更新の測定](bench/incremental.md) · [10 万ノードと 20 パッケージの負荷テスト](bench/scale.md)
 - [モジュール解決の測定](bench/README.md) · [ソースグラフの測定](bench/graph.md) · [開発とテストの手引き](CONTRIBUTING.md)
 
-このリポジトリは非公開で、ライセンスは未設定です。コンパイラーのバイナリやサンプルアプリ本体は同梱していません。
+このリポジトリは公開プレビューで、ライセンスは未設定です。コンパイラーのバイナリやサンプルアプリ本体は同梱していません。
 
 `npm run test:rn` で一時的な React Native アプリを使った統合テストを実行できます。

@@ -29,8 +29,8 @@ NODE_ENV=production ./rattlepack bundle index.js --root "$APP" --platform ios \
 ```
 
 - `--babel` loads the project's Babel config in transform workers. Plugins
-  can execute arbitrary project code. This mode skips transform cache replay
-  because plugins may read undeclared files and environment variables.
+  can execute arbitrary project code. The original 0.4.0 run skipped Babel cache replay. Current builds
+  support [persistent caching](../docs/babel-cache.md).
 - `--worklets` enables Babel, loads the Worklets bootstrap, resolves generated
   modules created during the build and preserves the runtime ID and worklet
   hashes. The app must have its Worklets Babel plugin in bundle mode.

@@ -10,7 +10,9 @@ function digest(data) {
 }
 
 function stamp(file) {
-  const stat = fs.statSync(file,{bigint:true,throwIfNoEntry:false});
+  let stat;
+  try { stat = fs.statSync(file,{bigint:true,throwIfNoEntry:false}); }
+  catch (error) { if (error.code==='ENOTDIR') return undefined; throw error; }
   return stat && [stat.dev,stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs].join(':');
 }
 
@@ -19,9 +21,14 @@ function stamp(file) {
 // deciding which transforms to reuse.
 function openCache(root,options,dir,previous) {
   const started = BigInt(Date.now()) * 1000000n;
+  const lock = ['../transform-lock.json','../package-lock.json','../package.json']
+    .find(file=>fs.existsSync(path.join(__dirname,file)));
   const version = [...fs.readdirSync(__dirname).filter(name=>name.endsWith('.cjs')).sort(),'../transform/engine.cjs',
-    '../graph/extract.cjs','../graph/index.cjs','../bundle/link.cjs','../package-lock.json',
+    '../graph/extract.cjs','../graph/index.cjs','../bundle/link.cjs',lock,
     ...fs.readdirSync(path.join(__dirname,'../src')).filter(f=>f.endsWith('.rt')).sort().map(f=>'../src/'+f)].map(f=>digest(fs.readFileSync(path.join(__dirname,f))));
+  // Only a digest is persisted. Never serialize raw environment values.
+  const env = options.babel && digest(JSON.stringify(Object.keys(process.env).sort()
+    .map(name=>[name,process.env[name]])));
   const key = digest(JSON.stringify([root,options,version,process.versions.v8]));
   const folder = dir || path.join(os.homedir(),'Library','Caches','rattlepack','transforms');
   const file = path.join(folder,key+'.bin');
@@ -35,14 +42,31 @@ function openCache(root,options,dir,previous) {
       }
     } catch { /* missing or obsolete cache */ }
   }
+  const generated = file=>options.worklets && /\/react-native-worklets\/\.worklets(?:\/|$)/.test(file);
+  if (options.babel && state) {
+    if (!state.inputs || !state.stable || state.env!==env) state = null;
+    else for (const file of state.inputs) {
+      const current = stamp(file);
+      if (current===state.stamps.get(file)) continue;
+      // Another platform can rewrite a shared worklet with identical content.
+      if (current && generated(file) && state.entries.has(file) &&
+          digest(fs.readFileSync(file))===state.entries.get(file).id) continue;
+      state = null;
+      break;
+    }
+  }
+  const inputs = options.babel ? new Set(state?.inputs) : null;
+  if (inputs) require('./babel-inputs.cjs').configFiles(root,inputs);
   const old = state?.entries;
   const entries = new Map();
 
   return {
-    key,entries,
+    key,entries,inputs,
     replay() {
       if (!state?.snapshot || process.env.RATTLEPACK_VERIFY_CONTENT === '1') return null;
-      for (const [file,expected] of state.stamps) if (stamp(file)!==expected) return null;
+      for (const [file,expected] of state.stamps) {
+        if (!inputs?.has(file) && stamp(file)!==expected) return null;
+      }
       return state;
     },
     read(file) {
@@ -60,14 +84,28 @@ function openCache(root,options,dir,previous) {
     save(file,output) { entries.get(file).output = output; },
     commit(snapshot,observed) {
       const stamps = new Map();
+      let stable = true;
+      if (inputs) {
+        require('./babel-inputs.cjs').nestedConfigs(root,entries,inputs);
+        for (const file of entries.keys()) if (generated(file)) inputs.add(file);
+        for (const file of inputs) observed.add(file);
+      }
       // An edit during graph discovery can make the collected output older
       // than the final file metadata. Recheck digests on the next build.
       for (const file of observed) {
         const value = stamp(file);
-        if (value && BigInt(value.slice(value.lastIndexOf(':')+1)) >= started) snapshot = null;
+        if (value && BigInt(value.slice(value.lastIndexOf(':')+1)) >= started && !generated(file)) {
+          snapshot = null;
+          if (inputs?.has(file)) stable = false;
+        }
+        if (generated(file) && entries.has(file) &&
+            (!value || digest(fs.readFileSync(file))!==entries.get(file).id)) {
+          stable = false;
+          snapshot = null;
+        }
         stamps.set(file,value);
       }
-      const state = {key,entries,stamps,snapshot};
+      const state = {key,entries,stamps,snapshot,inputs,stable,env};
       if (dir === false) return state;
       const temp = file+'.'+randomUUID();
       try {

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 fn valid(path: &str) -> bool {
     for part in path.split('/') {
-        if part == "." || part == ".." || part == "node_modules" || part.contains('\\') {
+        if part == "." || part == ".." || part.eq_ignore_ascii_case("node_modules") || part.contains('\\') {
             return false;
         }
     }
@@ -33,6 +33,15 @@ fn reduce(value: &Value, mode: &str) -> Choice {
             last
         }
         Value::Object(fields) => {
+            // Node rejects array-index keys before checking active conditions.
+            // "01" and 2^32-1 are ordinary strings, not array indices.
+            for (key, _) in fields {
+                if let Ok(index) = key.parse::<u32>() {
+                    if index < 4294967295 && index.to_string() == *key {
+                        return Choice::Blocked;
+                    }
+                }
+            }
             for (key, item) in fields {
                 if key == "default" || key == "react-native" || key == mode {
                     match reduce(item, mode) {
@@ -63,14 +72,14 @@ impl Index {
             for i in 0..fields.len() {
                 let key = &fields[i].0;
                 if key.starts_with('.') {
-                    exact.insert(key.clone(), i);
                     if key.contains('*') { patterns.push(i); }
+                    else { exact.insert(key.clone(), i); }
                 } else {
                     conditions = true;
                 }
             }
         }
-        let mixed = conditions && !exact.is_empty();
+        let mixed = conditions && (!exact.is_empty() || !patterns.is_empty());
         Self { exact, patterns, mixed }
     }
 }
@@ -79,7 +88,7 @@ fn select(index: &Index, exports: &Value, sub: &str, mode: &str) -> Option<Strin
     let mut selected = exports;
     let mut capture = None;
     if index.mixed { return None; }
-    if index.exact.is_empty() {
+    if index.exact.is_empty() && index.patterns.is_empty() {
         if sub != "." { return None; }
     } else if let Value::Object(fields) = exports {
         if let Some(i) = index.exact.get(sub) {
@@ -92,7 +101,7 @@ fn select(index: &Index, exports: &Value, sub: &str, mode: &str) -> Option<Strin
                 let (prefix, suffix) = key.split_once('*')?;
                 let score = (prefix.len(), key.len());
                 if score > rank && sub.starts_with(prefix) && sub.ends_with(suffix)
-                    && (suffix.is_empty() || sub.len() >= key.len()) {
+                    && sub.len() >= key.len() {
                     rank = score;
                     best = Some(item);
                     capture = Some(&sub[prefix.len()..sub.len() - suffix.len()]);

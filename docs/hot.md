@@ -55,6 +55,8 @@ Metro HMR socket. Restart after changing dependencies or configuration.
 
 Recursive watches cover the app and each additional `--watch-folder DIR`. Up to 256 local
 source files also have direct watches and one-second metadata polling.
+If the OS runs out of watch handles, recursive HMR watches switch to polling
+known local dependencies, assets and their parent directories.
 The event batch window is 2 ms. Edits under node_modules are ignored.
 
 Use [production Babel and Worklets mode](../bench/full-app.md) for projects

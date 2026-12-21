@@ -96,14 +96,25 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
         idle.pop().postMessage({path: file, retain: !!cache});
       }
       if (!active && !todo.length && !pending.length && !ending) {
+        if (pipeline?.inputs && idle.length) {
+          // All tasks are drained. Collect plugin dependencies once per worker.
+          active = idle.length;
+          for (const worker of idle.splice(0)) worker.postMessage({path:null});
+          return;
+        }
         ending = true;
         resolver.stdin.end();
       }
     }
 
-    function parsed(worker, {path: file, dependencies, source, error, output}) {
+    function parsed(worker, {path: file, dependencies, source, error, output, inputs}) {
       if (error) return reject(new Error(file + ': ' + error));
       active--;
+      if (inputs) {
+        for (const file of inputs) pipeline.inputs.add(file);
+        pump();
+        return;
+      }
       idle.push(worker);
       if (pipeline) {
         modules.get(file).output = output;

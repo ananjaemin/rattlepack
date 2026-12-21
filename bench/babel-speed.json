@@ -1,0 +1,142 @@
+{
+  "node": "v24.22.1",
+  "cpu": "Apple M1 Max",
+  "revision": "69a5449809c7211b8b4aca1c471413484a28454e",
+  "rn": "0.88.2",
+  "metro": "0.87.2",
+  "workers": 3,
+  "platforms": {
+    "ios": {
+      "metro": {
+        "empty": 209024.98,
+        "warm": [
+          9508.33,
+          9816.16,
+          10089.95
+        ],
+        "median": 9816.16,
+        "bytes": 11337084,
+        "builds": [
+          {
+            "assets": 46,
+            "replay": false
+          },
+          {
+            "assets": 46,
+            "replay": false
+          },
+          {
+            "assets": 46,
+            "replay": false
+          },
+          {
+            "assets": 46,
+            "replay": false
+          }
+        ]
+      },
+      "rattle": {
+        "empty": 29092.81,
+        "warm": [
+          227.05,
+          259.84,
+          229.78
+        ],
+        "median": 229.78,
+        "bytes": 10275679,
+        "builds": [
+          {
+            "assets": 46,
+            "modules": 5922,
+            "transformed": 5820,
+            "replay": false
+          },
+          {
+            "assets": 46,
+            "modules": 5922,
+            "transformed": 0,
+            "replay": true
+          },
+          {
+            "assets": 46,
+            "modules": 5922,
+            "transformed": 0,
+            "replay": true
+          },
+          {
+            "assets": 46,
+            "modules": 5922,
+            "transformed": 0,
+            "replay": true
+          }
+        ]
+      }
+    },
+    "android": {
+      "metro": {
+        "empty": 85648.5,
+        "warm": [
+          9842.36,
+          7893.89,
+          7399.02
+        ],
+        "median": 7893.89,
+        "bytes": 11355861,
+        "builds": [
+          {
+            "assets": 46,
+            "replay": false
+          },
+          {
+            "assets": 46,
+            "replay": false
+          },
+          {
+            "assets": 46,
+            "replay": false
+          },
+          {
+            "assets": 46,
+            "replay": false
+          }
+        ]
+      },
+      "rattle": {
+        "empty": 28536.84,
+        "warm": [
+          217.91,
+          239.77,
+          216.79
+        ],
+        "median": 217.91,
+        "bytes": 10294515,
+        "builds": [
+          {
+            "assets": 46,
+            "modules": 5924,
+            "transformed": 5822,
+            "replay": false
+          },
+          {
+            "assets": 46,
+            "modules": 5924,
+            "transformed": 0,
+            "replay": true
+          },
+          {
+            "assets": 46,
+            "modules": 5924,
+            "transformed": 0,
+            "replay": true
+          },
+          {
+            "assets": 46,
+            "modules": 5924,
+            "transformed": 0,
+            "replay": true
+          }
+        ]
+      }
+    }
+  }
+}

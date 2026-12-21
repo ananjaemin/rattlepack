@@ -32,7 +32,7 @@ HELP
         node -v
         [[ $(uname -sm) == 'Darwin arm64' ]] || exit 1
         [[ -x "$root/.darwin/rattle-aarch64-macos" ]] || { echo 'Run ./rattlepack setup' >&2; exit 1; }
-        (cd "$root" && npm ls --omit=dev --depth=0)
+        (cd "$root" && node -e 'for (const name of Object.keys(require("./package.json").dependencies)) console.log(name,require.resolve(name))')
         node "$root/scripts/check-transform.cjs"
         "$root/rattle-darwin" run "$root/examples/hello.rt"
         exit 0 ;;

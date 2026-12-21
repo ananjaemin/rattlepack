@@ -31,3 +31,24 @@ test('localized READMEs use the same examples, links, release and production siz
     }
   }
 });
+
+test('Babel benchmark reports measured medians and unchanged snapshot replays',()=>{
+  const {platforms} = require('../bench/babel-speed.json');
+  const report = fs.readFileSync(path.join(root,'bench/babel-speed.md'),'utf8');
+  for (const {metro,rattle} of Object.values(platforms)) {
+    for (const engine of [metro,rattle]) {
+      assert.equal(engine.warm.length,3);
+      assert.equal(engine.median,[...engine.warm].sort((a,b)=>a-b)[1]);
+      assert.equal(engine.builds.length,4);
+      for (const build of engine.builds) assert.equal(build.assets,metro.builds[0].assets);
+      for (const time of [engine.empty,engine.median])
+        assert.ok(report.includes(time.toLocaleString('en-US',{minimumFractionDigits:2})));
+    }
+    assert.ok(rattle.builds[0].transformed>0);
+    for (const build of rattle.builds.slice(1)) {
+      assert.equal(build.transformed,0);
+      assert.equal(build.replay,true);
+      assert.equal(build.modules,rattle.builds[0].modules);
+    }
+  }
+});

@@ -2,6 +2,7 @@
 const {parentPort,workerData:options} = require('node:worker_threads');
 const {compile,wrap} = require('../transform/engine.cjs');
 
+const inputs = options.babel && require('./babel-inputs.cjs').track();
 if (options.minify && !options.dev) options.compact = require('./compact.cjs').compact;
 
 async function transform(source,file) {
@@ -23,6 +24,7 @@ async function transform(source,file) {
 
 parentPort.on('message',async ({path,source})=>{
   try {
+    if (path===null) return parentPort.postMessage({inputs:inputs()});
     const output = await transform(source,path);
     output.dependencies = output.dependencies.map(({name,data})=>({
       request:name,mode:data.isESMImport?'import':'require',key:data.key,

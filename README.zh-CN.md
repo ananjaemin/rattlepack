@@ -7,7 +7,13 @@
 
 无需加载 Metro 即可生成 iOS 和 Android 初始包并提供本地热更新。
 
-**0.4.0 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2
+**0.4.1 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2
+
+## Babel 持久化缓存
+
+在 Rocket.Chat 源码未变的情况下重新构建生产包，iOS 上 Metro 和 Rattlepack 的耗时中位数分别为 9,816 ms 和 230 ms，Android 上分别为 7,894 ms 和 218 ms。每组均使用新进程测量三次。
+
+[测量方法](bench/babel-speed.md) · [缓存限制](docs/babel-cache.md)
 
 ## 生产包大小
 
@@ -88,6 +94,6 @@ OUT=$(mktemp -d)
 - [打包对比](bench/bundle.md) · [增量更新](bench/incremental.md) · [10 万个节点和 20 个包的规模测试](bench/scale.md)
 - [解析请求回放](bench/README.md) · [源码依赖图基准](bench/graph.md) · [贡献指南与发布检查](CONTRIBUTING.md)
 
-本仓库为私有仓库，尚未授予使用许可。仓库中不包含编译器二进制文件或示例应用源码。
+本仓库为公开预览版，尚未授予使用许可。仓库中不包含编译器二进制文件或示例应用源码。
 
 运行 `npm run test:rn` 可用临时 React Native 应用执行集成测试。

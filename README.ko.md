@@ -7,9 +7,15 @@ Apple Silicon Mac에서 실행하는 React Native 빌드 도구입니다. 컴포
 
 Metro를 로드하지 않고 iOS·Android 초기 번들을 만들고 로컬 HMR을 제공합니다.
 
-**0.4.0 프리뷰** · macOS 13 이상 arm64 · Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증
+**0.4.1 프리뷰** · macOS 13 이상 arm64 · Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증
 
 [빠른 시작](#빠른-시작) · [로컬 HMR](#로컬-hmr) · [프로덕션 번들](#프로덕션-번들) · [워크스페이스 분석](#워크스페이스-분석) · [문서](#문서)
+
+## Babel 영구 캐시
+
+Rocket.Chat 코드를 바꾸지 않고 프로덕션 번들을 다시 만들 때 중앙값은 iOS에서 Metro 9,816ms, Rattlepack 230ms였고 Android에서는 각각 7,894ms, 218ms였습니다. 각 조건에서 새 프로세스로 세 번 측정했습니다.
+
+[측정 방법](bench/babel-speed.md) · [캐시 제약](docs/babel-cache.md)
 
 ## 배포 번들 크기
 
@@ -88,4 +94,4 @@ OUT=$(mktemp -d)
 | 성능 측정 | [리졸버](bench/README.md) · [그래프](bench/graph.md) · [증분 갱신](bench/incremental.md) · [10만 노드 테스트](bench/scale.md) |
 | 호환성 | [번들 비교](bench/bundle.md) · [변환과 HMR](docs/hot.md) · [기여 가이드](CONTRIBUTING.md) |
 
-비공개 프리뷰 · `UNLICENSED`. `npm run test:rn`은 임시 React Native 앱에서 통합 테스트를 실행합니다.
+공개 프리뷰 · `UNLICENSED`. `npm run test:rn`은 임시 React Native 앱에서 통합 테스트를 실행합니다.

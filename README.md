@@ -7,9 +7,15 @@ React Native build tools for Apple Silicon. Edit a component and send just the c
 
 Build iOS and Android bundles and serve local HMR without loading Metro.
 
-**0.4.0 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.88.2 / 0.89.1 and Metro 0.87.2 / 0.88.2
+**0.4.1 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.88.2 / 0.89.1 and Metro 0.87.2 / 0.88.2
 
 [Quick start](#quick-start) · [Local HMR](#local-hmr) · [Production bundles](#production-bundles) · [Workspace analysis](#workspace-analysis) · [Documentation](#documentation)
+
+## Persistent Babel cache
+
+On unchanged Rocket.Chat production builds, median time fell from 9,816 ms with Metro to 230 ms with Rattlepack on iOS and from 7,894 ms to 218 ms on Android. Each median covers three fresh processes.
+
+[Measurements](bench/babel-speed.md) · [Cache limits](docs/babel-cache.md)
 
 ## Production bundle size
 
@@ -88,4 +94,4 @@ The watch example assumes a sibling `packages` directory. Hermes and Babel worke
 | Measurements | [Resolver](bench/README.md) · [Graph](bench/graph.md) · [Incremental](bench/incremental.md) · [100k-node scale test](bench/scale.md) |
 | Compatibility | [Bundle parity](bench/bundle.md) · [Transforms and HMR](docs/hot.md) · [Contributing](CONTRIBUTING.md) |
 
-Private preview · `UNLICENSED`. Run `npm run test:rn` for the disposable React Native integration suite.
+Public preview · `UNLICENSED`. Run `npm run test:rn` for the disposable React Native integration suite.
