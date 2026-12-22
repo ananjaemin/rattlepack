@@ -26,6 +26,12 @@ function compact(body,dependencies,sourcemap,parsed) {
     function replace(start,end,text) {
       edits.push([start,end,text.padEnd(end-start)]);
     }
+    // SWC marks interop calls as pure. Loading a module is not, so an unused
+    // import would be dropped along with the module's side effects.
+    const pure = '/*#__PURE__*/';
+    function keep(start) {
+      if (body.startsWith(pure,start-pure.length)) replace(start-pure.length,start,'');
+    }
     const wrapped = new Set();
     let identifiers = 0, calls = 0;
     new Visitor({
@@ -46,6 +52,7 @@ function compact(body,dependencies,sourcemap,parsed) {
             const slot = slots.get(inner.arguments[0].value);
             const value = 'require('+slot+','+member.object.name+')';
             if (value.length<=node.end-node.start && !/[\r\n]/.test(body.slice(node.start,node.end))) {
+              keep(node.start);
               replace(node.start,node.end,value);
               wrapped.add(inner.start);
               calls++;
@@ -78,6 +85,7 @@ function compact(body,dependencies,sourcemap,parsed) {
         const width = arg.end-arg.start;
         if (width<slot.length || /[\r\n]/.test(body.slice(arg.start,arg.end))) return;
         calls++;
+        keep(node.start);
         edits.push([arg.start,arg.end,slot.padEnd(width)]);
       },
     }).visit(ast.program);
