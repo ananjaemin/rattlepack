@@ -2,6 +2,7 @@
 const {parseArgs} = require('node:util');
 const fs = require('node:fs');
 const {start} = require('./server.cjs');
+const {ignoredConfig,warn} = require('../bundle/warnings.cjs');
 async function main() {
   const {values,positionals} = parseArgs({allowPositionals:true,options:{
     root:{type:'string',default:'.'},port:{type:'string',default:'8081'},
@@ -14,6 +15,7 @@ async function main() {
   const root = fs.realpathSync(values.root);
   const watchFolders = (values['watch-folder'] ?? []).map(file=>fs.realpathSync(file));
   process.chdir(root);
+  warn(ignoredConfig(root,{server:true}));
   const server = await start({entry,root,watchFolders,port:Number(values.port),workers:Number(values.workers),
     resetCache:values['reset-cache']});
   console.log('Rattlepack HMR http://127.0.0.1:' + server.port + '/' + entry + '.bundle?platform=ios');
