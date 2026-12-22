@@ -9,4 +9,13 @@ const es2018 = {targets:{chrome:'64'},include:hermes};
 const es2020 = {targets:{chrome:'91'},include:[...hermes,'transform-logical-assignment-operators',
   'transform-numeric-separator','transform-class-properties','transform-private-methods',
   'transform-private-property-in-object','transform-class-static-block']};
-module.exports = {es2018,es2020};
+
+// React Native's Babel preset assigns class fields and leaves out the ones
+// without a value. Defining them would reset what a base constructor stored.
+const assumptions = {setPublicClassFields:true};
+
+// Metro runs modules as sloppy code unless they ask for strict mode. Older
+// packages rely on it: they read the global object from `this`, assign to
+// undeclared names or write to frozen objects.
+const commonjs = {type:'commonjs',strictMode:false,allowTopLevelThis:true};
+module.exports = {es2018,es2020,assumptions,commonjs};

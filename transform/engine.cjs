@@ -4,8 +4,9 @@ const swc = require('@swc/core');
 const {parseSync,Visitor} = require('oxc-parser');
 const {decode} = require('@jridgewell/sourcemap-codec');
 const {extract} = require('../graph/extract.cjs');
-const {es2018} = require('./target.cjs');
+const {es2018,assumptions,commonjs} = require('./target.cjs');
 const {check} = require('./calls.cjs');
+const {joinAttributes} = require('./attributes.cjs');
 
 // Static module metadata avoids materializing the TypeScript AST for the
 // common ESM case. Keep the scope-aware extractor for handwritten CommonJS.
@@ -58,10 +59,11 @@ async function compile(source, filename, {dev = false, minify = false, sourcemap
   const modes = importModes(source,filename);
   if (!modes) return null;
   const lang = language(filename);
-  const result = swc.transformSync(source, {
+  const result = swc.transformSync(joinAttributes(source,filename), {
     filename, swcrc:false, configFile:false, sourceMaps:sourcemap, inputSourceMap:false, inlineSourcesContent:false,
-    minify, module:{type:'commonjs'}, env:es2018,
+    minify, isModule:'unknown',module:commonjs, env:es2018,
     jsc:{
+      assumptions,
       parser:lang === 'jsx' ? {syntax:'ecmascript',jsx:true} : {syntax:'typescript',tsx:lang==='tsx'},
       transform:{
         react:{runtime:'automatic',development:dev,refresh:dev},

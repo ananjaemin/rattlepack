@@ -1,7 +1,8 @@
 'use strict';
 const swc = require('@swc/core');
 const {expand} = require('./codegen.cjs');
-const {es2018,es2020} = require('../transform/target.cjs');
+const {joinAttributes} = require('../transform/attributes.cjs');
+const {es2018,es2020,assumptions,commonjs} = require('../transform/target.cjs');
 
 // The standalone socket owns updates. The native bridge still calls these
 // methods during bootstrap even when the Metro client is not installed.
@@ -43,17 +44,21 @@ function eraseTypeImports(source,filename) {
 function transformVendor(source,filename,{dev,minify,sourcemap,codegen}) {
   if (filename.endsWith('/react-native/Libraries/Utilities/HMRClient.js')) return {code:bridge};
   const ts = /\.tsx?$/.test(filename);
+  source = joinAttributes(source,filename);
   const opts = {
     // A map the package ships describes its own sources, not this file.
     filename,configFile:false,swcrc:false,sourceMaps:sourcemap,inputSourceMap:false,inlineSourcesContent:false,
-    module:{type:'commonjs'},minify,env:minify && !dev ? es2020 : es2018,
+    // A script keeps what strict mode forbids, such as octal numbers. SWC only
+    // follows import() in modules.
+    isModule:/\bimport\s*\(/.test(source) || 'unknown',module:commonjs,minify,env:minify && !dev ? es2020 : es2018,
     jsc:{
+      assumptions,
       parser:ts ? {syntax:'typescript',tsx:filename.endsWith('.tsx')} :
         {syntax:'flow',all:true,jsx:true},
       externalHelpers:minify && !dev && !filename.includes('/@swc/helpers/'),
-      // Hermes release builds skip minification but must still lose dev-only modules.
       // Flow only erases imports marked as types. An unused value import still
-      // runs its module, as it does in Metro.
+      // runs its module, as it does in Metro. Hermes release builds skip
+      // minification but must still lose dev-only modules.
       transform:{react:{runtime:'automatic'},verbatimModuleSyntax:!ts,optimizer:{simplify:!dev && !minify,globals:{vars:{
         __DEV__:String(dev),'process.env.NODE_ENV':JSON.stringify(dev?'development':'production'),
       }}}},

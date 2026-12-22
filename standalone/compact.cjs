@@ -67,7 +67,7 @@ function compact(body,dependencies,sourcemap,parsed) {
           if (call==='Object.defineProperty(exports,"__esModule",{value:!0})') {
             // SWC's leading interop marker can be installed by the loader
             // before the first statement. Preserve all original map columns.
-            if (body.slice(0,node.start)==='"use strict";' && /[,;]/.test(body[node.end])) {
+            if (['','"use strict";'].includes(body.slice(0,node.start)) && /[,;]/.test(body[node.end])) {
               replace(node.start,node.end+1,'');
               esm = true;
             } else replace(node.start,node.end,'__rpDefine(exports)');

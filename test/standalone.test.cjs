@@ -153,3 +153,53 @@ test('default-export shortcut preserves the full AST compactor output',()=>{
     }
   }
 });
+
+test('modules keep the semantics of the React Native Babel preset',async t=>{
+  const {opts,write,root} = fixture(t);
+  // The base constructor sets a field that the subclass declares without a value.
+  const fields = `
+    class Base { constructor() { this.setup(); } setup() {} }
+    class Parent extends Base { set tracked(value) { Parent.calls = value; } }
+    class Child extends Parent { kept; tracked = 1; setup() { this.kept = 'kept'; } }
+    const child = new Child();
+    export const fields = [child.kept,Parent.calls,Object.keys(child).join()];
+  `;
+  write('typed.ts',fields.replace('kept;','kept: unknown;'));
+  write('plain.js',fields);
+  write('flow.js','// @flow\n'+fields.replace('kept;','kept: mixed;'));
+  const join = `const jsx=0; export const text = (<View label="one
+      two" other='&amp;
+      x' />).props;`;
+  write('view.tsx',join);
+  write('view-flow.js','// @flow\n'+join);
+  const sloppy = `
+    leaked = 'global';
+    const frozen = Object.freeze({value:1});
+    frozen.value = 2;
+    exports.sloppy = [typeof this,leaked,frozen.value,(function() { return typeof this; })()];
+  `;
+  write('app-sloppy.js',sloppy);
+  write('strict.js','"use strict"; exports.strict = (function() { return typeof this; })();');
+  for (const [name,code] of [['sloppy',sloppy+'exports.octal = 010;'],['react','exports.version = 1;']]) {
+    fs.mkdirSync(path.join(root,'node_modules',name),{recursive:true});
+    write('node_modules/'+name+'/index.js',code);
+  }
+  for (const runtime of ['jsx-runtime','jsx-dev-runtime']) {
+    write('node_modules/react/'+runtime+'.js','exports.jsx=exports.jsxs=exports.jsxDEV=(type,props)=>({props});');
+  }
+  write('index.ts',`
+    import {fields as typed} from './typed';
+    import {fields as plain} from './plain';
+    import {fields as flow} from './flow';
+    globalThis.View = 'View';
+    const pkg = require('sloppy');
+    globalThis.answer = {typed,plain,flow,app:require('./app-sloppy').sloppy,pkg:pkg.sloppy,octal:pkg.octal,
+      strict:require('./strict').strict,jsx:require('./view').text,flowJsx:require('./view-flow').text};
+  `);
+  for (const [dev,minify] of [[true,false],[false,false],[false,true]]) {
+    const result = JSON.parse(JSON.stringify(execute((await bundle({...opts,dev,minify})).code)));
+    const kept = ['kept',1,'kept'], loose = ['object','global',1,'object'], props = {label:'one two',other:'& x'};
+    assert.deepEqual(result,{typed:kept,plain:kept,flow:kept,app:loose,pkg:loose,octal:8,strict:'undefined',
+      jsx:props,flowJsx:props});
+  }
+});
