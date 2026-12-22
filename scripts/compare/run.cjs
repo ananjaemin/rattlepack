@@ -57,7 +57,8 @@ const isKnown = (kind,text,mode)=>known.some(rule=>rule[kind]?.test(text) && (!r
 
 // Each compiler brings helpers of its own.
 const helper = file=>/(^|\/)@(swc\/helpers|babel\/runtime)\/|^metro:babel-runtime\//.test(file);
-const relative = file=>path.relative(app,file).replace(/^.*(?=@swc\/helpers\/)/,'');
+// Metro names an image without a plain file after one of its scales.
+const relative = file=>path.relative(app,file).replace(/^.*(?=@swc\/helpers\/)/,'').replace(/@[\d.]+x(?=\.png$)/,'');
 // An optional package that is not installed.
 const missing = file=>file.startsWith('\0');
 function graphOf(graph) {
