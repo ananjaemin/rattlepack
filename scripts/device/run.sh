@@ -4,19 +4,19 @@
 #
 #   run.sh ios              creates a simulator and deletes it afterwards
 #   run.sh android          uses the device in ANDROID_SERIAL, or the only one
-#   run.sh android-build APK      only builds the release, for x86_64
+#   run.sh android-build APK [ABI]   only builds the release, for x86_64 or ABI
 #   run.sh android-release APK    only runs it, on any system with adb
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 repo=$PWD
-target=${1-} apk=${2-}
+target=${1-} apk=${2-} abi=${3-x86_64}
 port=8081
 case $target in
   ios|android) ;;
   android-build|android-release)
     [[ $apk ]] || { echo "Usage: $0 $target APK" >&2; exit 1; }
     apk=$(cd "$(dirname "$apk")" && pwd)/$(basename "$apk") ;;
-  *) echo "Usage: $0 ios | android | android-build APK | android-release APK" >&2; exit 1 ;;
+  *) echo "Usage: $0 ios | android | android-build APK [ABI] | android-release APK" >&2; exit 1 ;;
 esac
 # Without symlinks, or Xcode sees two projects and makes two build folders.
 work=$(cd "$(mktemp -d)" && pwd -P)
@@ -194,7 +194,7 @@ case $target in
   android-build)
     template
     cd android
-    ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --console=plain
+    ./gradlew :app:assembleRelease -PreactNativeArchitectures="$abi" --console=plain
     cp app/build/outputs/apk/release/app-release.apk "$apk" ;;
   android-release)
     adb install -r "$apk"

@@ -174,7 +174,7 @@ The last command assumes a `packages` directory next to the app. The graph comes
 
 0.5.0-alpha.2 is a public preview, tested with Node.js 24, React Native 0.88.2 and 0.89.1, and Metro 0.87.2 and 0.88.2.
 
-- The React Native 0.89.1 template was checked on an iOS simulator and an Android emulator: release rendering, and component state after an HMR update. Physical devices have not been checked.
+- The React Native 0.89.1 template was checked on an iOS simulator and an Android emulator: release rendering, and component state after an HMR update. The release build was also launched on an Android phone. No iPhone has been checked.
 - The HMR server does not run your project’s Babel configuration or plugins.
 - Debugger connections, LAN serving and custom Metro serializers are not supported.
 - [Setup](scripts/setup.sh) downloads a community Rattle compiler and runtime and checks their SHA-256 digests. The native binary is built with `--unproved`, so it carries no formal guarantee.

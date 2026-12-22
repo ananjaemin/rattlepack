@@ -2,7 +2,8 @@
 
 `react-native start`, `run-ios`, `run-android` and release builds in Xcode and
 Gradle can use Rattlepack instead of Metro. Checked with the React Native 0.89.1
-template on an iOS simulator and an Android emulator, not on physical devices.
+template on an iOS simulator and an Android emulator. The release build was also
+launched on an Android phone. No iPhone has been checked.
 
 ## Setup
 

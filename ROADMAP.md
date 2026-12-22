@@ -1,14 +1,15 @@
 # Rattlepack roadmap
 
-Updated 2026-12-22. Checked against the code after 0.5.0-alpha.2. Milestones are
+Updated 2026-12-23. Checked against the code after 0.5.0-alpha.2. Milestones are
 ordered and have no dates. Each one ships when its exit check passes.
 
 ## Where we are
 
 Builds are fast and the output is measured. The React Native 0.89.1 template runs
 on an iOS simulator and an Android emulator through the usual CLI, Xcode and
-Gradle commands. No larger app and no physical device has been checked, and the
-dev server cannot run apps that need Babel plugins.
+Gradle commands, and its release build runs on an Android phone. No larger app
+and no iPhone has been checked, and the dev server cannot run apps that need
+Babel plugins.
 
 The default engine could also produce a wrong bundle without any warning. The
 three cases we reproduced are fixed, and 0.6 covers the remaining causes before
@@ -64,7 +65,7 @@ the release build, without Metro.
 
 - [x] Launch the RN 0.89 template from a release bundle on an iOS simulator and
   an Android emulator.
-- [ ] Launch it on one physical device each.
+- [x] Launch it on an Android phone. The iPhone is part of 0.7.
 - [x] Automate the simulator and emulator check. [One script](scripts/device/run.sh)
   runs the release build, then edits a development build while it runs. CI does
   both on iOS. On Android it covers only the release build, because the hosted
@@ -96,6 +97,8 @@ has no unexplained difference.
 - [x] Verify Fast Refresh on a simulator and an emulator: state survives and
   errors recover.
 - [ ] Verify that a reconnect does not leave stale code.
+- [ ] Launch the template's release build on an iPhone. It builds and installs
+  with a personal team, but has not been started there.
 - [ ] Support physical devices over LAN. Keep loopback as the default and
   require an explicit flag.
 - [ ] Load common settings from one config file: aliases, extra extensions,
@@ -208,7 +211,7 @@ its test is missing.
 | Optional dependencies | Done | |
 | Assets | Partial | Custom extensions |
 | JS source maps | Partial | Bytecode, dev server, `/symbolicate` |
-| Polyfills and app registration | Partial | Run on a simulator and an emulator with the template only |
+| Polyfills and app registration | Partial | Run with the template only, and not on an iPhone |
 | Fast Refresh | Partial | Physical devices, reconnects, project Babel |
 | Incremental JS equals clean build | Partial | Maps and assets are not covered |
 | Transform cache | Partial | Some Babel plugin inputs are not tracked, see [the limits](docs/babel-cache.md) |
