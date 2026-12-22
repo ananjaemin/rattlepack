@@ -39,6 +39,10 @@ These three package cases used to build without a warning and load the wrong fil
 Also fixed:
 
 - `import()` with a plain template literal failed at runtime.
+- `require.context`, and `require()` or `import()` with a path that is only known
+  at runtime, now fail the build with their location. They used to build without a
+  warning and throw in the app. As in Metro, `require()` inside a package still
+  builds and throws only if it runs. Joined strings such as `'./' + 'a'` work.
 - On a busy Mac, a build could occasionally hang because the native linker missed
   the end of its input.
 

@@ -5,6 +5,7 @@ const swc = require('@swc/core');
 const {wrap} = require('../transform/engine.cjs');
 const {es2020} = require('../transform/target.cjs');
 const {TAG,references,text} = require('./dual.cjs');
+const {check} = require('../transform/calls.cjs');
 
 function transform(source,filename,options) {
   const {root,dev,platform,minify,sourcemap,compact} = options;
@@ -35,6 +36,7 @@ function transform(source,filename,options) {
       transform:{optimizer:{simplify:!dev && !minify,globals:{vars:{__DEV__:String(dev),
         'process.env.NODE_ENV':JSON.stringify(dev?'development':'production')}}}},
       minify:minify?{compress:true,mangle:true}:undefined}});
+  check(result.code,source,filename);
   return wrap(result.code,modes,result.map ? JSON.parse(result.map) : undefined,false,compact);
 }
 module.exports = {transform};

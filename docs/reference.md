@@ -43,6 +43,12 @@ projects with valid package.json files. This is a subset of Metro resolution.
 A module can `import` and `require` the same package. Each form follows its own
 exports condition, so the two can load different files, as in Metro.
 
+In bundle builds, `require()` and `import()` need a path that is known at build
+time: a string, or strings joined with `+`. Any other path fails the build, except
+that `require()` inside `node_modules` throws when it runs, as in Metro. Two cases
+are stricter than Metro. A path held in a `const` variable fails development
+builds, and `require.context` in app code fails the build.
+
 ## Compare inside Metro
 
 After npm run build, wrap the existing configuration before exporting it.

@@ -8,6 +8,10 @@ function literal(node) {
     const quasi = node.quasis[0];
     return quasi.value?.cooked ?? quasi.cooked;
   }
+  if (node?.type === 'BinaryExpression' && node.operator === '+') {
+    const left = literal(node.left), right = literal(node.right);
+    return left == null || right == null ? null : left + right;
+  }
   return null;
 }
 
@@ -44,7 +48,8 @@ function hermesKeys() {
   return parserKeys;
 }
 
-function extract(source, filename) {
+// Calls whose module is unknown until they run are added to `computed`.
+function extract(source, filename, computed) {
   if (/\.json$/i.test(filename)) return [];
   let root, keys;
   if (/\.[cm]?tsx?$/i.test(filename)) {
@@ -65,9 +70,17 @@ function extract(source, filename) {
 
   const edges = [];
   const scopes = [];
-  function add(node, mode, async, scope) {
+  const free = scope => {
+    for (; scope; scope = scope.parent) if (scope.bound) return false;
+    return true;
+  };
+  const unknown = [];
+  function add(node, mode, async, scope, call) {
     const request = literal(node);
-    if (request == null) return;
+    if (request == null) {
+      if (call) unknown.push({scope, kind: async ? 'import()' : 'require()', ...call.loc.start});
+      return;
+    }
     edges.push({request, mode, async});
     scopes.push(scope);
   }
@@ -93,11 +106,16 @@ function extract(source, filename) {
         }
         return;
       case 'ImportExpression':
-        add(node.source, 'import', true);
+        add(node.source, 'import', true, undefined, node);
         break;
       case 'CallExpression':
-        if (node.callee.type === 'Identifier' && node.callee.name === 'require' &&
-            node.arguments.length === 1) add(node.arguments[0], 'require', false, scope);
+        if (node.callee.type === 'Identifier' && node.callee.name === 'require') {
+          add(node.arguments.length === 1 ? node.arguments[0] : null, 'require', false, scope, node);
+        } else if (node.callee.type === 'MemberExpression' && !node.callee.computed &&
+            node.callee.object.name === 'require' &&
+            /^(context|resolveWeak|unstable_importMaybeSync)$/.test(node.callee.property.name)) {
+          unknown.push({scope, kind: 'require.' + node.callee.property.name, ...node.loc.start});
+        }
         break;
       case 'FunctionDeclaration':
       case 'ComponentDeclaration':
@@ -137,10 +155,8 @@ function extract(source, filename) {
 
   walk(root, {fn: true, bound: false});
   // Delay filtering so declarations later in the same lexical scope count.
-  return edges.filter((_, i) => {
-    for (let scope = scopes[i]; scope; scope = scope.parent) if (scope.bound) return false;
-    return true;
-  });
+  computed?.push(...unknown.filter(call => free(call.scope)));
+  return edges.filter((_, i) => free(scopes[i]));
 }
 
 module.exports = {extract};

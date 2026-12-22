@@ -5,6 +5,7 @@ const {esm}=require('./esm.cjs');
 const {compactDefault} = require('./simple.cjs');
 const {compile,wrap,importModes} = require('../transform/engine.cjs');
 const {quote,separate,untag} = require('./dual.cjs');
+const {check} = require('../transform/calls.cjs');
 
 const inputs = options.babel && require('./babel-inputs.cjs').track();
 if (options.minify && !options.dev) options.compact = require('./compact.cjs').compact;
@@ -15,9 +16,10 @@ async function transform(source,file,separated=false) {
   }
   const app = await compile(source,file,options);
   if (app) return {...app,local:true};
-  if (/\bimport\s*\([^)]*`/.test(source)) source = quote(source,file);
+  if (/\bimport\s*\([^)]*[`+]/.test(source)) source = quote(source,file);
   const {transformVendor} = require('./vendor.cjs');
   const {code,sourcemap} = transformVendor(source,file,options);
+  check(code,source,file);
   const modes = new Map();
   if (/\b(import|export)\b/.test(source)) {
     // Plain ESM dependencies only need static module metadata. Keep the

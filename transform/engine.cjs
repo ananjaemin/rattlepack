@@ -5,6 +5,7 @@ const {parseSync,Visitor} = require('oxc-parser');
 const {decode} = require('@jridgewell/sourcemap-codec');
 const {extract} = require('../graph/extract.cjs');
 const {es2018} = require('./target.cjs');
+const {check} = require('./calls.cjs');
 
 // Static module metadata avoids materializing the TypeScript AST for the
 // common ESM case. Keep the scope-aware extractor for handwritten CommonJS.
@@ -70,6 +71,7 @@ async function compile(source, filename, {dev = false, minify = false, sourcemap
       minify:minify ? {compress:true,mangle:true} : undefined,
     },
   });
+  check(result.code, source, filename);
   return wrap(result.code, modes, result.map ? JSON.parse(result.map) : undefined,/\brequire\b|\\u/.test(source),compact);
 }
 

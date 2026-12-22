@@ -23,7 +23,7 @@ function openCache(root,options,dir,previous,reset) {
   const started = BigInt(Date.now()) * 1000000n;
   const lock = ['../transform-lock.json','../package-lock.json','../package.json']
     .find(file=>fs.existsSync(path.join(__dirname,file)));
-  const version = [...fs.readdirSync(__dirname).filter(name=>name.endsWith('.cjs')).sort(),'../transform/engine.cjs','../transform/target.cjs',
+  const version = [...fs.readdirSync(__dirname).filter(name=>name.endsWith('.cjs')).sort(),'../transform/engine.cjs','../transform/calls.cjs','../transform/target.cjs',
     '../graph/extract.cjs','../graph/index.cjs','../bundle/link.cjs',lock,
     ...fs.readdirSync(path.join(__dirname,'../src')).filter(f=>f.endsWith('.rt')).sort().map(f=>'../src/'+f)].map(f=>digest(fs.readFileSync(path.join(__dirname,f))));
   // Only a digest is persisted. Never serialize raw environment values.
