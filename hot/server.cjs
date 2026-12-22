@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
+const {setTimeout:delay} = require('node:timers/promises');
 const {createBundler,link} = require('../bundle/index.cjs');
 const {compile} = require('../transform/engine.cjs');
 const {listen,clientSource} = require('./transport.cjs');
@@ -106,6 +107,26 @@ function compare(previous, next) {
     return {type:'unchanged'};
   }
   return modules.every(([id])=>app.has(id)) ? update(next,previous.revision,modules) : null;
+}
+
+function stamp(files) {
+  return [...files].map(file => {
+    const stat = fs.statSync(file,{bigint:true,throwIfNoEntry:false});
+    return stat ? stat.mtimeNs + ':' + stat.size : '';
+  }).join();
+}
+
+// A watch event can arrive while the file is still being written, and the read
+// then returns a cut-off file. Only report a failure once the files hold still.
+async function settled(files, action) {
+  for (let tries = 5;; tries--) {
+    const before = stamp(files);
+    try { return await action(); }
+    catch (error) {
+      await delay(20);
+      if (!tries || stamp(files) === before) throw error;
+    }
+  }
 }
 
 async function start({root,port=8081,entry='index.js',workers=4,watch=true,watchFolders=[],resetCache=false}) {
@@ -243,9 +264,12 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
       const changed = new Set([...(state.failed ?? []), ...paths.filter(file=>relevant(state,file))]);
       if (!changed.size) continue;
       try {
-        let message = await patch(state,[...changed]);
-        if (message) for (const file of changed) track(file);
-        else message = compare(state,await fresh(platform));
+        const message = await settled(changed, async () => {
+          const patched = await patch(state,[...changed]);
+          if (!patched) return compare(state,await fresh(platform));
+          for (const file of changed) track(file);
+          return patched;
+        });
         state.failed = state.error = null;
         if (message?.type === 'unchanged') continue;
         transport.broadcast({entry,platform,revision:states.get(platform).revision,
