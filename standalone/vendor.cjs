@@ -51,12 +51,12 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform}
     filename,configFile:false,swcrc:false,sourceMaps:sourcemap,inputSourceMap:false,inlineSourcesContent:false,
     // A script keeps what strict mode forbids, such as octal numbers. SWC only
     // follows import() in modules.
-    isModule:/\bimport\s*\(/.test(source) || 'unknown',module:commonjs,minify,env:minify && !dev ? es2020 : es2018,
+    isModule:/\bimport\s*\(/.test(source) || 'unknown',module:commonjs,minify,env:dev ? es2018 : es2020,
     jsc:{
       assumptions,
       parser:ts ? {syntax:'typescript',tsx:filename.endsWith('.tsx')} :
         {syntax:'flow',all:true,jsx:true},
-      externalHelpers:minify && !dev && !filename.includes('/@swc/helpers/'),
+      externalHelpers:!dev && !filename.includes('/@swc/helpers/'),
       // Flow only erases imports marked as types. An unused value import still
       // runs its module, as it does in Metro. Hermes release builds skip
       // minification but must still lose dev-only modules.

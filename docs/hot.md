@@ -24,8 +24,9 @@ Both commands use the standalone engine by default. The optional
 - The [production compactor](../standalone/compact.cjs) rewrites literal
   imports to dependency slots, shares live export descriptors and composes
   source maps through SWC. Dynamic or shadowed require references retain the
-  regular wrapper. The compact runtime is disabled for HMR. Minified vendor
-  output targets ES2020 and uses shared SWC helpers. Validate older engines
+  regular wrapper. Unminified release builds get the same rewrite with names and
+  line numbers kept. The compact runtime is disabled for HMR. Release output
+  targets ES2020 and uses shared SWC helpers. Validate older engines
   separately. See [measured sizes and timings](../bench/production.md).
 - A disk snapshot stores transforms, graph and checked output. File metadata
   changes trigger fresh resolution and per-source content checks. Set

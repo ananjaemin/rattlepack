@@ -8,7 +8,7 @@ const {quote,separate,untag} = require('./dual.cjs');
 const {check} = require('../transform/calls.cjs');
 
 const inputs = options.babel && require('./babel-inputs.cjs').track();
-if (options.minify && !options.dev) options.compact = require('./compact.cjs').compact;
+if (!options.dev) options.compact = require('./compact.cjs')[options.minify?'compact':'slots'];
 
 async function transform(source,file,separated=false) {
   if (options.babel && !file.endsWith('/react-native/Libraries/Utilities/HMRClient.js')) {
@@ -26,7 +26,7 @@ async function transform(source,file,separated=false) {
     // scope-aware path for mixed CommonJS and nonstandard syntax.
     if (/\.[cm]?js$/.test(file) && !/\brequire\b|\\u|@flow\b/.test(source)) {
       const metadata = importModes(source,file);
-      if (metadata && options.compact && !sourcemap) {
+      if (metadata && options.minify && options.compact && !sourcemap) {
         const simple = compactDefault(code,metadata);
         if (simple) return simple;
       }
@@ -49,7 +49,7 @@ async function transform(source,file,separated=false) {
 }
 
 async function compileFile(path,source) {
-  if (options.compact && !options.sourcemap && !options.babel && path.includes('/node_modules/') && path.endsWith('.js')) {
+  if (options.minify && options.compact && !options.sourcemap && !options.babel && path.includes('/node_modules/') && path.endsWith('.js')) {
     const fast = esm(source);
     if(fast)return fast;
   }

@@ -2,9 +2,17 @@
 const {parseSync,Visitor} = require('oxc-parser');
 const swc = require('@swc/core');
 
+const compact = (...args)=>rewrite(finish,...args);
+// The same without minifying. Xcode and Gradle ask for readable code and hand it
+// to Hermes, which drops spaces itself but keeps every string and helper.
+const slots = (...args)=>rewrite(plain,...args);
+const pure = /\/\*#__PURE__\*\/ ?$/;
+const marker = /^Object\.defineProperty\(exports,\s*"__esModule",\s*\{\s*value:\s*(?:!0|true)\s*\}\)$/;
+const getter = /^Object\.defineProperty\(exports,\s*"[a-zA-Z_$][\w$]*",\s*\{\s*enumerable:\s*(?:!0|true),\s*get:\s*function\(\)\s*\{\s*return [\w$]+;?\s*\}\s*\}\)$/;
+
 // Production factories receive a slot loader. Never rewrite a string, comment,
 // shadowed binding or indirect reference that happens to spell "require".
-function compact(body,dependencies,sourcemap,parsed) {
+function rewrite(output,body,dependencies,sourcemap,parsed) {
   if (body.includes('__rpDefine') || /\beval\s*\(/.test(body)) return null;
   const slots = new Map(dependencies.map(({name},i)=>[name,i]));
   let packed = body;
@@ -24,13 +32,15 @@ function compact(body,dependencies,sourcemap,parsed) {
     const canShare = !body.includes('\\u') &&
       !/\b(?:let|var|const|class|function)\s+Object\b/.test(body);
     function replace(start,end,text) {
-      edits.push([start,end,text.padEnd(end-start)]);
+      // Keep line breaks, so that later lines keep their number.
+      const [first,...lines] = body.slice(start,end).split('\n');
+      edits.push([start,end,[text.padEnd(first.length),...lines.map(line=>' '.repeat(line.length))].join('\n')]);
     }
     // SWC marks interop calls as pure. Loading a module is not, so an unused
     // import would be dropped along with the module's side effects.
-    const pure = '/*#__PURE__*/';
     function keep(start) {
-      if (body.startsWith(pure,start-pure.length)) replace(start-pure.length,start,'');
+      const mark = pure.exec(body.slice(Math.max(0,start-14),start));
+      if (mark) replace(start-mark[0].length,start,'');
     }
     const wrapped = new Set();
     let identifiers = 0, calls = 0;
@@ -64,17 +74,17 @@ function compact(body,dependencies,sourcemap,parsed) {
         if (canShare && top.has(node.start) && node.callee.type==='MemberExpression' &&
             body.startsWith('Object.defineProperty(exports,',node.start)) {
           const call = body.slice(node.start,node.end);
-          if (call==='Object.defineProperty(exports,"__esModule",{value:!0})') {
+          if (marker.test(call)) {
             // SWC's leading interop marker can be installed by the loader
             // before the first statement. Preserve all original map columns.
-            if (['','"use strict";'].includes(body.slice(0,node.start)) && /[,;]/.test(body[node.end])) {
+            if (['','"use strict";'].includes(body.slice(0,node.start).trim()) && /[,;]/.test(body[node.end])) {
               replace(node.start,node.end+1,'');
               esm = true;
             } else replace(node.start,node.end,'__rpDefine(exports)');
-          } else if (/^Object\.defineProperty\(exports,"[a-zA-Z_$][\w$]*",\{enumerable:!0,get:function\(\)\{return [\w$]+\}\}\)$/.test(call)) {
+          } else if (getter.test(call)) {
             const [,key,desc] = node.arguments;
             replace(node.start,key.start,'__rpDefine(exports,');
-            replace(desc.start,desc.start+'{enumerable:!0,get:'.length,'');
+            replace(desc.start,desc.properties[1].value.start,'');
             replace(node.end-2,node.end-1,'');
           }
         }
@@ -100,7 +110,11 @@ function compact(body,dependencies,sourcemap,parsed) {
     }
     packed = chunks.join('')+body.slice(cursor);
   }
-  return finish(packed,dependencies,sourcemap,esm);
+  return output(packed,dependencies,sourcemap,esm);
+}
+function plain(packed,dependencies,sourcemap,esm) {
+  return {dependencies,code:'__p(function(require,module,exports,__rpDefine){\n'+packed+'\n}'+(esm?',1);':');'),
+    sourcemap:sourcemap && {...sourcemap,mappings:';'+sourcemap.mappings},compact:true};
 }
 function finish(packed,dependencies,sourcemap,esm) {
   const result = swc.transformSync('__p(function(require,module,exports,__rpDefine){\n'+packed+'\n});',{
@@ -113,4 +127,4 @@ function finish(packed,dependencies,sourcemap,esm) {
   const code = esm ? result.code.slice(0,-2)+',1);' : result.code;
   return {dependencies,code,sourcemap:result.map ? JSON.parse(result.map) : undefined,compact:true};
 }
-module.exports = {compact,finish};
+module.exports = {compact,finish,slots};
