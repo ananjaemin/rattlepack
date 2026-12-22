@@ -23,6 +23,7 @@ if (!pkg.private || !/^\d+\.\d+\.\d+-alpha\.\d+$/.test(pkg.version) ||
     lock.version !== pkg.version || pkg.publishConfig.tag !== 'alpha') {
   throw Error('Expected a private alpha checkout with a matching lockfile');
 }
+delete pkg.private;
 delete pkg.scripts;
 delete pkg.devDependencies;
 fs.writeFileSync('package.json',JSON.stringify(pkg,null,2)+'\n');

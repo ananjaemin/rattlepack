@@ -2,6 +2,8 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 pub mod Reach
 pub mod Incremental
+pub mod Resolution
+pub mod Stream
 
 use Rattle.graph_rules.crate.needs as needs
 from std.Logic use inl, inr
@@ -53,4 +55,12 @@ advance = record {
     inl bad ↦ bad.value-is | inr ok ↦ grind_qf ];
   returns-clause-bounded = λ known. elim known.if-width-limit.branch [
     inl bad ↦ grind_qf | inr ok ↦ grind_qf ];
+}
+
+pub try_suffixes {𝓁} : needs.try_suffixes-needs {𝓁}
+try_suffixes = record {
+  returns-clause-stop = λ known hit. elim known.if-exact_hit.branch [
+    inl found ↦ found.value-is | inr missing ↦ grind_qf ];
+  returns-clause-fallback = λ known miss. elim known.if-exact_hit.branch [
+    inl found ↦ grind_qf | inr missing ↦ missing.value-is ];
 }

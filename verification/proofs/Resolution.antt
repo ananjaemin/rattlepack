@@ -1,0 +1,80 @@
+-- One snapshot. The path identifier is the canonical lookup result.
+from Prim.Native.Nat use ℕ
+from std.Path use refl, ◌≡◌
+
+pub data Answer : Type 0 where
+  miss : Answer
+  resolved : ℕ → Answer
+
+-- A directory index rules out absent names before first_file. A matching
+-- spelling may still be a directory, broken symlink or inaccessible file.
+pub data Lookup : Type 0 where
+  absent : Lookup
+  listed : Answer → Lookup
+
+pub data Search : Type 0 where
+  end : Search
+  probe : Lookup → Search → Search
+
+pub data Candidates : Type 0 where
+  empty : Candidates
+  candidate : Answer → Candidates → Candidates
+
+abbrev pub collect : Search → Candidates
+collect end = empty
+collect (probe absent xs) = collect xs
+collect (probe (listed result) xs) = candidate result (collect xs)
+
+abbrev pub first_file : Candidates → Answer
+first_file empty = miss
+first_file (candidate miss xs) = first_file xs
+first_file (candidate (resolved id) xs) = resolved id
+
+-- Reference semantics scan the original ordered probe stream.
+abbrev pub ordered : Search → Answer
+ordered end = miss
+ordered (probe absent xs) = ordered xs
+ordered (probe (listed miss) xs) = ordered xs
+ordered (probe (listed (resolved id)) xs) = resolved id
+
+pub index_preserves_order : (xs : Search) → first_file (collect xs) ≡ ordered xs
+index_preserves_order end = refl
+index_preserves_order (probe absent xs) = index_preserves_order xs
+index_preserves_order (probe (listed miss) xs) = index_preserves_order xs
+index_preserves_order (probe (listed (resolved id)) xs) = refl
+
+-- The optimized resolver only builds the candidate list on a miss. That
+-- fallback still includes the base spelling, as in FileMap.source.
+abbrev pub exact_first : Lookup → Search → Answer
+exact_first absent xs = first_file (collect (probe absent xs))
+exact_first (listed miss) xs = first_file (collect (probe (listed miss) xs))
+exact_first (listed (resolved id)) xs = resolved id
+
+pub exact_first_correct : (base : Lookup) (suffixes : Search) →
+    exact_first base suffixes ≡ ordered (probe base suffixes)
+exact_first_correct absent xs = index_preserves_order xs
+exact_first_correct (listed miss) xs = index_preserves_order xs
+exact_first_correct (listed (resolved id)) xs = refl
+
+-- A manifest redirect can change both base and suffix probes. Permit the
+-- direct sibling answer only in the identity case.
+pub data Policy : Type 0 where
+  unchanged : Policy
+  mapped : Lookup → Search → Policy
+
+abbrev pub reference : Policy → Lookup → Search → Answer
+reference unchanged base xs = ordered (probe base xs)
+reference (mapped other ys) base xs = ordered (probe other ys)
+
+abbrev pub sibling : Policy → Lookup → Search → Answer
+sibling unchanged (listed (resolved id)) xs = resolved id
+sibling unchanged absent xs = exact_first absent xs
+sibling unchanged (listed miss) xs = exact_first (listed miss) xs
+sibling (mapped other ys) base xs = exact_first other ys
+
+pub sibling_correct : (p : Policy) (base : Lookup) (xs : Search) →
+    sibling p base xs ≡ reference p base xs
+sibling_correct unchanged absent xs = exact_first_correct absent xs
+sibling_correct unchanged (listed miss) xs = exact_first_correct (listed miss) xs
+sibling_correct unchanged (listed (resolved id)) xs = refl
+sibling_correct (mapped other ys) base xs = exact_first_correct other ys

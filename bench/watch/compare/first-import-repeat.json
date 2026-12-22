@@ -1,0 +1,674 @@
+{
+  "summary": {
+    "old": {
+      "content": {
+        "median": 5.25,
+        "values": [
+          6.18,
+          7.12,
+          5.05,
+          4.6,
+          5.25
+        ]
+      },
+      "first": {
+        "median": 766.18,
+        "values": [
+          800.98,
+          808.57,
+          739.03,
+          754.35,
+          766.18
+        ]
+      },
+      "remove": {
+        "median": 6.58,
+        "values": [
+          5.39,
+          8.77,
+          4.42,
+          9.08,
+          6.58
+        ]
+      },
+      "readd": {
+        "median": 50.52,
+        "values": [
+          51.94,
+          50.52,
+          45.56,
+          49.66,
+          51.65
+        ]
+      }
+    },
+    "rp": {
+      "content": {
+        "median": 5.63,
+        "values": [
+          4.4,
+          5.6,
+          5.88,
+          6.03,
+          5.63
+        ]
+      },
+      "first": {
+        "median": 253.46,
+        "values": [
+          284.01,
+          251.21,
+          282.55,
+          253.46,
+          246.22
+        ]
+      },
+      "remove": {
+        "median": 5.23,
+        "values": [
+          4.4,
+          7.28,
+          4.87,
+          7.19,
+          5.23
+        ]
+      },
+      "readd": {
+        "median": 50.53,
+        "values": [
+          51.56,
+          51.09,
+          50.41,
+          50.53,
+          50.27
+        ]
+      }
+    }
+  },
+  "runs": {
+    "old": [
+      [
+        {
+          "kind": "content",
+          "ms": 8.62,
+          "bytes": 734766,
+          "hash": "7c4260b4a6e97034c38fcd50c84167ace73552ab81bb6cefa8126a7025b3bff3",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.86,
+          "bytes": 734766,
+          "hash": "e24325520b941b8dcfaab3e4c25c09189828e5451eac31b7c60b1b641e9acc0e",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 6.18,
+          "bytes": 734766,
+          "hash": "3f85e7d03b666bee34233256ee01794303d63be88c01ea606bfe0eed6c410095",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 7.12,
+          "bytes": 734766,
+          "hash": "35e520cc18f3394a22599132ef36ec2a2cd15896e6f53ed87ece57576f89c2f8",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.5,
+          "bytes": 734766,
+          "hash": "70677565dd0397e055c3ae8c6e9bc388d4a82f3ca86239cb483f6214d8ae8400",
+          "transformed": 1
+        },
+        {
+          "kind": "first",
+          "ms": 800.98,
+          "bytes": 956121,
+          "hash": "5e6cb5c1b4c0dda52db0868dc0379046339e7e1d0d85753120d4aaf8003dde2f",
+          "transformed": 641
+        },
+        {
+          "kind": "remove",
+          "ms": 5.39,
+          "bytes": 734766,
+          "hash": "b630cd3ff4717232213825bc91dda126575957ac5a168fa385a9207394e62caa",
+          "transformed": 1
+        },
+        {
+          "kind": "readd",
+          "ms": 51.94,
+          "bytes": 956121,
+          "hash": "a4bc643bea210c08dfb444271059de81e5e578ec7ecbee516d57ba6876fb462d",
+          "transformed": 1
+        }
+      ],
+      [
+        {
+          "kind": "content",
+          "ms": 9.82,
+          "bytes": 734766,
+          "hash": "7c4260b4a6e97034c38fcd50c84167ace73552ab81bb6cefa8126a7025b3bff3",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 7.12,
+          "bytes": 734766,
+          "hash": "e24325520b941b8dcfaab3e4c25c09189828e5451eac31b7c60b1b641e9acc0e",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.76,
+          "bytes": 734766,
+          "hash": "3f85e7d03b666bee34233256ee01794303d63be88c01ea606bfe0eed6c410095",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 9.82,
+          "bytes": 734766,
+          "hash": "35e520cc18f3394a22599132ef36ec2a2cd15896e6f53ed87ece57576f89c2f8",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.24,
+          "bytes": 734766,
+          "hash": "70677565dd0397e055c3ae8c6e9bc388d4a82f3ca86239cb483f6214d8ae8400",
+          "transformed": 1
+        },
+        {
+          "kind": "first",
+          "ms": 808.57,
+          "bytes": 956121,
+          "hash": "5e6cb5c1b4c0dda52db0868dc0379046339e7e1d0d85753120d4aaf8003dde2f",
+          "transformed": 641
+        },
+        {
+          "kind": "remove",
+          "ms": 8.77,
+          "bytes": 734766,
+          "hash": "b630cd3ff4717232213825bc91dda126575957ac5a168fa385a9207394e62caa",
+          "transformed": 1
+        },
+        {
+          "kind": "readd",
+          "ms": 50.52,
+          "bytes": 956121,
+          "hash": "a4bc643bea210c08dfb444271059de81e5e578ec7ecbee516d57ba6876fb462d",
+          "transformed": 1
+        }
+      ],
+      [
+        {
+          "kind": "content",
+          "ms": 5.04,
+          "bytes": 734766,
+          "hash": "7c4260b4a6e97034c38fcd50c84167ace73552ab81bb6cefa8126a7025b3bff3",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 4.47,
+          "bytes": 734766,
+          "hash": "e24325520b941b8dcfaab3e4c25c09189828e5451eac31b7c60b1b641e9acc0e",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 6.5,
+          "bytes": 734766,
+          "hash": "3f85e7d03b666bee34233256ee01794303d63be88c01ea606bfe0eed6c410095",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.05,
+          "bytes": 734766,
+          "hash": "35e520cc18f3394a22599132ef36ec2a2cd15896e6f53ed87ece57576f89c2f8",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 6.41,
+          "bytes": 734766,
+          "hash": "70677565dd0397e055c3ae8c6e9bc388d4a82f3ca86239cb483f6214d8ae8400",
+          "transformed": 1
+        },
+        {
+          "kind": "first",
+          "ms": 739.03,
+          "bytes": 956121,
+          "hash": "5e6cb5c1b4c0dda52db0868dc0379046339e7e1d0d85753120d4aaf8003dde2f",
+          "transformed": 641
+        },
+        {
+          "kind": "remove",
+          "ms": 4.42,
+          "bytes": 734766,
+          "hash": "b630cd3ff4717232213825bc91dda126575957ac5a168fa385a9207394e62caa",
+          "transformed": 1
+        },
+        {
+          "kind": "readd",
+          "ms": 45.56,
+          "bytes": 956121,
+          "hash": "a4bc643bea210c08dfb444271059de81e5e578ec7ecbee516d57ba6876fb462d",
+          "transformed": 1
+        }
+      ],
+      [
+        {
+          "kind": "content",
+          "ms": 8.23,
+          "bytes": 734766,
+          "hash": "7c4260b4a6e97034c38fcd50c84167ace73552ab81bb6cefa8126a7025b3bff3",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 4.49,
+          "bytes": 734766,
+          "hash": "e24325520b941b8dcfaab3e4c25c09189828e5451eac31b7c60b1b641e9acc0e",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 4.3,
+          "bytes": 734766,
+          "hash": "3f85e7d03b666bee34233256ee01794303d63be88c01ea606bfe0eed6c410095",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 7.26,
+          "bytes": 734766,
+          "hash": "35e520cc18f3394a22599132ef36ec2a2cd15896e6f53ed87ece57576f89c2f8",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 4.6,
+          "bytes": 734766,
+          "hash": "70677565dd0397e055c3ae8c6e9bc388d4a82f3ca86239cb483f6214d8ae8400",
+          "transformed": 1
+        },
+        {
+          "kind": "first",
+          "ms": 754.35,
+          "bytes": 956121,
+          "hash": "5e6cb5c1b4c0dda52db0868dc0379046339e7e1d0d85753120d4aaf8003dde2f",
+          "transformed": 641
+        },
+        {
+          "kind": "remove",
+          "ms": 9.08,
+          "bytes": 734766,
+          "hash": "b630cd3ff4717232213825bc91dda126575957ac5a168fa385a9207394e62caa",
+          "transformed": 1
+        },
+        {
+          "kind": "readd",
+          "ms": 49.66,
+          "bytes": 956121,
+          "hash": "a4bc643bea210c08dfb444271059de81e5e578ec7ecbee516d57ba6876fb462d",
+          "transformed": 1
+        }
+      ],
+      [
+        {
+          "kind": "content",
+          "ms": 7.98,
+          "bytes": 734766,
+          "hash": "7c4260b4a6e97034c38fcd50c84167ace73552ab81bb6cefa8126a7025b3bff3",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 3.21,
+          "bytes": 734766,
+          "hash": "e24325520b941b8dcfaab3e4c25c09189828e5451eac31b7c60b1b641e9acc0e",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 4.51,
+          "bytes": 734766,
+          "hash": "3f85e7d03b666bee34233256ee01794303d63be88c01ea606bfe0eed6c410095",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.25,
+          "bytes": 734766,
+          "hash": "35e520cc18f3394a22599132ef36ec2a2cd15896e6f53ed87ece57576f89c2f8",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 7.94,
+          "bytes": 734766,
+          "hash": "70677565dd0397e055c3ae8c6e9bc388d4a82f3ca86239cb483f6214d8ae8400",
+          "transformed": 1
+        },
+        {
+          "kind": "first",
+          "ms": 766.18,
+          "bytes": 956121,
+          "hash": "5e6cb5c1b4c0dda52db0868dc0379046339e7e1d0d85753120d4aaf8003dde2f",
+          "transformed": 641
+        },
+        {
+          "kind": "remove",
+          "ms": 6.58,
+          "bytes": 734766,
+          "hash": "b630cd3ff4717232213825bc91dda126575957ac5a168fa385a9207394e62caa",
+          "transformed": 1
+        },
+        {
+          "kind": "readd",
+          "ms": 51.65,
+          "bytes": 956121,
+          "hash": "a4bc643bea210c08dfb444271059de81e5e578ec7ecbee516d57ba6876fb462d",
+          "transformed": 1
+        }
+      ]
+    ],
+    "rp": [
+      [
+        {
+          "kind": "content",
+          "ms": 6.65,
+          "bytes": 734766,
+          "hash": "7c4260b4a6e97034c38fcd50c84167ace73552ab81bb6cefa8126a7025b3bff3",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 6.67,
+          "bytes": 734766,
+          "hash": "e24325520b941b8dcfaab3e4c25c09189828e5451eac31b7c60b1b641e9acc0e",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 4.37,
+          "bytes": 734766,
+          "hash": "3f85e7d03b666bee34233256ee01794303d63be88c01ea606bfe0eed6c410095",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 4.35,
+          "bytes": 734766,
+          "hash": "35e520cc18f3394a22599132ef36ec2a2cd15896e6f53ed87ece57576f89c2f8",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 4.4,
+          "bytes": 734766,
+          "hash": "70677565dd0397e055c3ae8c6e9bc388d4a82f3ca86239cb483f6214d8ae8400",
+          "transformed": 1
+        },
+        {
+          "kind": "first",
+          "ms": 284.01,
+          "bytes": 956121,
+          "hash": "5e6cb5c1b4c0dda52db0868dc0379046339e7e1d0d85753120d4aaf8003dde2f",
+          "transformed": 641
+        },
+        {
+          "kind": "remove",
+          "ms": 4.4,
+          "bytes": 734766,
+          "hash": "b630cd3ff4717232213825bc91dda126575957ac5a168fa385a9207394e62caa",
+          "transformed": 1
+        },
+        {
+          "kind": "readd",
+          "ms": 51.56,
+          "bytes": 956121,
+          "hash": "a4bc643bea210c08dfb444271059de81e5e578ec7ecbee516d57ba6876fb462d",
+          "transformed": 1
+        }
+      ],
+      [
+        {
+          "kind": "content",
+          "ms": 5.6,
+          "bytes": 734766,
+          "hash": "7c4260b4a6e97034c38fcd50c84167ace73552ab81bb6cefa8126a7025b3bff3",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 6.19,
+          "bytes": 734766,
+          "hash": "e24325520b941b8dcfaab3e4c25c09189828e5451eac31b7c60b1b641e9acc0e",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 8.37,
+          "bytes": 734766,
+          "hash": "3f85e7d03b666bee34233256ee01794303d63be88c01ea606bfe0eed6c410095",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.31,
+          "bytes": 734766,
+          "hash": "35e520cc18f3394a22599132ef36ec2a2cd15896e6f53ed87ece57576f89c2f8",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.26,
+          "bytes": 734766,
+          "hash": "70677565dd0397e055c3ae8c6e9bc388d4a82f3ca86239cb483f6214d8ae8400",
+          "transformed": 1
+        },
+        {
+          "kind": "first",
+          "ms": 251.21,
+          "bytes": 956121,
+          "hash": "5e6cb5c1b4c0dda52db0868dc0379046339e7e1d0d85753120d4aaf8003dde2f",
+          "transformed": 641
+        },
+        {
+          "kind": "remove",
+          "ms": 7.28,
+          "bytes": 734766,
+          "hash": "b630cd3ff4717232213825bc91dda126575957ac5a168fa385a9207394e62caa",
+          "transformed": 1
+        },
+        {
+          "kind": "readd",
+          "ms": 51.09,
+          "bytes": 956121,
+          "hash": "a4bc643bea210c08dfb444271059de81e5e578ec7ecbee516d57ba6876fb462d",
+          "transformed": 1
+        }
+      ],
+      [
+        {
+          "kind": "content",
+          "ms": 5.37,
+          "bytes": 734766,
+          "hash": "7c4260b4a6e97034c38fcd50c84167ace73552ab81bb6cefa8126a7025b3bff3",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 6.44,
+          "bytes": 734766,
+          "hash": "e24325520b941b8dcfaab3e4c25c09189828e5451eac31b7c60b1b641e9acc0e",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.52,
+          "bytes": 734766,
+          "hash": "3f85e7d03b666bee34233256ee01794303d63be88c01ea606bfe0eed6c410095",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.88,
+          "bytes": 734766,
+          "hash": "35e520cc18f3394a22599132ef36ec2a2cd15896e6f53ed87ece57576f89c2f8",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 6.29,
+          "bytes": 734766,
+          "hash": "70677565dd0397e055c3ae8c6e9bc388d4a82f3ca86239cb483f6214d8ae8400",
+          "transformed": 1
+        },
+        {
+          "kind": "first",
+          "ms": 282.55,
+          "bytes": 956121,
+          "hash": "5e6cb5c1b4c0dda52db0868dc0379046339e7e1d0d85753120d4aaf8003dde2f",
+          "transformed": 641
+        },
+        {
+          "kind": "remove",
+          "ms": 4.87,
+          "bytes": 734766,
+          "hash": "b630cd3ff4717232213825bc91dda126575957ac5a168fa385a9207394e62caa",
+          "transformed": 1
+        },
+        {
+          "kind": "readd",
+          "ms": 50.41,
+          "bytes": 956121,
+          "hash": "a4bc643bea210c08dfb444271059de81e5e578ec7ecbee516d57ba6876fb462d",
+          "transformed": 1
+        }
+      ],
+      [
+        {
+          "kind": "content",
+          "ms": 6.19,
+          "bytes": 734766,
+          "hash": "7c4260b4a6e97034c38fcd50c84167ace73552ab81bb6cefa8126a7025b3bff3",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 6.03,
+          "bytes": 734766,
+          "hash": "e24325520b941b8dcfaab3e4c25c09189828e5451eac31b7c60b1b641e9acc0e",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 7.82,
+          "bytes": 734766,
+          "hash": "3f85e7d03b666bee34233256ee01794303d63be88c01ea606bfe0eed6c410095",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 4.5,
+          "bytes": 734766,
+          "hash": "35e520cc18f3394a22599132ef36ec2a2cd15896e6f53ed87ece57576f89c2f8",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.29,
+          "bytes": 734766,
+          "hash": "70677565dd0397e055c3ae8c6e9bc388d4a82f3ca86239cb483f6214d8ae8400",
+          "transformed": 1
+        },
+        {
+          "kind": "first",
+          "ms": 253.46,
+          "bytes": 956121,
+          "hash": "5e6cb5c1b4c0dda52db0868dc0379046339e7e1d0d85753120d4aaf8003dde2f",
+          "transformed": 641
+        },
+        {
+          "kind": "remove",
+          "ms": 7.19,
+          "bytes": 734766,
+          "hash": "b630cd3ff4717232213825bc91dda126575957ac5a168fa385a9207394e62caa",
+          "transformed": 1
+        },
+        {
+          "kind": "readd",
+          "ms": 50.53,
+          "bytes": 956121,
+          "hash": "a4bc643bea210c08dfb444271059de81e5e578ec7ecbee516d57ba6876fb462d",
+          "transformed": 1
+        }
+      ],
+      [
+        {
+          "kind": "content",
+          "ms": 6.06,
+          "bytes": 734766,
+          "hash": "7c4260b4a6e97034c38fcd50c84167ace73552ab81bb6cefa8126a7025b3bff3",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.63,
+          "bytes": 734766,
+          "hash": "e24325520b941b8dcfaab3e4c25c09189828e5451eac31b7c60b1b641e9acc0e",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 5.14,
+          "bytes": 734766,
+          "hash": "3f85e7d03b666bee34233256ee01794303d63be88c01ea606bfe0eed6c410095",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 8.91,
+          "bytes": 734766,
+          "hash": "35e520cc18f3394a22599132ef36ec2a2cd15896e6f53ed87ece57576f89c2f8",
+          "transformed": 1
+        },
+        {
+          "kind": "content",
+          "ms": 3.33,
+          "bytes": 734766,
+          "hash": "70677565dd0397e055c3ae8c6e9bc388d4a82f3ca86239cb483f6214d8ae8400",
+          "transformed": 1
+        },
+        {
+          "kind": "first",
+          "ms": 246.22,
+          "bytes": 956121,
+          "hash": "5e6cb5c1b4c0dda52db0868dc0379046339e7e1d0d85753120d4aaf8003dde2f",
+          "transformed": 641
+        },
+        {
+          "kind": "remove",
+          "ms": 5.23,
+          "bytes": 734766,
+          "hash": "b630cd3ff4717232213825bc91dda126575957ac5a168fa385a9207394e62caa",
+          "transformed": 1
+        },
+        {
+          "kind": "readd",
+          "ms": 50.27,
+          "bytes": 956121,
+          "hash": "a4bc643bea210c08dfb444271059de81e5e578ec7ecbee516d57ba6876fb462d",
+          "transformed": 1
+        }
+      ]
+    ]
+  }
+}

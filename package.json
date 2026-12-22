@@ -1,6 +1,6 @@
 {
   "name": "rattlepack",
-  "version": "0.5.0-alpha.0",
+  "version": "0.5.0-alpha.1",
   "private": true,
   "bin": {
     "rattlepack": "./rattlepack"
@@ -36,7 +36,7 @@
     "ws": "8.23.4"
   },
   "description": "Rattle-native graph analysis and checked linking for React Native on Apple Silicon",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": "^22.13.0 || ^24.3.0 || >=26"
   },

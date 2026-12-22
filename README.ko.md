@@ -7,7 +7,7 @@ Apple Silicon Mac에서 실행하는 React Native 빌드 도구입니다. 컴포
 
 Metro를 로드하지 않고 iOS·Android 초기 번들을 만들고 로컬 HMR을 제공합니다.
 
-**0.5.0-alpha.0 프리뷰** · macOS 13 이상 arm64 · Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증
+**0.5.0-alpha.1 프리뷰** · macOS 13 이상 arm64 · Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증
 
 [빠른 시작](#빠른-시작) · [로컬 HMR](#로컬-hmr) · [프로덕션 번들](#프로덕션-번들) · [워크스페이스 분석](#워크스페이스-분석) · [문서](#문서)
 
@@ -127,4 +127,4 @@ npm run check
 | 성능 측정 | [리졸버](bench/README.md) · [그래프](bench/graph.md) · [증분 갱신](bench/incremental.md) · [10만 노드 테스트](bench/scale.md) |
 | 호환성 | [번들 비교](bench/bundle.md) · [변환과 HMR](docs/hot.md) · [기여 가이드](CONTRIBUTING.md) |
 
-공개 프리뷰 · `UNLICENSED`. `npm run test:rn`은 임시 React Native 앱에서 통합 테스트를 실행합니다.
+공개 프리뷰 · [MIT](LICENSE). `npm run test:rn`은 임시 React Native 앱에서 통합 테스트를 실행합니다.

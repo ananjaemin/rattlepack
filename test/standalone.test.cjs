@@ -132,3 +132,24 @@ test('nested Object implementations keep their own property descriptor calls',()
   vm.runInNewContext(result.code,{__p:factory=>factory(null,{},exports)});
   assert.equal(exports.f({defineProperty:()=>42}),42);
 });
+
+test('default-export shortcut preserves the full AST compactor output',()=>{
+  const {compactDefault}=require('../standalone/simple.cjs');
+  const {compact}=require('../standalone/compact.cjs');
+  const {wrap,importModes}=require('../transform/engine.cjs');
+  const {transformVendor}=require('../standalone/vendor.cjs');
+  const file='/node_modules/fixture/main.js';
+  for (const source of [
+    'function add(a,b){return a+b} export default add;',
+    "import a from './a.js';import b from './b.js';export default function sum(x){return a(x)+b(x)}",
+  ]) {
+    const modes=importModes(source,file);
+    const {code}=transformVendor(source,file,{minify:true,dev:false,sourcemap:false});
+    const fast=compactDefault(code,modes);
+    assert.ok(fast);
+    assert.deepEqual(fast,wrap(code,modes,undefined,false,compact));
+    for (const tail of [';eval("x")',';require(x)',';globalThis.x="require()"',';Object.freeze(exports)']) {
+      assert.equal(compactDefault(code+tail,modes),null);
+    }
+  }
+});

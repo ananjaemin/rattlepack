@@ -83,3 +83,8 @@ proof](reach-proof.md) for valid, drained traversal traces and the
 These are algorithm models. The checker does not establish the full
 stack and queue implementations, the JavaScript caller, SCC discovery,
 or ARM64 code generation. The executable still builds with `--unproved`.
+
+## Watch optimizations
+
+- [Exact filenames and package-local resolution](optimization-proof.md)
+- [Shared resolutions, ordered batches and indexed slots](stream-proof.md)

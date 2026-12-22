@@ -1,0 +1,94 @@
+-- A key denotes a complete (directory, mode, request) in a fixed snapshot.
+-- A value can encode a resolved path or a transformed module.
+from Prim.Native.Nat use ℕ, ◌+◌
+from std.List use List, [], ◌++◌, ◌∷◌, append_assoc
+from native.List use length, length-append, drop, drop_left
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+pub data Trace : Type 0 where
+  empty : Trace
+  miss : Trace → ℕ → Trace
+  reuse : Trace → ℕ → ℕ → Trace
+
+mod _ (run : ℕ → ℕ) where
+  abbrev pub Cached : Trace → ℕ → ℕ → Type 0
+  Cached empty k v = ⊥
+  Cached (miss t x) k v = Cached t k v ⊎ ((x ≡ k) × (run x ≡ v))
+  Cached (reuse t x y) k v = Cached t k v
+
+  abbrev pub Legal : Trace → Type 0
+  Legal empty = Unit
+  Legal (miss t x) = Legal t × ((v : ℕ) → Cached t x v → ⊥)
+  Legal (reuse t x y) = Legal t × Cached t x y
+
+  pub cache_sound : (t : Trace) (k v : ℕ) → Cached t k v → v ≡ run k
+  cache_sound empty k v known = absurd known
+  cache_sound (miss t x) k v (inl prior) = cache_sound t k v prior
+  cache_sound (miss t x) k v (inr fresh) = sym fresh.1 ∙ ap run fresh.0
+  cache_sound (reuse t x y) k v known = cache_sound t k v known
+
+  abbrev pub serial : List ℕ → List ℕ
+  serial [] = []
+  serial (k ∷ ks) = run k ∷ serial ks
+
+  abbrev pub emitted : Trace → List ℕ
+  emitted empty = []
+  emitted (miss t k) = emitted t ++ (run k ∷ [])
+  emitted (reuse t k v) = emitted t ++ (v ∷ [])
+
+  serial_append : (xs ys : List ℕ) → serial (xs ++ ys) ≡ serial xs ++ serial ys
+  serial_append [] ys = refl
+  serial_append (x ∷ xs) ys = ap (λ tail. run x ∷ tail) (serial_append xs ys)
+
+  abbrev pub submitted : Trace → List ℕ
+  submitted empty = []
+  submitted (miss t k) = submitted t ++ (k ∷ [])
+  submitted (reuse t k v) = submitted t ++ (k ∷ [])
+
+  pub dedup_eq_serial : (t : Trace) → Legal t → emitted t ≡ serial (submitted t)
+  dedup_eq_serial empty ok = refl
+  dedup_eq_serial (miss t k) ok =
+    ap (λ xs. xs ++ (run k ∷ [])) (dedup_eq_serial t ok.0)
+    ∙ sym (serial_append (submitted t) (k ∷ []))
+  dedup_eq_serial (reuse t k v) ok =
+    ap (λ xs. xs ++ (v ∷ [])) (dedup_eq_serial t ok.0)
+    ∙ ap (λ y. serial (submitted t) ++ (y ∷ [])) (cache_sound t k v ok.1)
+    ∙ sym (serial_append (submitted t) (k ∷ []))
+
+  abbrev pub flatten : List (List ℕ) → List ℕ
+  flatten [] = []
+  flatten (xs ∷ rest) = xs ++ flatten rest
+
+  abbrev pub ordered : List (List ℕ) → List ℕ
+  ordered [] = []
+  ordered (xs ∷ rest) = serial xs ++ ordered rest
+
+  pub ordered_eq_serial : (batches : List (List ℕ)) → ordered batches ≡ serial (flatten batches)
+  ordered_eq_serial [] = refl
+  ordered_eq_serial (xs ∷ rest) =
+    ap (λ ys. serial xs ++ ys) (ordered_eq_serial rest)
+    ∙ sym (serial_append xs (flatten rest))
+
+  -- Slot numbers after the helper prefix. Look up a compiled slot by
+  -- dropping the prefix and reading the next key. [] signals a bad index.
+  abbrev pub resolve_head : List ℕ → List ℕ
+  resolve_head [] = []
+  resolve_head (x ∷ xs) = run x ∷ []
+
+  abbrev pub slot_calls : List ℕ → List ℕ → ℕ → List ℕ
+  slot_calls table [] i = []
+  slot_calls table (x ∷ xs) i =
+    resolve_head (drop i table) ++ slot_calls table xs (i + 1)
+
+  pub slots_eq_named : (xs pre post : List ℕ) →
+    slot_calls (pre ++ (xs ++ post)) xs (length pre) ≡ serial xs
+  slots_eq_named [] pre post = refl
+  slots_eq_named (x ∷ xs) pre post =
+    ap (λ front. resolve_head front ++ slot_calls (pre ++ ((x ∷ xs) ++ post)) xs (length pre + 1))
+       (drop_left pre ((x ∷ xs) ++ post))
+    ∙ ap (λ table. run x ∷ slot_calls table xs (length pre + 1))
+         (sym (append_assoc pre (x ∷ []) (xs ++ post)))
+    ∙ ap (λ n. run x ∷ slot_calls ((pre ++ (x ∷ [])) ++ (xs ++ post)) xs n)
+         (sym (length-append pre (x ∷ [])))
+    ∙ ap (λ tail. run x ∷ tail) (slots_eq_named xs (pre ++ (x ∷ [])) post)

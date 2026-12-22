@@ -4,13 +4,13 @@ const swc = require('@swc/core');
 
 // Production factories receive a slot loader. Never rewrite a string, comment,
 // shadowed binding or indirect reference that happens to spell "require".
-function compact(body,dependencies,sourcemap) {
+function compact(body,dependencies,sourcemap,parsed) {
   if (body.includes('__rpDefine') || /\beval\s*\(/.test(body)) return null;
   const slots = new Map(dependencies.map(({name},i)=>[name,i]));
   let packed = body;
   let esm = false;
   if (body.includes('require') || body.includes('Object.defineProperty')) {
-    const ast = parseSync('factory.js',body);
+    const ast = parsed ?? parseSync('factory.js',body);
     if (ast.errors.length) return null;
     const edits = [];
     // A nested function can supply its own Object implementation.
@@ -92,6 +92,9 @@ function compact(body,dependencies,sourcemap) {
     }
     packed = chunks.join('')+body.slice(cursor);
   }
+  return finish(packed,dependencies,sourcemap,esm);
+}
+function finish(packed,dependencies,sourcemap,esm) {
   const result = swc.transformSync('__p(function(require,module,exports,__rpDefine){\n'+packed+'\n});',{
     isModule:false,swcrc:false,configFile:false,minify:true,
     jsc:{target:'es2020',minify:{compress:true,mangle:true}},
@@ -102,4 +105,4 @@ function compact(body,dependencies,sourcemap) {
   const code = esm ? result.code.slice(0,-2)+',1);' : result.code;
   return {dependencies,code,sourcemap:result.map ? JSON.parse(result.map) : undefined,compact:true};
 }
-module.exports = {compact};
+module.exports = {compact,finish};

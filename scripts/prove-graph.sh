@@ -20,4 +20,6 @@ bash "$source_dir/tools/prove/rattle-prove" --source "$source_dir" --rattle "$co
   --threads 3 --prove-only --proof graph_rules/Lib.antt=verification/proofs/Lib.antt \
   --proof graph_rules/Reach.antt=verification/proofs/Reach.antt \
   --proof graph_rules/Incremental.antt=verification/proofs/Incremental.antt \
+  --proof graph_rules/Resolution.antt=verification/proofs/Resolution.antt \
+  --proof graph_rules/Stream.antt=verification/proofs/Stream.antt \
   graph_rules=src/graph_rules.rt

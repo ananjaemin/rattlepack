@@ -11,7 +11,9 @@ echo '{"private":true}' > package.json
 npm install --ignore-scripts --no-audit --no-fund --omit=dev "./$archive"
 pkg=node_modules/rattlepack
 cli=node_modules/.bin/rattlepack
+node -e 'const p = require("./node_modules/rattlepack/package.json"); if (p.license !== "MIT" || p.private || p.publishConfig.tag !== "alpha") process.exit(1)'
 [[ $("$cli" --version) == "$version" ]]
+cmp "$root/LICENSE" "$pkg/LICENSE"
 cmp "$root/package-lock.json" "$pkg/transform-lock.json"
 for file in .darwin .github test bench package-lock.json .env; do
   [[ ! -e "$pkg/$file" ]] || { echo "Unexpected package file $file" >&2; exit 1; }

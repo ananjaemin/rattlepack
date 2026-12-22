@@ -107,6 +107,21 @@ impl Search {
     }
 }
 
+// The nearest manifest is authoritative, including when only an ancestor
+// has a redirect. Match redirect's walk and stop at the package boundary.
+fn allow_siblings(cache: &mut Cache, parent: &Path) -> bool {
+    for dir in parent.ancestors() {
+        if dir.ends_with("node_modules") { break; }
+        if let Some((pkg, _)) = cached(cache, dir) {
+            for field in ["react-native", "browser"] {
+                if let Some(Value::Object(_)) = pkg.get(field) { return false; }
+            }
+            break;
+        }
+    }
+    true
+}
+
 // Package-local redirects use paths relative to the owning manifest, even
 // when the importer lives several directories below the package root.
 fn redirect(cache: &mut Cache, parent: &Path, base: &Path) -> Option<PathBuf> {
@@ -209,7 +224,15 @@ fn probe_files(files: &mut FileMap, cache: &mut Cache, probes: &[Probe], platfor
     for probe in probes {
         let found = match probe {
             Probe::Exact(path) => files.file(path),
-            Probe::Source(base) => files.source(base, platform),
+            Probe::Source(base) => {
+                // Explicit filenames outrank every platform suffix.
+                let exact = files.file(base);
+                if graph_rules::try_suffixes(exact.is_some()) {
+                    files.source(base, platform)
+                } else {
+                    exact
+                }
+            },
             Probe::Legacy(base) => {
                 if !files.is_dir(base) { continue; }
                 let manifest = base.join("package.json");
@@ -263,6 +286,15 @@ fn main() -> u8 {
                 continue;
             }
             let row: Vec<&str> = text.split('\t').collect();
+            if args[1] == "watch-stream" && row.len() == 2 && row[0] == "siblings-v1" {
+                if row[1].starts_with('/') && allow_siblings(&mut cache, &PathBuf::from(row[1])) {
+                    println!("1");
+                } else {
+                    println!("0");
+                }
+                if io::stdout().flush().is_err() { return 1; }
+                continue;
+            }
             if row.len() != 4 || (row[3] != "import" && row[3] != "require") { return 2; }
             match run(&mut search, &mut files, &cwd, &mut cache, row[0], row[1], row[2], row[3]) {
                 Some(path) => {

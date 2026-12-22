@@ -11,6 +11,9 @@ const {link} = require('../bundle/link.cjs');
 
 const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
 const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|ttf|otf|woff2?|mp[34]|m4a|wav|xml|pdf)$/i;
+function swcHelper(request) {
+  return /^@swc\/helpers\/_\/_[a-z0-9_]+$/.test(request) ? require.resolve(request) : null;
+}
 function bootstrap(root) {
   const app = createRequire(path.join(root,'package.json'));
   let rn;
@@ -143,7 +146,8 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
       if (worklets && /^react-native-worklets\/\.worklets\/\d+\.js$/.test(request)) {
         return fs.realpathSync(path.join(workletsDir,'.worklets',path.basename(request)));
       }
-      if (/^@swc\/helpers\/_\/_[a-z0-9_]+$/.test(request)) return require.resolve(request);
+      const helper = swcHelper(request);
+      if (helper) return helper;
       if (media.test(request) && request.startsWith('.')) return path.resolve(path.dirname(origin),request);
       return null;
     },
@@ -166,4 +170,4 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     timings:{startup:ms(start,ready),graphAndTransforms:ms(ready,graphDone),
       linkAndMap:ms(graphDone,linked),cacheWrite:ms(linked,end),total:ms(start,end)}};
 }
-module.exports = {build,assemble,metroDependency,orderedModules};
+module.exports = {build,assemble,metroDependency,orderedModules,swcHelper};

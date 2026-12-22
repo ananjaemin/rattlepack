@@ -87,7 +87,10 @@ async function run(dir, platform) {
             assert.ok(timings.relink);
             assert.equal(bytes.includes('__EXTRA_BENCH_MODULE__'), i % 2 === 1);
           }
-          if (!packages) assert.equal(transformed, fresh || (imports && i % 2) ? 2 : 1);
+          if (!packages) {
+            const expected = fresh || (imports && i % 2) ? 2 : 1;
+            assert.equal(transformed, imports && timings.layoutHit ? 0 : expected);
+          }
           assert.ok(timings.incremental);
           const sample = {
             ...(packages

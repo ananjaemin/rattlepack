@@ -1,0 +1,25 @@
+{
+  "name": "app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@babel/core": "7.29.21",
+    "@callstack/repack": "5.5.1",
+    "@react-native/babel-preset": "0.88.2",
+    "@react-native/metro-config": "0.88.2",
+    "@rspack/core": "2.3.7",
+    "@swc/helpers": "0.5.24",
+    "lodash-es": "4.17.21",
+    "metro": "0.87.2",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  }
+}

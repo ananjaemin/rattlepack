@@ -34,10 +34,10 @@ function language(file) {
   return file.endsWith('.tsx') ? 'tsx' : file.endsWith('.ts') ? 'ts' : 'jsx';
 }
 
-function emittedNames(code,handwritten) {
+function emittedNames(code,handwritten,parsed) {
   if (!code.includes('require')) return [];
   if (handwritten) return [...new Set(extract(code,'output.js').map(edge=>edge.request))];
-  const parsed = parseSync('output.js',code);
+  parsed ??= parseSync('output.js',code);
   if (parsed.errors.length) throw Error(parsed.errors[0].message);
   const names = new Set();
   new Visitor({CallExpression(node) {
@@ -71,13 +71,15 @@ async function compile(source, filename, {dev = false, minify = false, sourcemap
 }
 
 function wrap(body,modes,sourcemap,handwritten=false,compact) {
-  const names = emittedNames(body,handwritten);
+  // Dependency collection and slot rewriting walk the same emitted JS.
+  const parsed = compact && !handwritten && body.includes('require') ? parseSync('output.js',body) : null;
+  const names = emittedNames(body,handwritten,parsed);
   const dependencies = names.map(name => {
     const isESMImport = modes.get(name) === 'import';
     return {name, data:{key:JSON.stringify([name,isESMImport]), asyncType:null, isESMImport, locs:[]}};
   });
   if (compact) {
-    const optimized = compact(body,dependencies,sourcemap);
+    const optimized = compact(body,dependencies,sourcemap,parsed);
     if (optimized) return optimized;
   }
   // Keep generated locations intact. The adapter translates specifiers into
@@ -92,4 +94,4 @@ function wrap(body,modes,sourcemap,handwritten=false,compact) {
   return {code, dependencies, sourcemap};
 }
 
-module.exports = {compile, decode, wrap};
+module.exports = {compile, decode, wrap, importModes};

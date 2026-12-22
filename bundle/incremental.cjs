@@ -1,5 +1,8 @@
 'use strict';
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
+const digest = (source) => createHash('sha256').update(source).digest('hex');
+const maxAlternateModules = 2048;
 const { Worker } = require('node:worker_threads');
 const { expand, linkWatch, reindex, createResolver } = require('./relink.cjs');
 const { bundle } = require('./index.cjs');
@@ -10,6 +13,8 @@ const { TransformCache } = require('./cache.cjs');
 function incremental(options, { reuseOutput = false } = {}) {
   const cache = new TransformCache();
   const resolver = createResolver();
+  // Match the transform cache's source identity without retaining source strings.
+  const hashes = new WeakMap();
   const bodies = new WeakMap();
   const session = { pool: [] };
   const workerStopped = Symbol('worker stopped');
@@ -41,8 +46,12 @@ function incremental(options, { reuseOutput = false } = {}) {
       await reset();
       return result;
     }
+    for (const { output, id } of state.entries.values()) if (output) hashes.set(output, id);
     for (const worker of session.pool) observe(worker);
     ensureWorkers(1);
+    // Start the native process with the watch pool. No future dependency
+    // paths, sources or transforms are known until the next edit.
+    resolver.start();
     await install(result, capture, new Map(state.snapshot.found), new Set(state.inputs));
     return result;
   }
@@ -89,33 +98,74 @@ function incremental(options, { reuseOutput = false } = {}) {
   async function relink(current, outputs, start) {
     const found = new Map(current.found);
     const inputs = new Set(current.inputs);
-    const ok = await expand(found, outputs, session.options.platform, resolver.resolve, async (files) => {
-      const count = Math.min(files.length, options.workers ?? 4);
-      ensureWorkers(count);
-      const results = new Array(files.length);
-      let next = 0;
-      // Each worker owns one in-flight transform. Collect its accumulated
-      // Babel inputs on its last request, once per discovery layer.
-      await Promise.all(
-        session.pool.slice(0, count).map(async (worker) => {
-          let index = next++;
-          while (index < files.length) {
-            const file = files[index];
-            const last = next >= files.length;
-            const data = await transform(file, fs.readFileSync(file, 'utf8'), worker, last);
-            results[index] = [file, data.output];
-            for (const input of data.inputs ?? []) inputs.add(input);
-            if (last) break;
-            index = next++;
-            if (index >= files.length && session.options.babel) {
-              const report = await transform(null, undefined, worker);
-              for (const input of report.inputs) inputs.add(input);
+    // Schedule small groups as native resolution streams in. A worker owns
+    // one request at a time. The order of results follows the input groups.
+    const available = [];
+    const waiting = [];
+    let lanes = 0;
+    const readers = [];
+    let reading = 0;
+    const submit = async (files) => {
+      if (reading >= 8) await new Promise((release) => readers.push(release));
+      else reading++;
+      let sources;
+      try {
+        sources = await Promise.all(files.map((file) => fs.promises.readFile(file, 'utf8')));
+      } finally {
+        if (readers.length) readers.shift()();
+        else reading--;
+      }
+      let worker = available.pop();
+      if (!worker && lanes < (options.workers ?? 4)) {
+        ensureWorkers(++lanes);
+        worker = session.pool[lanes - 1];
+      }
+      if (!worker) worker = await new Promise((release) => waiting.push(release));
+      try {
+        const data = await transform(files[0], sources, worker, false, files);
+        return data.results.map(({ path, id, output }) => {
+          hashes.set(output, id);
+          return [path, output];
+        });
+      } finally {
+        if (waiting.length) waiting.shift()(worker);
+        else available.push(worker);
+      }
+    };
+    const ok = await expand(
+      found,
+      outputs,
+      session.options.platform,
+      resolver.resolve,
+      async (files) => {
+        const count = Math.min(files.length, options.workers ?? 4);
+        ensureWorkers(count);
+        const results = new Array(files.length);
+        let next = 0;
+        // Each worker owns one in-flight transform. Collect its accumulated
+        // Babel inputs on its last request, once per discovery layer.
+        await Promise.all(
+          session.pool.slice(0, count).map(async (worker) => {
+            let index = next++;
+            while (index < files.length) {
+              const file = files[index];
+              const last = next >= files.length;
+              const data = await transform(file, fs.readFileSync(file, 'utf8'), worker, last);
+              results[index] = [file, data.output];
+              for (const input of data.inputs ?? []) inputs.add(input);
+              if (last) break;
+              index = next++;
+              if (index >= files.length && session.options.babel) {
+                const report = await transform(null, undefined, worker);
+                for (const input of report.inputs) inputs.add(input);
+              }
             }
-          }
-        }),
-      );
-      return new Map(results);
-    });
+          }),
+        );
+        return new Map(results);
+      },
+      session.options.babel ? null : submit,
+    );
     if (!ok || [...outputs.keys()].some((file) => inputs.has(file))) return full();
     const transformed = performance.now();
     let result;
@@ -146,11 +196,11 @@ function incremental(options, { reuseOutput = false } = {}) {
       const detached = [];
       for (const file of current.found.keys()) {
         if (!found.has(file)) detached.push(file);
-        if (detached.length > 64) break;
+        if (detached.length > maxAlternateModules) break;
       }
-      if (detached.length <= 64 && detached.every((file) => /\.[cm]?[jt]sx?$/.test(file))) {
+      if (detached.length <= maxAlternateModules && detached.every((file) => /\.[cm]?[jt]sx?$/.test(file))) {
         const attached = [...found.keys()].filter((file) => !current.found.has(file));
-        if (attached.length <= 64)
+        if (attached.length <= maxAlternateModules)
           previous = { importer: outputs.keys().next().value, layout: current, detached, attached };
       }
     }
@@ -186,7 +236,7 @@ function incremental(options, { reuseOutput = false } = {}) {
     }
   }
 
-  function transform(file, source, w = session.pool[0], incremental = true) {
+  function transform(file, source, w = session.pool[0], incremental = true, files) {
     if (w.threadId === -1) return Promise.reject(workerStopped);
     return new Promise((resolve, reject) => {
       function finish() {
@@ -203,13 +253,16 @@ function incremental(options, { reuseOutput = false } = {}) {
       }
       function message(data) {
         finish();
-        if (data.error) reject(Error(file + ': ' + data.error));
-        else resolve(data);
+        if (data.error) reject(Error((data.path ?? file) + ': ' + data.error));
+        else {
+          if (data.output) hashes.set(data.output, digest(source));
+          resolve(data);
+        }
       }
       w.once('message', message);
       w.once('error', fail);
       w.once('exit', exit);
-      w.postMessage({ path: file, source, incremental });
+      w.postMessage({ path: file, source, incremental, files });
     });
   }
 
@@ -229,7 +282,8 @@ function incremental(options, { reuseOutput = false } = {}) {
     const { importer, layout: target, detached, attached } = previous;
     if (!matches(target.found.get(importer), outputs.get(importer))) return false;
     // A pruned file may have changed while it was outside the active graph.
-    // Re-transform it and reject the layout if its dependency slots changed.
+    // Reuse only exact source hits. Rediscover large changed subtrees in
+    // parallel instead of serially dispatching hundreds of worker requests.
     const fresh = new Map();
     for (const file of detached) {
       const mod = target.found.get(file);
@@ -240,7 +294,10 @@ function incremental(options, { reuseOutput = false } = {}) {
         fs.realpathSync.native(file) !== file
       )
         return false;
-      const { output, inputs } = await transform(file, fs.readFileSync(file, 'utf8'));
+      const source = fs.readFileSync(file, 'utf8');
+      if (hashes.get(mod.output) === digest(source)) continue;
+      if (detached.length > 64) return false;
+      const { output, inputs } = await transform(file, source);
       for (const input of inputs ?? []) current.inputs.add(input);
       if (!matches(mod, output)) return false;
       fresh.set(file, output);
@@ -274,7 +331,14 @@ function incremental(options, { reuseOutput = false } = {}) {
     const outputs = new Map();
     let changed = false;
     for (const file of files) {
-      const { output, inputs } = await transform(file, fs.readFileSync(file, 'utf8'));
+      const source = fs.readFileSync(file, 'utf8');
+      const alternate = previous?.layout.found.get(file)?.output;
+      if (alternate && hashes.get(alternate) === digest(source)) {
+        outputs.set(file, alternate);
+        changed = true;
+        continue;
+      }
+      const { output, inputs } = await transform(file, source);
       for (const input of inputs ?? []) current.inputs.add(input);
       if (current.inputs.has(file)) return full();
       outputs.set(file, output);
@@ -283,6 +347,12 @@ function incremental(options, { reuseOutput = false } = {}) {
     if (changed) {
       if (!(await restore(current, outputs))) return relink(current, outputs, start);
       current = layout;
+    }
+    // Returning to an identical graph needs no byte patch at all.
+    if (changed) {
+      for (const [file, output] of outputs) {
+        if (current.found.get(file).output === output) outputs.delete(file);
+      }
     }
     const edits = [];
     for (const [file, output] of outputs) {
@@ -313,7 +383,7 @@ function incremental(options, { reuseOutput = false } = {}) {
       if (!Array.isArray(plan) || plan.length !== sorted.length + 1) return full();
     }
     const bytes = resized ? plan[sorted.length] : current.buffer.length;
-    const inPlace = reuseOutput && !resized;
+    const inPlace = !sorted.length || (reuseOutput && !resized);
     const code = inPlace ? current.buffer : Buffer.allocUnsafe(bytes);
     let cursor = 0,
       shift = 0,

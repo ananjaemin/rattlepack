@@ -7,7 +7,7 @@
 
 无需加载 Metro 即可生成 iOS 和 Android 初始包并提供本地热更新。
 
-**0.5.0-alpha.0 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2
+**0.5.0-alpha.1 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2
 
 [发行说明](CHANGELOG.md) · 使用 `--watch` 进行 JS 增量构建时，请省略 `--map`、`--assets` 和 `--hbc`。对本地 JS 和 TS 导入的小范围修改会复用现有依赖图并重新链接。
 
@@ -130,3 +130,5 @@ npm run check
 本仓库为公开预览版，尚未授予使用许可。仓库中不包含编译器二进制文件或示例应用源码。
 
 运行 `npm run test:rn` 可用临时 React Native 应用执行集成测试。
+
+[MIT](LICENSE)

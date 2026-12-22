@@ -7,13 +7,13 @@ React Native build tools for Apple Silicon. Edit a component and send just the c
 
 Build iOS and Android bundles and serve local HMR without loading Metro.
 
-**0.5.0-alpha.0 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.88.2 / 0.89.1 and Metro 0.87.2 / 0.88.2
+**0.5.0-alpha.1 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.88.2 / 0.89.1 and Metro 0.87.2 / 0.88.2
 
 [Quick start](#quick-start) · [Local HMR](#local-hmr) · [Production bundles](#production-bundles) · [Workspace analysis](#workspace-analysis) · [Documentation](#documentation)
 
 [Release notes](CHANGELOG.md) · For incremental JS builds, use `--watch` without `--map`, `--assets` or `--hbc`. Small local JS and TS import changes reuse the graph and relink the bundle.
 
-[Graph and incremental proofs · scope](docs/invariants.md) · [Rocket.Chat benchmarks](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
+[Graph and incremental proofs · scope](docs/invariants.md) · [Watch benchmarks vs Metro and Re.Pack](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
 
 ## Quick start
 
@@ -127,4 +127,4 @@ npm run check
 | Measurements | [Resolver](bench/README.md) · [Graph](bench/graph.md) · [Incremental](bench/incremental.md) · [100k-node scale test](bench/scale.md) |
 | Compatibility | [Bundle parity](bench/bundle.md) · [Transforms and HMR](docs/hot.md) · [Contributing](CONTRIBUTING.md) |
 
-Public preview · `UNLICENSED`. Run `npm run test:rn` for the disposable React Native integration suite.
+Public preview · [MIT](LICENSE). Run `npm run test:rn` for the disposable React Native integration suite.

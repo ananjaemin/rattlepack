@@ -1,5 +1,9 @@
 # Production JS watch benchmarks
 
+[Minimal iOS app comparison with Metro and Re.Pack](compare/README.md) · [Raw watch samples](compare/compare.json)
+
+## Rocket.Chat
+
 Rocket.Chat.ReactNative at 69a5449809c7211b8b4aca1c471413484a28454e,
 React Native 0.88.2, Metro 0.87.2, Node 24.22.1, Apple M1 Max, three
 workers. These observations are from a shared host under variable load.

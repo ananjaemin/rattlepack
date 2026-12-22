@@ -47,3 +47,13 @@ pub fn advance(start: usize, width: usize, limit: usize) -> usize
 {
     if width > limit - start { 0 } else { start + width }
 }
+
+// A directory entry alone is insufficient. The caller has checked for a
+// regular file and successfully canonicalized it before reporting a hit.
+#[total]
+pub fn try_suffixes(exact_hit: bool) -> bool
+    ensures stop { exact_hit ≡ true → result ≡ false }
+    ensures fallback { exact_hit ≡ false → result ≡ true }
+{
+    if exact_hit { false } else { true }
+}

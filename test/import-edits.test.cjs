@@ -84,6 +84,7 @@ test('repeated import changes preserve byte parity across worker and layout reus
   for (let i = 0; i < 10; i++) {
     const result = await build(write('index.js', i % 2 ? plain : withImport));
     assert.equal(result.timings.incremental, true);
+    if (i > 0) assert.equal(result.transformed, 0);
     if (i === 0) {
       await compare(result);
       expected = Buffer.from(result.code);
@@ -249,8 +250,122 @@ test('wide package imports deduplicate shared edges and preserve cycles beyond 6
   await compare(expanded);
   const removed = await build(write('index.js', base));
   assert.ok(Buffer.from(removed.code).equals(Buffer.from(initial.code)));
+  assert.equal(removed.timings.layoutHit, true);
+  assert.equal(removed.transformed, 0);
+  const unchanged = await build(write('index.js', added + ';globalThis.extra=1'));
+  assert.equal(unchanged.transformed, 1);
+  assert.equal(unchanged.timings.layoutHit, true);
+  await compare(unchanged);
+  await build(write('index.js', base));
   write(pkg + 'shared.js', 'module.exports=42');
   const again = await build(write('index.js', added));
   assert.ok(again.timings.relink && !again.timings.layoutHit);
   await compare(again);
+});
+
+test('watch resolves SWC helpers from the tool when the app lacks them', async (t) => {
+  const { write, options, build, compare } = fixture(t);
+  const dir = 'node_modules/vendor/';
+  fs.mkdirSync(path.join(options.root, dir), { recursive: true });
+  write(dir + 'package.json', '{"main":"index.js"}');
+  write(dir + 'index.js', "import value from './value'; export default value + 1;");
+  write(dir + 'value.js', 'module.exports=41;');
+  write('index.js', 'globalThis.value=0;');
+  await build();
+  const added = await build(write('index.js', "globalThis.value=require('vendor').default;"));
+  assert.equal(added.timings.incremental, true);
+  assert.ok(added.modules > 3);
+  await compare(added);
+  const context = {};
+  require('node:vm').runInNewContext(added.code.toString(), context);
+  assert.equal(context.value, 42);
+});
+
+test('an exact importer revert still checks contents of every returning file', async (t) => {
+  const { write, build, compare } = fixture(t);
+  const base = 'globalThis.answer=0;';
+  const added = "globalThis.answer=require('./value');";
+  write('index.js', base);
+  const value = write('value.js', 'module.exports=10;');
+  await build();
+  const first = await build(write('index.js', added));
+  const snapshot = Buffer.from(first.code);
+  await build(write('index.js', base));
+  const stat = fs.statSync(value);
+  write('value.js', 'module.exports=11;');
+  fs.utimesSync(value, stat.atime, stat.mtime);
+  const returned = await build(write('index.js', added));
+  assert.equal(returned.timings.layoutHit, true);
+  assert.equal(returned.transformed, 1);
+  assert.ok(!snapshot.equals(returned.code));
+  assert.ok(snapshot.equals(first.code));
+  await compare(returned);
+});
+
+test('streaming import batches drain before special-module fallback and restart after errors', async (t) => {
+  const { write, build, compare } = fixture(t, 3);
+  write('index.js', 'globalThis.start=1');
+  write('data.json', '{"value":42}');
+  const entry = Array.from({ length: 36 }, (_, i) => {
+    write('part' + i + '.js', 'globalThis.part' + i + '=' + i);
+    return "require('./part" + i + "')";
+  }).join(';');
+  await build();
+  const result = await build(write('index.js', entry + ";globalThis.data=require('./data.json')"));
+  assert.ok(!result.timings.incremental);
+  await compare(result);
+  await build(write('index.js', 'globalThis.start=2'));
+  write('part10.js', 'let invalid = (');
+  await assert.rejects(build(write('index.js', entry)), /part10.js/);
+  write('part10.js', 'globalThis.fixed=true');
+  await compare(await build(write('index.js', entry)));
+});
+
+test('wide sibling discovery checks package redirects, links, aliases and later layers', async (t) => {
+  const { write, build, compare, options } = fixture(t, 3);
+  for (const name of ['mapped', 'direct']) {
+    const dir = 'node_modules/' + name + '/';
+    fs.mkdirSync(path.join(options.root, dir), { recursive: true });
+    write(
+      dir + 'package.json',
+      JSON.stringify({
+        main: 'index.js',
+        browser: name === 'mapped' ? { './p0.js': './override.js' } : undefined,
+      }),
+    );
+    write(dir + 'override.js', 'export default 100;');
+    write(dir + 'value.js', 'export default 5;');
+    const lines = Array.from({ length: 24 }, (_, i) => {
+      const file = dir + 'p' + i + '.js';
+      if (i === 2) fs.symlinkSync('value.js', path.join(options.root, file));
+      else write(file, "import n from './value.js'; const a=n+" + i + ';export default a;');
+      return 'export { default as p' + i + " } from './p" + i + ".js';";
+    });
+    write(dir + 'index.js', lines.join('\n') + "\nexport { default as alias } from './p0.js';");
+  }
+  write('index.js', 'globalThis.result=0');
+  await build();
+  const result = await build(write('index.js', "globalThis.result=[require('mapped'),require('direct')]"));
+  assert.equal(result.timings.incremental, true);
+  await compare(result);
+  const ctx = {};
+  require('node:vm').runInNewContext(result.code.toString(), ctx);
+  const [mapped, direct] = ctx.result;
+  assert.equal(mapped.alias, 100);
+  assert.equal(direct.alias, 5);
+  assert.equal(direct.p2, 5);
+  assert.equal(mapped.p23, 28);
+});
+
+test('barrel and default export optimizations reject ambiguous or executable prefixes', () => {
+  const { esm } = require('../standalone/esm.cjs');
+  const line = "export { default as value } from './a.js';";
+  for (const source of [
+    '/* a */ run(); /* b */ ' + line,
+    line + 'run();',
+    line + line,
+    'const a = process.env.NODE_ENV; export default a;',
+    'const a = require("./other"); export default a;',
+  ])
+    assert.equal(esm(source), undefined);
 });

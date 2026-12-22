@@ -1,5 +1,17 @@
 # Rattlepack release notes
 
+## 0.5.0-alpha.1 · Faster first imports in watch mode
+
+- Release Rattlepack under the [MIT license](LICENSE).
+- Overlap dependency discovery and transforms. Reuse exact file matches
+  and resolve eligible package-local imports in batches.
+- Use single-pass SWC transforms for eligible vendor modules. Skipping
+  compression increased the first-import JS fixture by 0.91%.
+- Add [resolution](docs/optimization-proof.md) and [ordered batch proofs](docs/stream-proof.md).
+  These models assume deterministic transforms and ordered result collection.
+- [Watch benchmark and raw samples](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
+  cover ten runs per bundler on one minimal iOS app.
+
 ## 0.5.0-alpha.0 · Incremental JavaScript watch builds
 
 - Added Rattle contracts for graph visitation and bounded offsets, plus

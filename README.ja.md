@@ -7,7 +7,7 @@ Apple Silicon 向けの React Native ビルドツールです。Rattle で実装
 
 Metro を読み込まずに iOS と Android の初回バンドルを生成し、ローカル HMR を提供します。
 
-**0.5.0-alpha.0 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作確認済み
+**0.5.0-alpha.1 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作確認済み
 
 [リリースノート](CHANGELOG.md) · JS の増分ビルドでは `--map`、`--assets`、`--hbc` を省いて `--watch` を使います。小規模なローカル JS・TS のインポート変更では、既存のグラフを再利用してバンドルを再リンクします。
 
@@ -129,3 +129,5 @@ npm run check
 このリポジトリは公開プレビューで、ライセンスは未設定です。コンパイラーのバイナリやサンプルアプリ本体は同梱していません。
 
 `npm run test:rn` で一時的な React Native アプリを使った統合テストを実行できます。
+
+[MIT](LICENSE)

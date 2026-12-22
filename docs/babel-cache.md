@@ -38,15 +38,17 @@ copies UTF-8 factory bodies and writes the updated IDs and dependency
 arrays into one buffer. Encoded bodies are weakly keyed by transform
 output. A custom capture callback still uses the full section layout.
 
-For changes adding and removing at most 64 modules each, the watch
-session retains one previous linked layout for an importer. If a
-later edit to that file restores its previous dependency slots, the watcher
-reuses the checked IDs and byte offsets. It re-reads and transforms any
-returning JS/TS files and verifies their slots before patching the bundle.
-An edit to another file invalidates this shortcut. A different dependency
-list requires a new link. This trades up to one additional JS bundle and
-its graph metadata in memory for faster repeat edits. The disk cache does
-not store this extra layout.
+For changes adding and removing at most 2,048 modules each, the watch
+session retains one previous linked layout for an importer. When a later
+edit restores the same dependency slots, the watcher reuses the checked
+IDs and byte offsets. It re-reads returning JS/TS sources and checks their
+SHA-256 digests against the inputs used for the saved transforms. Exact
+matches need no new transform. A changed source in a returning subtree
+of more than 64 modules triggers parallel rediscovery. Smaller subtrees
+can refresh changed files individually after checking their dependency
+slots. An intervening edit to another file invalidates the alternate layout.
+This costs up to one additional JS bundle and its graph metadata in memory.
+The disk cache does not store this extra layout.
 
 Both paths require a complete batch of edits to known source files.
 New JSON or asset dependencies, unresolved requests, file replacement,

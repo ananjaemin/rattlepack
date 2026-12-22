@@ -1,6 +1,9 @@
 'use strict';
+const {hash} = require('node:crypto');
 const {parentPort,workerData:options} = require('node:worker_threads');
-const {compile,wrap} = require('../transform/engine.cjs');
+const {esm}=require('./esm.cjs');
+const {compactDefault} = require('./simple.cjs');
+const {compile,wrap,importModes} = require('../transform/engine.cjs');
 
 const inputs = options.babel && require('./babel-inputs.cjs').track();
 if (options.minify && !options.dev) options.compact = require('./compact.cjs').compact;
@@ -15,6 +18,16 @@ async function transform(source,file) {
   const {code,sourcemap} = transformVendor(source,file,options);
   const modes = new Map();
   if (/\b(import|export)\b/.test(source)) {
+    // Plain ESM dependencies only need static module metadata. Keep the
+    // scope-aware path for mixed CommonJS and nonstandard syntax.
+    if (/\.[cm]?js$/.test(file) && !/\brequire\b|\\u|@flow\b/.test(source)) {
+      const metadata = importModes(source,file);
+      if (metadata && options.compact && !sourcemap) {
+        const simple = compactDefault(code,metadata);
+        if (simple) return simple;
+      }
+      if (metadata) return wrap(code,metadata,sourcemap,false,options.compact);
+    }
     // Flow declarations may not be representable in the TypeScript AST.
     const {extract} = require('../graph/extract.cjs');
     for (const {request,mode} of extract(source,file)) modes.set(request,mode);
@@ -22,13 +35,31 @@ async function transform(source,file) {
   return wrap(code,modes,sourcemap,false,options.compact);
 }
 
-parentPort.on('message',async ({path,source,incremental})=>{
+async function compileFile(path,source) {
+  if (options.compact && !options.sourcemap && !options.babel && path.includes('/node_modules/') && path.endsWith('.js')) {
+    const fast = esm(source);
+    if(fast)return fast;
+  }
+  const output = await transform(source,path);
+  output.dependencies = output.dependencies.map(({name,data})=>({
+    request:name,mode:data.isESMImport?'import':'require',key:data.key,
+  }));
+  return output;
+}
+
+parentPort.on('message',async ({path,source,incremental,files})=>{
   try {
     if (path===null) return parentPort.postMessage({inputs:inputs()});
-    const output = await transform(source,path);
-    output.dependencies = output.dependencies.map(({name,data})=>({
-      request:name,mode:data.isESMImport?'import':'require',key:data.key,
-    }));
+    if (files) {
+      const results = [];
+      for (path of files) {
+        const text = source[results.length];
+        const id = hash('sha256',text);
+        results.push({path,id,output:await compileFile(path,text)});
+      }
+      return parentPort.postMessage({results});
+    }
+    const output = await compileFile(path,source);
     parentPort.postMessage({path,output,inputs:incremental && inputs ? inputs() : undefined});
   } catch (error) {
     parentPort.postMessage({path,error:error.message});
