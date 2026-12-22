@@ -63,13 +63,15 @@ the release build, without Metro.
 
 - [ ] Launch the RN 0.89 template from a release bundle on an iOS simulator and
   an Android emulator, then on one physical device each.
-- [ ] Export `start` and `bundle` commands for `react-native.config.js` that
+- [x] Export `start` and `bundle` commands for `react-native.config.js` that
   accept the flags Xcode and Gradle pass.
-- [ ] Set `CLI_PATH` in Xcode. By default RN 0.89 calls its own bundle script
-  there, not the Community CLI. Gradle uses `cliFile` and `bundleCommand`.
-- [ ] Leave Hermes compilation and map composition to React Native's scripts in
+- [x] Set `CLI_PATH` in Xcode. By default RN 0.89 calls its own bundle script
+  there, not the Community CLI. Gradle already calls the CLI.
+- [x] Leave Hermes compilation and map composition to React Native's scripts in
   these builds. They already do both.
-- [ ] Document setup and how to switch back to Metro.
+- [x] Document setup and how to switch back to Metro.
+- [ ] Explain why unminified Hermes output is about 20% larger than Metro's on
+  the template, and close the gap where it costs nothing.
 
 **Exit:** `run-ios`, `run-android` and both release builds work on the template,
 an automated simulator and emulator check covers them, and the Metro comparison
@@ -79,6 +81,8 @@ has no unexplained difference.
 
 - [ ] Run the project's Babel config and Worklets in the dev server. Today they
   are limited to production builds, which rules out Reanimated apps.
+- [ ] Show build errors in the app with their location. Today they are readable
+  only in the terminal.
 - [ ] Serve dev source maps and `/symbolicate`, so LogBox shows source locations.
 - [ ] Connect React Native DevTools.
 - [ ] Verify Fast Refresh on a device: state survives, errors recover, and a

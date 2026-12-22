@@ -119,6 +119,24 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 如果使用其他包管理器，请将 `npx rattlepack` 替换为 `pnpm exec rattlepack` 或 `yarn rattlepack`。
 
+### 与 React Native CLI 配合使用
+
+在应用中注册命令后，`react-native start`、`run-ios`、`run-android` 以及原生发布构建都会使用 Rattlepack 代替 Metro。
+
+```js
+// react-native.config.js
+module.exports = {
+  commands: require('rattlepack/commands.cjs'),
+};
+```
+
+```sh
+# ios/.xcode.env
+export CLI_PATH="$PROJECT_DIR/../node_modules/react-native/cli.js"
+```
+
+Gradle 使用默认配置时无需修改。详见[配置说明以及如何切换回 Metro](docs/react-native-cli.md)。
+
 ### 构建生产包
 
 ```sh

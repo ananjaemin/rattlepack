@@ -119,6 +119,24 @@ Rocket.Chat 전체 JS 번들은 Metro보다 약 9% 작습니다. Hermes로 컴�
 
 다른 패키지 매니저를 쓴다면 `npx rattlepack`을 `pnpm exec rattlepack`이나 `yarn rattlepack`으로 바꾸세요.
 
+### React Native CLI와 함께 쓰기
+
+앱에 명령을 등록하면 `react-native start`, `run-ios`, `run-android`와 네이티브 릴리스 빌드가 Metro 대신 Rattlepack을 사용합니다.
+
+```js
+// react-native.config.js
+module.exports = {
+  commands: require('rattlepack/commands.cjs'),
+};
+```
+
+```sh
+# ios/.xcode.env
+export CLI_PATH="$PROJECT_DIR/../node_modules/react-native/cli.js"
+```
+
+Gradle은 기본 설정이라면 바꿀 것이 없습니다. [자세한 설정과 Metro로 되돌리는 방법](docs/react-native-cli.md)을 참고하세요.
+
 ### 프로덕션 번들 만들기
 
 ```sh

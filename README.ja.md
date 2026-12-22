@@ -119,6 +119,24 @@ Rocket.Chat 全体の JS バンドルは Metro より約 9% 小さくなりま�
 
 別のパッケージマネージャーを使う場合は、`npx rattlepack` を `pnpm exec rattlepack` または `yarn rattlepack` に置き換えてください。
 
+### React Native CLI と組み合わせて使う
+
+アプリにコマンドを登録すると、`react-native start`、`run-ios`、`run-android` とネイティブのリリースビルドが Metro の代わりに Rattlepack を使います。
+
+```js
+// react-native.config.js
+module.exports = {
+  commands: require('rattlepack/commands.cjs'),
+};
+```
+
+```sh
+# ios/.xcode.env
+export CLI_PATH="$PROJECT_DIR/../node_modules/react-native/cli.js"
+```
+
+Gradle は既定の設定なら変更不要です。[設定の詳細と Metro に戻す方法](docs/react-native-cli.md)を参照してください。
+
 ### 本番用バンドルを生成する
 
 ```sh

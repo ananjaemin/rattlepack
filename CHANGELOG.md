@@ -2,7 +2,30 @@
 
 ## Unreleased
 
-These three cases used to build without a warning and load the wrong file.
+**React Native CLI.** `rattlepack/commands.cjs` provides `start` and `bundle`
+for `react-native.config.js`, so `run-ios`, `run-android` and native release
+builds can run without Metro. See [setup](docs/react-native-cli.md).
+
+Running the React Native 0.89.1 template on a simulator exposed output that
+built without a warning and failed in the app:
+
+- Closures created in a loop all saw the last value, because Hermes gives `let`
+  and `const` one binding for the whole loop. The template showed a white screen.
+  Block scoping is now lowered, as Metro does.
+- Native components had no static view configs, so events that only native code
+  declares were not registered. Codegen now runs on their specs.
+- Async generators are lowered. Hermes refuses to compile them.
+- Unminified release bundles no longer contain development-only branches.
+
+The dev server:
+
+- Saving a file outside the bundle, or saving through a temporary file as vim
+  and `sed -i` do, no longer reloads the app and loses its state.
+- Build errors are printed in the terminal, not only in the app.
+- `/status` names the project, so `run-ios` and `run-android` reuse the server.
+- `10.0.2.2` is accepted, so Android emulators need no port forwarding.
+
+These three package cases used to build without a warning and load the wrong file.
 
 - `false` entries in `react-native` and `browser` maps now give an empty module.
   Node-only files are no longer bundled in their place.

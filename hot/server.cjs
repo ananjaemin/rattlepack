@@ -31,7 +31,7 @@ function snapshot({sections,graph,opts,main,refs}) {
     'globalThis.__rattleReload=function(){__r('+settings+').default.reload()};\n';
   const disableMetro = hmr == null ? '' :
     '(function(c){c.setup=c.enable=c.disable=c.registerBundle=function(){};})(__r('+hmr+').default);\n';
-  return {sections, refs, files, parents, inputs:[...graph.dependencies.keys()], entryId:opts.createModuleId(main),
+  return {sections, refs, files, parents, inputs:new Set(graph.dependencies.keys()), entryId:opts.createModuleId(main),
     hooks:hooks + disableMetro, revision:randomUUID(), dirty:false};
 }
 
@@ -74,7 +74,38 @@ async function patch(state, paths) {
   state.dirty = true;
   const baseRevision = state.revision;
   state.revision = randomUUID();
+  return update(state,baseRevision,modules);
+}
+
+function update(state, baseRevision, modules) {
   return {type:'update', baseRevision, modules, inverseDependencies:inverseFor(modules.map(m=>m[0]),state.parents)};
+}
+
+// Files outside the graph can still change what an import resolves to, so they
+// need a rebuild. Most change nothing: an editor's temporary file, a README.
+function relevant(state, file) {
+  if (state.inputs.has(file)) return true;
+  for (const asset of state.assets.values()) if (asset.file === file) return true;
+  // Xcode and Gradle write thousands of files next to the app.
+  if (/\/(ios\/(build|Pods)|android\/(.*\/)?(build|\.gradle|\.cxx))(\/|$)/.test(file)) return false;
+  if (fs.existsSync(file)) return true;
+  for (const input of state.inputs) if (input.startsWith(file+path.sep)) return true;
+  return false;
+}
+
+// What a client on the previous build needs to reach the next one. Null means
+// a reload: the modules, their imports or something other than app code changed.
+function compare(previous, next) {
+  const fixed = ({sections:{pre,post,modules},refs,entryId}) =>
+    JSON.stringify([entryId,pre,post,modules.map(([id])=>[id,refs.get(id)])]);
+  if (fixed(previous) !== fixed(next)) return null;
+  const app = new Set([...next.files.values()].map(meta=>meta.id));
+  const modules = next.sections.modules.filter(([,code],i)=>code !== previous.sections.modules[i][1]);
+  if (!modules.length) {
+    next.revision = previous.revision;
+    return {type:'unchanged'};
+  }
+  return modules.every(([id])=>app.has(id)) ? update(next,previous.revision,modules) : null;
 }
 
 async function start({root,port=8081,entry='index.js',workers=4,watch=true,watchFolders=[],resetCache=false}) {
@@ -83,6 +114,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
   const states = new Map();
   let work = Promise.resolve(), timer, closing = false;
   const pending = new Set(), watchers = [];
+  let queued = false;
   // macOS can delay recursive directory events. Watch a bounded set of
   // app files directly too, retaining recursive coverage for moves and adds.
   const fast = new Map();
@@ -206,34 +238,42 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
       clientSource({...route,revision})};
   })});
 
-  function change(paths) {
-    return enqueue(async () => {
-      for (const [platform,state] of states) {
-        const changed = new Set([...(state.failed ?? []), ...paths]);
-        try {
-          const update = await patch(state,[...changed]);
-          if (update?.type === 'unchanged') { state.failed = null; continue; }
-          if (!update) await fresh(platform);
-          else for (const file of changed) track(file);
-          state.failed = null;
-          transport.broadcast({entry,platform,revision:states.get(platform).revision,
-            ...(update ?? {type:'reload'})});
-        } catch (error) {
-          state.failed = changed;
-          transport.broadcast({entry,platform,type:'error',message:error.message});
-        }
+  async function apply(paths) {
+    for (const [platform,state] of states) {
+      const changed = new Set([...(state.failed ?? []), ...paths.filter(file=>relevant(state,file))]);
+      if (!changed.size) continue;
+      try {
+        let message = await patch(state,[...changed]);
+        if (message) for (const file of changed) track(file);
+        else message = compare(state,await fresh(platform));
+        state.failed = null;
+        if (message?.type === 'unchanged') continue;
+        transport.broadcast({entry,platform,revision:states.get(platform).revision,
+          ...(message ?? {type:'reload'})});
+      } catch (error) {
+        state.failed = changed;
+        console.error('[Rattlepack] '+error.message);
+        transport.broadcast({entry,platform,type:'error',message:error.message});
       }
-    });
+    }
   }
+  const change = paths => enqueue(()=>apply(paths));
   function observe(dir,file) {
     if (closing || file && /(^|\/)(\.git|\.darwin|node_modules)(\/|$)/.test(file)) return;
     if (file && /(^|\/)(\.watchman-cookie-|\.metro-health-check|\.DS_Store)/.test(file)) return;
     pending.add(file ? path.join(dir,file) : dir);
     if (!timer) timer = setTimeout(() => {
       timer = null;
-      const batch = [...pending];
-      pending.clear();
-      change(batch).catch(console.error);
+      if (queued) return;
+      queued = true;
+      // Read the set when the work starts, so that events arriving during a
+      // build share one rebuild.
+      enqueue(() => {
+        queued = false;
+        const batch = [...pending];
+        pending.clear();
+        return apply(batch);
+      }).catch(console.error);
     },2);
   }
   async function close() {

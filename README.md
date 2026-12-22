@@ -119,6 +119,24 @@ Both tools use the same Hermes flags per row. A JS VM with mocked native modules
 
 Replace `npx rattlepack` with `pnpm exec rattlepack` or `yarn rattlepack` if you use another package manager.
 
+### Use it with the React Native CLI
+
+Add the commands to your app, and `react-native start`, `run-ios`, `run-android` and native release builds use Rattlepack instead of Metro.
+
+```js
+// react-native.config.js
+module.exports = {
+  commands: require('rattlepack/commands.cjs'),
+};
+```
+
+```sh
+# ios/.xcode.env
+export CLI_PATH="$PROJECT_DIR/../node_modules/react-native/cli.js"
+```
+
+Gradle needs no change by default. See [setup details and how to switch back](docs/react-native-cli.md).
+
 ### Build production bundles
 
 ```sh

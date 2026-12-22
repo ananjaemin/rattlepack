@@ -24,6 +24,31 @@ done
 RATTLEPACK_RN_ROOT="$app" node --test test/hot-runtime.test.cjs
 node scripts/check-rn.cjs "$fixture"
 
+# Build through the React Native CLI with the flags Xcode and Gradle pass, then
+# compile and compose the maps as their scripts do. Assets must match Metro's.
+ln -s "$PWD" "$app/node_modules/rattlepack"
+echo "module.exports = {commands: require('rattlepack/commands.cjs')};" > "$app/react-native.config.js"
+for platform in ios android; do
+  out="$fixture/cli-$platform"
+  mkdir -p "$out/assets"
+  flags=(--config-cmd "node cli.js config")
+  [[ $platform == ios ]] || flags=(--verbose)
+  (
+    cd "$app"
+    node node_modules/react-native/cli.js bundle --entry-file index.js --platform "$platform" \
+      --dev false --minify false --reset-cache --bundle-output "$out/main.js" \
+      --assets-dest "$out/assets" --sourcemap-output "$out/main.map" "${flags[@]}"
+    node_modules/hermes-compiler/hermesc/osx-bin/hermesc -w -emit-binary -O -output-source-map \
+      -out "$out/main.hbc" "$out/main.js"
+    node node_modules/react-native/scripts/compose-source-maps.js \
+      "$out/main.map" "$out/main.hbc.map" -o "$out/composed.map"
+  )
+  test -s "$out/composed.map"
+  diff -r "$fixture/$platform-assets" "$out/assets"
+  # Codegen must have run on the native components of installed packages.
+  grep -Fq 'uiViewClassName: "RNCSafeAreaProvider"' "$out/main.js"
+done
+
 # Remove the template's Metro installation before testing the default engine.
 # The preload also catches accidental loads from nested or parent directories.
 mkdir "$fixture/metro-packages" "$fixture/rn-metro-packages"
