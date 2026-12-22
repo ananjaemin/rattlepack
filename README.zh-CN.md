@@ -45,7 +45,7 @@ pnpm exec rattlepack setup
 pnpm exec rattlepack doctor
 ```
 
-**Yarn**（需要 `node-modules` 链接器）
+**Yarn**（需要 `node-modules` 或 `pnpm` 链接器）
 
 ```sh
 yarn add -D rattlepack@alpha

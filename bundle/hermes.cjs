@@ -2,15 +2,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const {createRequire} = require('node:module');
 const {execFileSync} = require('node:child_process');
+const {packageDir} = require('./packages.cjs');
 
 // Always use the application's compiler. A different Hermes version can
 // produce bytecode that its native runtime refuses to load.
 function bytecode(root,code,compact=false) {
-  const app = createRequire(path.join(root,'package.json'));
-  const compiler = path.join(path.dirname(app.resolve('hermes-compiler/package.json')),
-    'hermesc','osx-bin','hermesc');
+  const compiler = path.join(packageDir(root,'hermes-compiler'),'hermesc','osx-bin','hermesc');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'rp-hermes-'));
   try {
     const input = path.join(dir,'app.js');

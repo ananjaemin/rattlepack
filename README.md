@@ -45,7 +45,7 @@ pnpm exec rattlepack setup
 pnpm exec rattlepack doctor
 ```
 
-**Yarn** (with the `node-modules` linker)
+**Yarn** (with the `node-modules` or `pnpm` linker)
 
 ```sh
 yarn add -D rattlepack@alpha
