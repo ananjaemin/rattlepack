@@ -65,7 +65,10 @@ the release build, without Metro.
 - [x] Launch the RN 0.89 template from a release bundle on an iOS simulator and
   an Android emulator.
 - [ ] Launch it on one physical device each.
-- [ ] Automate the simulator and emulator check. It was done by hand.
+- [x] Automate the simulator and emulator check. [One script](scripts/device/run.sh)
+  runs the release build, then edits a development build while it runs. CI does
+  both on iOS. On Android it covers only the release build, because the hosted
+  Mac runners cannot start an emulator and Rattlepack only runs on a Mac.
 - [x] Export `start` and `bundle` commands for `react-native.config.js` that
   accept the flags Xcode and Gradle pass.
 - [x] Set `CLI_PATH` in Xcode. By default RN 0.89 calls its own bundle script
@@ -207,12 +210,12 @@ its test is missing.
 | JS source maps | Partial | Bytecode, dev server, `/symbolicate` |
 | Polyfills and app registration | Partial | Run on a simulator and an emulator with the template only |
 | Fast Refresh | Partial | Physical devices, reconnects, project Babel |
-| Incremental JS equals clean build | Partial | Renames, `package.json` edits, maps and assets are not covered |
+| Incremental JS equals clean build | Partial | Maps and assets are not covered |
 | Transform cache | Partial | Some Babel plugin inputs are not tracked, see [the limits](docs/babel-cache.md) |
 | Cache corruption and atomic writes | Done | |
-| Metro comparison | Partial | Only the resolver and `--engine metro` |
+| Metro comparison | Partial | The template, RNTester and small cases, without drawing anything |
 | Babel and Worklets | Partial | Production only, tested with stubs |
-| React Native CLI, Xcode, Gradle | Partial | Checked with the 0.89.1 template by hand |
+| React Native CLI, Xcode, Gradle | Partial | Checked with the 0.89.1 template only |
 | DevTools, LAN | Missing | |
 | Expo | Missing | |
 | Proofs | Partial | Not in CI, mostly models |

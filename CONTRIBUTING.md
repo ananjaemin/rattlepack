@@ -47,6 +47,16 @@ compiles the JavaScript with Hermes, compares compatibility output with Metro,
 then verifies an edit with a warm cache. It removes its temporary app on exit.
 The template version is pinned. Its transitive dependencies may change.
 
+`scripts/device/run.sh ios` and `scripts/device/run.sh android` run the template
+on a real runtime. They launch a release build, then a development build that is
+edited twice, with a broken save in between, and check that component state
+survives. The dev server uses port 8081, which must be free. `ios` creates its
+own simulator and deletes it; closing its window shuts it down and fails the run.
+`android` installs `com.helloworld` on the device in `ANDROID_SERIAL` and removes
+it afterwards. `CHECK_OUT=<dir>` keeps the device log and a screenshot. The
+[workflow](.github/workflows/devices.yml) runs this on pull requests, except for
+the development build on Android.
+
 Keep Rattle in src and Node adapters in bundle or graph. Add regression cases
 for changed resolver semantics, graph invalidation or linker input handling.
 Compare incremental output to a fresh graph before publishing timings.
