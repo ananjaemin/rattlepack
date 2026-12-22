@@ -171,3 +171,32 @@ test('an app that loses the server ends up with the code on disk',{timeout:12000
   // Most rounds would pass with a reload for every edit too.
   assert.ok(updates > 0);
 });
+
+test('a long session does not collect watchers, sockets or workers',{timeout:120000},async t=>{
+  t.mock.method(console,'error',()=>{});
+  const {root,write} = project(t);
+  const handles = async () => {
+    await delay(100);
+    return process.getActiveResourcesInfo().filter(name=>name !== 'Timeout').length;
+  };
+  const before = await handles();
+  const server = await start({root,port:0,workers:2});
+  const app = launch(server.port);
+  t.after(app.close);
+  const round = async value => {
+    for (const text of [source(value),'const = ;',source(value+1)]) await server.change([write('a',text)]);
+    write('index','globalThis.values = {}; require("./a");'+(value%4 ? 'require("./b");' : 'require("./c");'));
+    await server.change([path.join(root,'index.js')]);
+    await app.load();
+    await until(()=>app.sockets.size === 1 && [...app.sockets][0].readyState === 1,()=>'No connection');
+  };
+  for (let i = 1; i <= 4; i++) await round(i*2);
+  const early = await handles();
+  for (let i = 5; i <= 14; i++) await round(i*2);
+  const late = await handles();
+  assert.ok(late <= early+2,early+' handles became '+late);
+  app.close();
+  await server.close();
+  const after = await handles();
+  assert.ok(after <= before+1,before+' handles before, '+after+' after');
+});
