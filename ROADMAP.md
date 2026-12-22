@@ -93,7 +93,7 @@ has no unexplained difference.
   with and without bundle mode.
 - [x] Show build errors in the app with their location.
 - [x] Answer `/symbolicate`, so LogBox shows source locations.
-- [ ] Connect React Native DevTools, and serve the source maps it needs.
+- [x] Connect React Native DevTools, and serve the source maps it needs.
 - [x] Verify Fast Refresh on a simulator and an emulator: state survives and
   errors recover.
 - [ ] Verify that a reconnect does not leave stale code.
@@ -210,7 +210,7 @@ its test is missing.
 | ESM and CommonJS interop, cycles | Done | |
 | Optional dependencies | Done | |
 | Assets | Partial | Custom extensions |
-| JS source maps | Partial | Bytecode, dev server, `/symbolicate` |
+| JS source maps | Partial | Bytecode |
 | Polyfills and app registration | Partial | Run with the template and one small Reanimated app, and not on an iPhone |
 | Fast Refresh | Partial | Physical devices, reconnects |
 | Incremental JS equals clean build | Partial | Maps and assets are not covered |
@@ -219,7 +219,8 @@ its test is missing.
 | Metro comparison | Partial | The template, RNTester and small cases, without drawing anything |
 | Babel and Worklets | Partial | Checked with one small Reanimated app by hand, the automated tests use stubs |
 | React Native CLI, Xcode, Gradle | Partial | Checked with the 0.89.1 template only |
-| DevTools, LAN | Missing | |
+| React Native DevTools | Partial | Checked by hand with 0.89.1 on a simulator and an emulator |
+| LAN | Missing | |
 | Expo | Missing | |
 | Proofs | Partial | Not in CI, mostly models |
 | License, contributing guide | Done | MIT |

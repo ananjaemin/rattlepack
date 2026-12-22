@@ -2,13 +2,14 @@
 const {parseArgs} = require('node:util');
 const fs = require('node:fs');
 const {start} = require('./server.cjs');
+const {listenForKeys} = require('./keys.cjs');
 const {ignoredConfig,warn} = require('../bundle/warnings.cjs');
 async function main() {
   const {values,positionals} = parseArgs({allowPositionals:true,options:{
     root:{type:'string',default:'.'},port:{type:'string',default:'8081'},
     workers:{type:'string',default:'4'},'watch-folder':{type:'string',multiple:true},
     'reset-cache':{type:'boolean'},babel:{type:'boolean'},worklets:{type:'boolean'},
-    polyfill:{type:'string',multiple:true},
+    polyfill:{type:'string',multiple:true},'no-interactive':{type:'boolean'},
   }});
   const entry = positionals[0] ?? 'index.js';
   if (positionals.length > 1 || !/^[\w-][\w.-]*\.[jt]sx?$/.test(entry))
@@ -20,7 +21,12 @@ async function main() {
   const server = await start({entry,root,watchFolders,port:Number(values.port),workers:Number(values.workers),
     resetCache:values['reset-cache'],babel:values.babel,worklets:values.worklets,polyfills:values.polyfill});
   console.log('Rattlepack HMR http://127.0.0.1:' + server.port + '/' + entry + '.bundle?platform=ios');
-  const stop = () => server.close().catch(console.error);
+  let keys;
+  const stop = () => {
+    keys?.close();
+    server.close().catch(console.error);
+  };
+  if (!values['no-interactive']) keys = listenForKeys({port:server.port,send:server.send,stop});
   process.once('SIGINT',stop);
   process.once('SIGTERM',stop);
 }

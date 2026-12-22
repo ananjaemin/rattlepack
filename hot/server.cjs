@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {setTimeout:delay} = require('node:timers/promises');
-const {createBundler,link} = require('../bundle/index.cjs');
+const {bundle,createBundler,link} = require('../bundle/index.cjs');
 const {compile} = require('../transform/engine.cjs');
 const {workletFile} = require('../standalone/index.cjs');
 const {transformWorker} = require('./worker.cjs');
@@ -12,6 +12,7 @@ const {listen,clientSource} = require('./transport.cjs');
 const {indexAssets} = require('./assets.cjs');
 const {createSymbolicator} = require('./symbolicate.cjs');
 const {logBox,response} = require('./errors.cjs');
+const {createDevTools} = require('./devtools.cjs');
 const {runtimeSource,hooksSource} = require('./runtime.cjs');
 const {unwatched,warn} = require('../bundle/warnings.cjs');
 
@@ -65,8 +66,8 @@ async function patch(state, paths) {
     if (!result || result.dependencies.length !== meta.keys.length ||
         result.dependencies.some((d,i) => (d.data ?? d).key !== meta.keys[i])) return null;
     if (result.code === meta.body) return false;
-    const deps = state.refs.get(meta.id);
-    const code = result.code.slice(0,-2) + ',' + meta.id + ',' + JSON.stringify(deps) + ');';
+    // The ID, the imports and the name after the body stay the same.
+    const code = result.code.slice(0,-2) + state.sections.modules[meta.slot][1].slice(meta.body.length-2);
     return {meta,code,source,body:result.code};
   }));
   if (updates.some(item => item === null)) return null;
@@ -99,6 +100,16 @@ function relevant(state, file) {
   if (fs.existsSync(file)) return true;
   for (const input of state.inputs) if (input.startsWith(file+path.sep)) return true;
   return false;
+}
+
+// Worklets runs the bundle on its own runtimes too, where nothing of React
+// Native is loaded. Only the main runtime, number 1, takes updates.
+// The address names the revision, so that an error or a breakpoint in an app that
+// was not reloaded still refers to the code it runs.
+function ending({host,platform,entry,revision},hooks) {
+  const address = type => 'http://'+host+'/'+entry.replace(/\.js$/,'')+'.'+type+'?platform='+platform+'&revision='+revision;
+  return '\nif((globalThis.__RUNTIME_KIND??1)===1){\n'+runtimeSource()+hooks+clientSource({host,platform,entry,revision})+
+    '}\n//# sourceMappingURL='+address('map')+'\n//# sourceURL='+address('bundle')+'\n';
 }
 
 // What a client on the previous build needs to reach the next one. Null means
@@ -272,6 +283,19 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
     }
     return state;
   }
+  const getMap = ({update,revision}) => {
+    if (update) return symbols.updateMap(update);
+    const build = async platform => {
+      let captured;
+      const {map} = await bundle({root,entry,platform,workers,engine:'rattle',dev:true,minify:false,
+        babel,worklets,polyfills,sourceMap:'index.map',capture:info => { captured = info; }});
+      const {sections,graph,opts} = captured;
+      return {sections,map,paths:new Map([...graph.dependencies.keys()].map(file=>[opts.createModuleId(file),file]))};
+    };
+    const make = () => symbols.bundleMap(revision,build);
+    // The Worklets plugin writes files that an edit reads at the same time.
+    return worklets ? enqueue(make) : make();
+  };
   const getAsset = route => states.get(route.platform)?.assets.get(route.asset);
   async function current(platform) {
     try { return states.get(platform) ?? await fresh(platform); }
@@ -280,19 +304,19 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
       throw Object.assign(error,{response:response(error.message)});
     }
   }
-  const transport = await listen({port, root, getAsset, symbolicate:symbols.symbolicate, getBundle:route => enqueue(async () => {
+  const transport = await listen({port, root, getAsset, getMap, getScript:symbols.script, getDevTools:createDevTools(root),
+    symbolicate:symbols.symbolicate, getBundle:route => enqueue(async () => {
     if (route.entry !== entry) throw Error('Unexpected entry');
     const state = await current(route.platform);
     if (state.dirty) {
       state.code = link(state.entryId,state.sections,state.refs);
       state.dirty = false;
     }
-    const revision = state.revision;
-    symbols.served(route.platform,state,mapped(route.platform));
-    // Worklets runs the bundle on its own runtimes too, where nothing of React
-    // Native is loaded. Only the main runtime, number 1, takes updates.
-    return {revision,code:state.code + '\nif((globalThis.__RUNTIME_KIND??1)===1){\n' + runtimeSource() + state.hooks +
-      clientSource({...route,revision}) + '}\n'};
+    const {revision,entryId,refs,sections} = state;
+    const end = host => ending({...route,host,revision},state.hooks);
+    const kept = {...sections,modules:sections.modules.slice()};
+    symbols.served(route.platform,state,mapped(route.platform),host=>link(entryId,kept,refs)+end(host));
+    return {revision,code:state.code+end(route.host)};
   })});
 
   async function apply(paths) {
@@ -380,7 +404,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
         }
       }
     }
-    return {port:transport.port,change,close};
+    return {port:transport.port,send:transport.send,change,close};
   } catch (error) { await close(); throw error; }
 }
 module.exports = {start,patch,inverseFor};

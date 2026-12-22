@@ -49,6 +49,9 @@ The dev server:
   The error disappears when the file is fixed.
 - Errors thrown by the app show the original file and line, also after an edit. See
   [errors in the app](docs/hot.md#errors-in-the-app).
+- React Native DevTools connects, with the original files, breakpoints and links from
+  the console. `r`, `d` and `j` in the terminal reload the app, open its dev menu and
+  open DevTools. See [the keys](docs/hot.md#keys-and-react-native-devtools).
 - A file read while it is still being written no longer shows a syntax error that
   is not in the file.
 - `/status` names the project, so `run-ios` and `run-android` reuse the server.
@@ -67,6 +70,8 @@ Running Reanimated 4 in an app exposed two release bugs:
   bytecode 0.4%.
 - `--worklets` bundles did not start with Worklets 0.14, which needs
   `require.resolveWeak`. It is now supported with a path known at build time.
+- Source maps of bundles made with `--worklets` name the original file of a worklet. They
+  pointed at a source that the map did not have.
 
 These three package cases used to build without a warning and load the wrong file.
 

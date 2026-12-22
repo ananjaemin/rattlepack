@@ -14,7 +14,7 @@ Rattlepack · React Native tools for Apple Silicon
 
   setup
   doctor
-  start [ENTRY] [--root DIR --watch-folder DIR --port 8081 --workers 4 --babel --worklets --polyfill MODULE --reset-cache]
+  start [ENTRY] [--root DIR --watch-folder DIR --port 8081 --workers 4 --babel --worklets --polyfill MODULE --reset-cache --no-interactive]
   bundle [ENTRY] [--engine rattle|metro] --out FILE [--root DIR --platform ios|android --assets DIR --map FILE --hbc FILE --hbc-compact --babel --worklets --polyfill MODULE --dev --no-minify --reset-cache --watch --watch-folder DIR]
   resolve REQUEST --from FILE --platform PLATFORM [--import]
   batch FILE [--profile]

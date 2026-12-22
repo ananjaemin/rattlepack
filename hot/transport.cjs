@@ -4,6 +4,7 @@ const {serveAsset} = require('./assets.cjs');
 const http = require('node:http');
 const {once} = require('node:events');
 const {WebSocketServer, WebSocket} = require('ws');
+const devTools = require('./devtools.cjs');
 
 function target(entry, platform) {
   if (!['ios', 'android'].includes(platform) || !entry || entry.length > 512 ||
@@ -17,9 +18,14 @@ function parse(req, port) {
   // Android emulators reach this machine's loopback through 10.0.2.2. Their
   // native WebSocket implementation may set Origin automatically.
   if (!['localhost', '127.0.0.1', '10.0.2.2'].some(name => host === name + ':' + port) ||
-      (origin !== undefined && origin !== 'http://' + host) ||
-      req.headers['sec-fetch-site'] !== undefined) return null;
+      (origin !== undefined && origin !== 'http://' + host)) return null;
   const [path, query] = req.url.split('?');
+  const site = req.headers['sec-fetch-site'];
+  // The debugger is the only page that a browser may open here. The page itself
+  // reads the source maps.
+  const page = devTools.paths.test(path);
+  if (site !== undefined && site !== 'same-origin' && !(page && site === 'none')) return null;
+  if (page) return {devTools:path};
   if (req.method === 'POST' && path === '/symbolicate') return {symbolicate:true};
   if (req.method !== 'GET') return null;
   const params = new URLSearchParams(query);
@@ -31,14 +37,20 @@ function parse(req, port) {
     return {asset,platform,hash:params.get('hash')};
   }
   if (path === '/status') return {status:true};
+  if (path === '/message') return {message:true};
+  const [, update, kind] = /^\/rattle-hot\/([^/]+\/-?\d+)\.(js|map)$/.exec(path) ?? [];
+  if (update) return {[kind === 'js' ? 'script' : 'map']:{update, host}};
   if (path === '/rattle-hot') {
     const revision = params.get('revision');
     const route = target(params.get('entry'), platform);
     return route && revision ? {...route, revision} : null;
   }
-  if (!path.startsWith('/') || !path.endsWith('.bundle')) return null;
-  const name = path.slice(1, -7);
-  return target(/\.[jt]sx?$/.test(name) ? name : name + '.js', platform);
+  const [, name, type] = /^\/(.+)\.(bundle|map)$/.exec(path) ?? [];
+  if (!name) return null;
+  const route = target(/\.[jt]sx?$/.test(name) ? name : name + '.js', platform);
+  const revision = params.get('revision');
+  if (!route || type === 'bundle' && !revision) return route;
+  return {[type === 'bundle' ? 'script' : 'map']:{revision, host}};
 }
 
 // React Native posts a stack and waits for the same stack with source positions.
@@ -59,7 +71,7 @@ async function answer(req, res, symbolicate) {
   res.end(result);
 }
 
-async function listen({port = 8081, root = '', getBundle, getAsset, symbolicate}) {
+async function listen({port = 8081, root = '', getBundle, getAsset, getScript, getMap, symbolicate, getDevTools}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('Invalid port');
   const revisions = new Map();
   // A client can miss the first edit between the initial GET and WS open.
@@ -68,17 +80,33 @@ async function listen({port = 8081, root = '', getBundle, getAsset, symbolicate}
   // A client that connects while the build is broken runs the last good one.
   const errors = new Map();
   const server = http.createServer(async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     const route = parse(req, port);
-    if (!route || route.revision) return res.writeHead(403).end('Forbidden');
+    const tools = route?.devTools && getDevTools?.(port);
+    if (tools) {
+      return tools.middleware(req, res, error => {
+        if (res.headersSent) res.destroy();
+        else res.writeHead(error?.status ?? (error ? 500 : 404)).end();
+      });
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    if (!route || route.revision || route.message) return res.writeHead(403).end('Forbidden');
+    if (route.devTools) return res.writeHead(404).end('This project has no React Native DevTools');
     if (route.asset) return serveAsset(getAsset?.(route),route.hash,res);
     if (route.symbolicate) {
       return answer(req, res, symbolicate).catch(error => {
         if (res.headersSent) res.destroy();
         else res.writeHead(500).end(String(error.message));
       });
+    }
+    if (route.script || route.map) {
+      let body;
+      try { body = await (route.map ? getMap?.(route.map) : getScript?.(route.script)); }
+      catch (error) { return res.writeHead(500).end(String(error.message)); }
+      if (!body) return res.writeHead(404).end('Not found');
+      res.setHeader('Content-Type', (route.map ? 'application/json' : 'application/javascript') + '; charset=utf-8');
+      return res.end(body);
     }
     if (route.status) {
       // run-ios and run-android reuse a server only when this matches the app.
@@ -101,8 +129,19 @@ async function listen({port = 8081, root = '', getBundle, getAsset, symbolicate}
     }
   });
   const sockets = new WebSocketServer({noServer:true, maxPayload:1024});
+  // React Native listens here for commands, even while no bundle is running.
+  const apps = new WebSocketServer({noServer:true, maxPayload:1024 * 1024});
+  const inspectors = new Set();
   server.on('upgrade', (req, socket, head) => {
     const route = parse(req, port);
+    const inspector = route?.devTools && getDevTools?.(port)?.websocketEndpoints[route.devTools];
+    if (inspector) {
+      inspectors.add(inspector);
+      return inspector.handleUpgrade(req, socket, head, ws => inspector.emit('connection', ws, req));
+    }
+    if (route?.message) {
+      return apps.handleUpgrade(req, socket, head, ws => ws.on('error', () => ws.terminate()));
+    }
     if (!route?.revision) return socket.destroy();
     sockets.handleUpgrade(req, socket, head, ws => {
       ws.on('error', () => ws.terminate());
@@ -130,6 +169,10 @@ async function listen({port = 8081, root = '', getBundle, getAsset, symbolicate}
   port = server.address().port;
   return {
     port,
+    send(method) {
+      for (const ws of apps.clients) ws.send(JSON.stringify({version:2, method}));
+      return apps.clients.size;
+    },
     broadcast(message) {
       const {key} = target(message.entry, message.platform);
       let payload;
@@ -158,8 +201,10 @@ async function listen({port = 8081, root = '', getBundle, getAsset, symbolicate}
     async close() {
       const closed = new Promise(resolve => server.close(resolve));
       server.closeAllConnections();
-      for (const ws of sockets.clients) ws.terminate();
-      sockets.close();
+      for (const endpoint of [sockets, apps, ...inspectors]) {
+        for (const ws of endpoint.clients) ws.terminate();
+        endpoint.close();
+      }
       await closed;
     },
   };

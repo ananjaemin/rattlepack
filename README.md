@@ -176,7 +176,7 @@ The last command assumes a `packages` directory next to the app. The graph comes
 
 - The React Native 0.89.1 template was checked on an iOS simulator and an Android emulator: release rendering, and component state after an HMR update. The release build was also launched on an Android phone. No iPhone has been checked.
 - The dev server ignores your project’s Babel configuration unless you [pass `--babel`](docs/hot.md#babel-and-worklets).
-- Debugger connections, LAN serving and custom Metro serializers are not supported.
+- LAN serving and custom Metro serializers are not supported.
 - [Setup](scripts/setup.sh) downloads a community Rattle compiler and runtime and checks their SHA-256 digests. The native binary is built with `--unproved`, so it carries no formal guarantee.
 - Use Rattlepack only with projects you trust. Builds and HMR run project code.
 
