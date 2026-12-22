@@ -52,6 +52,7 @@ The dev server:
 - React Native DevTools connects, with the original files, breakpoints and links from
   the console. `r`, `d` and `j` in the terminal reload the app, open its dev menu and
   open DevTools. See [the keys](docs/hot.md#keys-and-react-native-devtools).
+- A build error that is fixed while the app is disconnected no longer stays on screen.
 - A file read while it is still being written no longer shows a syntax error that
   is not in the file.
 - `/status` names the project, so `run-ios` and `run-android` reuse the server.

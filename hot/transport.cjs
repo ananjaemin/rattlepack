@@ -214,6 +214,7 @@ async function listen({port = 8081, root = '', getBundle, getAsset, getScript, g
 function client(global, options) {
   var revision = options.revision;
   var stopped = false;
+  var broken = false;
   var retry = 250;
   var updates = 'http://' + options.host + '/rattle-hot/';
   var base = 'ws://' + options.host + '/rattle-hot?platform=' + options.platform + '&entry=' + encodeURIComponent(options.entry);
@@ -234,7 +235,13 @@ function client(global, options) {
     var ws;
     try { ws = new global.WebSocket(base + '&revision=' + encodeURIComponent(revision)); }
     catch (error) { reconnect(); return; }
-    ws.onopen = function () { retry = 250; };
+    ws.onopen = function () {
+      retry = 250;
+      // The build may have been fixed while the app was disconnected. The server
+      // repeats an error that is still there.
+      if (broken && global.__rattleClear) global.__rattleClear();
+      broken = false;
+    };
     ws.onclose = reconnect;
     ws.onmessage = function (event) {
       if (stopped) return;
@@ -242,8 +249,9 @@ function client(global, options) {
         var msg = JSON.parse(event.data);
         // An update replaces the code that the shown errors belong to.
         if (global.__rattleClear) global.__rattleClear();
+        broken = msg.type === 'error';
         if (msg.type === 'clear') return;
-        if (msg.type === 'error') { report(msg.message); return; }
+        if (broken) { report(msg.message); return; }
         if (msg.type === 'update' && (msg.baseRevision == null || msg.baseRevision === revision) &&
             global.__rattleApply(msg, updates + encodeURIComponent(msg.revision) + '/')) {
           revision = msg.revision;
