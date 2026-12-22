@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const {createRequire} = require('node:module');
 const {checkOutputs,mapUrl,protectSources} = require('./paths.cjs');
 const {createBundler} = require('./index.cjs');
+const {ignoredConfig,unwatched,warn} = require('./warnings.cjs');
 
 function write(output, data) {
   const dir = path.dirname(output);
@@ -44,15 +45,18 @@ async function main() {
   const outputs = [out, sourceMap, assets,hbc].filter(Boolean);
   checkOutputs(path.resolve(root, entry), outputs);
   process.chdir(root);
+  if (values.engine!=='metro') warn(ignoredConfig(root,{babel:values.babel || values.worklets}));
   const build = createBundler(root);
   const options = {root,entry,babel:values.babel,worklets:values.worklets,polyfills:values.polyfill,
       sourceMapUrl: sourceMap && mapUrl(out,sourceMap),
       restoreGraph: graph => {
         protectSources(graph,[out,sourceMap,hbc]);
+        warn(outside(graph.dependencies.keys()));
         trackSources(graph,true);
       },
       capture: ({graph}) => {
         protectSources(graph,[out,sourceMap,hbc]);
+        if (values.watch) warn(outside(graph.dependencies.keys()));
         if (session) trackSources(graph);
       },
       engine:values.engine, platform: values.platform, workers: Number(values.workers),
@@ -88,6 +92,7 @@ async function main() {
     .map(file => fs.realpathSync(file)).sort((a,b) => a.length - b.length)
     .filter((file,i,all) => !all.slice(0,i).some(p => file === p || file.startsWith(p + path.sep)));
   checkOutputs(path.resolve(root, entry), outputs, roots);
+  const outside = unwatched(roots);
   // Bound the number of direct file handles. The recursive watchers still
   // cover the whole project, new files and atomic replacements.
   const direct = new Map();

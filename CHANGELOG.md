@@ -43,6 +43,10 @@ Also fixed:
   at runtime, now fail the build with their location. They used to build without a
   warning and throw in the app. As in Metro, `require()` inside a package still
   builds and throws only if it runs. Joined strings such as `'./' + 'a'` work.
+- `start` and `bundle` warn when the project has a Babel or Metro configuration
+  that they do not use, unless it is the one from the React Native template.
+- `start` and `bundle --watch` name packages outside the watched folders, where
+  edits can be missed.
 - On a busy Mac, a build could occasionally hang because the native linker missed
   the end of its input.
 

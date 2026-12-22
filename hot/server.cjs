@@ -9,6 +9,7 @@ const {compile} = require('../transform/engine.cjs');
 const {listen,clientSource} = require('./transport.cjs');
 const {indexAssets} = require('./assets.cjs');
 const {runtimeSource} = require('./runtime.cjs');
+const {unwatched,warn} = require('../bundle/warnings.cjs');
 
 function snapshot({sections,graph,opts,main,refs}) {
   const files = new Map(), parents = new Map();
@@ -133,6 +134,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
   root = fs.realpathSync(root);
   const build = createBundler(root);
   const states = new Map();
+  const outside = unwatched([root,...watchFolders].map(dir=>fs.realpathSync(dir)));
   let work = Promise.resolve(), timer, closing = false;
   const pending = new Set(), watchers = [];
   let queued = false;
@@ -232,6 +234,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
     state.code = result.code;
     state.assets = indexAssets(result.assets);
     states.set(platform,state);
+    if (watch) warn(outside(state.inputs));
     refreshPolls();
     // A structural change can orphan watched files. Keep watches that are
     // still used by either platform, freeing slots for newly imported files.

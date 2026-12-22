@@ -43,6 +43,11 @@ builds, add them to `EXTRA_PACKAGER_ARGS` in Xcode and to `extraPackagerArgs` in
 the `react` block of `android/app/build.gradle`. The dev server does not run the
 project's Babel configuration yet.
 
+Both commands print a warning when the app has a `babel.config.js` or
+`metro.config.js` they do not use. The files from the React Native template cause
+no warning. In a monorepo, `start` also names workspace packages it does not
+watch. Pass their folders with `--watchFolders`.
+
 Hermes compilation and source map composition stay with React Native's own
 scripts, so crash reporting tools that hook into them see the usual files.
 

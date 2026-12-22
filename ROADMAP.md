@@ -49,7 +49,7 @@ the release build, without Metro.
   `exports` differ.
 - [x] Fail the build for `require.context` and computed `require`. Both used to
   fail only when the app ran.
-- [ ] Warn when a project has a Babel or Metro configuration that the default
+- [x] Warn when a project has a Babel or Metro configuration that the default
   engine ignores, and when a dependency lies outside the watched folders.
 
 **An independent reference**
