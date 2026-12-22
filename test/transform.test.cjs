@@ -50,16 +50,17 @@ test('batch updates are atomic and preserve the previous graph on changed edges'
   const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'rp-update-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const files = ['a.ts','b.ts'].map(file=>path.join(dir,file));
-  const state = {files:new Map(files.map((file,i)=>[file,{slot:i,id:i,keys:[]}])),
+  const built = [0,1].map(id=>[id,'__d(f,'+id+',[]);']);
+  const state = {files:new Map(files.map((file,i)=>[file,{slot:i,id:i,keys:[],body:'__d(f);'}])),
     refs:new Map([[0,[]],[1,[]]]),parents:new Map([[0,[1]],[1,[0]]]),
-    sections:{modules:[]},revision:'base',platform:'android'};
+    sections:{modules:built},revision:'base',platform:'android'};
   fs.writeFileSync(files[0],'module.exports = 42');
   fs.writeFileSync(files[1],'require("x")');
   assert.equal(await patch(state,files),null);
   fs.writeFileSync(files[1],'const x: =');
   await assert.rejects(patch(state,files));
   assert.equal(state.revision,'base');
-  assert.deepEqual(state.sections.modules,[]);
+  assert.deepEqual(state.sections.modules,[0,1].map(id=>[id,'__d(f,'+id+',[]);']));
   fs.writeFileSync(files[1],'module.exports = Platform.OS');
   const update = await patch(state,files);
   assert.deepEqual({...inverseFor([0],state.parents)},{0:[1],1:[0]});

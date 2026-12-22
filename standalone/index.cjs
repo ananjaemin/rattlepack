@@ -9,6 +9,7 @@ const {openCache} = require('./cache.cjs');
 const {prelude} = require('./runtime.cjs');
 const {link} = require('../bundle/link.cjs');
 const {packageDir} = require('../bundle/packages.cjs');
+const {sourceFiles,contents} = require('../bundle/sources.cjs');
 const {at} = require('../transform/calls.cjs');
 
 const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
@@ -101,8 +102,9 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
     if (sourceMap && !replay) {
       if (output.sourcemap) {
         const map = typeof output.sourcemap === 'string' ? JSON.parse(output.sourcemap) : output.sourcemap;
-        maps.push({offset:{line:line+(output.compact?0:1),column:0},map:{...map,sources:[path.relative(root,file)],
-          sourcesContent:[fs.readFileSync(file,'utf8')]}});
+        const files = sourceFiles(file,map);
+        maps.push({offset:{line:line+(output.compact?0:1),column:0},map:{...map,
+          sources:files.map(name=>path.relative(root,name)),sourcesContent:files.map(contents)}});
       }
       line += code.split('\n').length;
     }

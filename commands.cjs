@@ -86,7 +86,7 @@ const start = {
     {name:'--max-workers <number>',description:'Number of workers, 4 by default'},
     {name:'--reset-cache, --resetCache',description:'Ignore cached transforms'},
     ...compiler,
-    {name:'--no-interactive',description:'Accepted for run-ios and run-android, there are no key commands'},
+    {name:'--no-interactive',description:'Turn off the key commands'},
   ],
   func(_argv,{root},args) {
     const flags = ['--root',args.projectRoot ?? root,
@@ -94,6 +94,7 @@ const start = {
     for (const folder of args.watchFolders ?? []) flags.push('--watch-folder',folder);
     if (args.maxWorkers) flags.push('--workers',args.maxWorkers);
     if (args.resetCache) flags.push('--reset-cache');
+    if (args.interactive===false) flags.push('--no-interactive');
     return run('start',[...flags,...compilerFlags(args)]);
   },
 };

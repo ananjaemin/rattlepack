@@ -1,13 +1,19 @@
 'use strict';
 
+// The text of an update. The app evaluates it, and the debugger asks the server
+// for it, so both need the same.
+function evaluated(code, url) {
+  return '(function(__d){' + code + '\n})\n//# sourceMappingURL=' + url + '.map';
+}
+
 // This function is serialized into a trusted development bundle. Keep it
 // independent of Node, CommonJS and the enclosing scope.
-function install(global) {
+function install(global, evaluated) {
   // The error handler and the debugger name an update after its address, which
   // tells the server where to look.
   function load(code, url) {
     const evaluate = global.globalEvalWithSourceUrl;
-    const factory = evaluate && evaluate('(function(__d){' + code + '\n})', url);
+    const factory = evaluate && evaluate(evaluated(code, url), url + '.js');
     return typeof factory === 'function' ? factory : Function('__d', code);
   }
   global.__rattleApply = function apply(update, address) {
@@ -32,7 +38,7 @@ function install(global) {
             pending.set(id, {factory, deps});
           }
         };
-        load(code, address + id + '.js')(capture);
+        load(code, address + id)(capture);
         if (calls !== 1 || !pending.has(id)) return false;
       }
       for (const [id, {factory, deps}] of pending) {
@@ -49,7 +55,7 @@ function install(global) {
 }
 
 function runtimeSource() {
-  return ';(' + install.toString() + ')(globalThis);\n';
+  return ';(' + install.toString() + ')(globalThis,' + evaluated.toString() + ');\n';
 }
 
 // Serialized as well. `ids` holds the module IDs of what React Native provides.
@@ -73,4 +79,4 @@ function hooksSource(ids) {
   return '(' + connect.toString() + ')(globalThis,' + JSON.stringify(ids) + ');\n';
 }
 
-module.exports = {runtimeSource, hooksSource};
+module.exports = {runtimeSource, hooksSource, evaluated};

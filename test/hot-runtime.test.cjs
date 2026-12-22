@@ -99,11 +99,12 @@ test('compiled TypeScript patch executes in the real Metro module registry',
     vm.runInContext(runtimeSource(),ctx);
     const source = n => 'module.hot.accept(); export const count: number = ' + n;
     const first = await compile(source(1),file,{dev:true});
-    vm.runInContext(first.code.slice(0,-2)+',7,[],"Counter.ts");',ctx);
+    const built = first.code.slice(0,-2)+',7,[],"Counter.ts");';
+    vm.runInContext(built,ctx);
     assert.equal(ctx.__r(7).count,1);
     fs.writeFileSync(file,source(2));
-    const update = await patch({files:new Map([[file,{slot:0,id:7,keys:[]}]]),
-      parents:new Map(),refs:new Map([[7,[]]]),sections:{modules:[]}},[file]);
+    const update = await patch({files:new Map([[file,{slot:0,id:7,keys:[],body:first.code}]]),
+      parents:new Map(),refs:new Map([[7,[]]]),sections:{modules:[[7,built]]}},[file]);
     assert.ok(ctx.__rattleApply(update));
     assert.equal(ctx.__r(7).count,2);
   });

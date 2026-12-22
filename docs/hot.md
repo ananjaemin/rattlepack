@@ -49,7 +49,8 @@ Both commands use the standalone engine by default. The optional
 
 Use trusted local projects. The
 development runtime evaluates code received from its local WebSocket.
-The HTTP and WebSocket listener binds only to 127.0.0.1. Stop the existing
+The HTTP and WebSocket listener binds only to 127.0.0.1, and refuses pages of other
+sites. Stop the existing
 packager first if it owns the port. The Android emulator reaches it at
 10.0.2.2; a USB device needs `adb reverse`.
 The injected client owns refresh for the session and disables the built-in
@@ -65,13 +66,13 @@ Use `bundle --engine metro` for custom Metro resolution. It does not change the
 HMR server.
 SWC registers components and emits React hook signatures in development.
 State retention across edits depends on the boundary. The dev server makes no
-source maps while building ([why](#errors-in-the-app)). Full bundles still support external
+source maps while building, only when an error or the debugger [needs one](#errors-in-the-app). Full bundles still support external
 maps, including relative URLs to maps stored in a different directory.
 
 The development server serves assets from the active platform bundle under
 `/assets/`. Only the density-specific URLs and hashes in the current
 asset manifest are accepted. The URL never becomes a filesystem path.
-Custom public paths, React Native DevTools and LAN serving remain unsupported. For Xcode and Gradle see
+Custom public paths and LAN serving remain unsupported. For Xcode and Gradle see
 [the React Native CLI guide](react-native-cli.md).
 
 ## Errors in the app
@@ -87,11 +88,30 @@ Custom public paths, React Native DevTools and LAN serving remain unsupported. F
 The [server](../hot/symbolicate.cjs) keeps the code it sent instead of making source
 maps on every edit. When an error points into a file, it compiles that file again with
 a map. If the file changed since the app loaded it, the error shows the file without
-a line, because the line could be wrong. The last 500 updated modules are kept. Only
-the latest bundle of each platform is, so reload the other devices when several of the
-same platform are connected.
+a line, because the line could be wrong. The last 500 updated modules are kept, and
+the last four bundles of each platform. Reload a device that runs an older one.
 
 Tapping a frame does not open the editor yet.
+
+## Keys and React Native DevTools
+
+In a terminal, `start` listens for single keys:
+
+- `r` reloads the connected apps.
+- `d` opens their dev menu.
+- `j` opens React Native DevTools. With several apps connected it lists them, and
+  the number picks one.
+
+`--no-interactive` turns the keys off. "Open DevTools" in the dev menu works too.
+
+The debugger is the one that the app's version of React Native brings. The Sources
+panel shows the original files. Breakpoints stay on their line through edits, and
+code in `node_modules` is on the ignore list.
+
+The [server](../hot/devtools.cjs) makes a source map for the whole bundle when DevTools
+asks for it, which takes a full build. A file that changed since the app loaded its
+bundle is missing from that map. Its current code comes with the update that the app
+received. Reload the app if a file is still missing.
 
 ## Babel and Worklets
 
