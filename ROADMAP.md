@@ -1,0 +1,210 @@
+# Rattlepack roadmap
+
+Updated 2026-12-22. Checked against the code after 0.5.0-alpha.2. Milestones are
+ordered and have no dates. Each one ships when its exit check passes.
+
+## Where we are
+
+Builds are fast and the output is measured, but no real app has run on it.
+Nothing has been verified on a simulator or device, Xcode and Gradle still call
+Metro, and the dev server cannot run apps that need Babel plugins.
+
+The default engine could also produce a wrong bundle without any warning. The
+three cases we reproduced are fixed, and 0.6 covers the remaining causes before
+new features.
+
+**1.0 means** a React Native developer on Apple Silicon can install Rattlepack,
+run their usual iOS and Android commands, develop all day with it and ship
+the release build, without Metro.
+
+## Rules for every milestone
+
+- **Correct before fast.** A build we cannot do correctly fails with an error
+  that names the cause. It never produces a different app silently.
+- **Compare with something independent.** Clean and incremental builds agreeing
+  only shows that Rattlepack agrees with itself. Metro and Hermes are the reference.
+- **Keep every mismatch as a regression test.**
+- **Say what was checked.** Tested, proved and documented are different claims.
+
+## 0.5.x · Trustworthy baseline
+
+- [x] Fix the watch failures behind the red CI runs: ordinary saves reported as
+  renames, and saves lost before the file watch becomes active.
+- [x] Get CI green on `main`, including `test:rn`.
+- [x] Mirror the pinned Rattle compiler, library and source, and use the mirror
+  when the original host is unavailable.
+- [ ] Move the npm `latest` tag, which still points to 0.4.0-alpha.0.
+- [x] Publish from CI, only from a green commit, with npm provenance.
+
+**Exit:** five consecutive green runs on `main`, and a release published by CI.
+
+## 0.6 · Correct output, on a device
+
+**No silent wrong bundles**
+
+- [x] Honor `false` and package-to-package entries in `react-native` and
+  `browser` maps.
+- [x] Resolve `import` and `require` of the same package separately when its
+  `exports` differ.
+- [ ] Fail the build for `require.context` and computed `require`. Today both
+  fail only when the app runs.
+- [ ] Warn when a project has a Babel or Metro configuration that the default
+  engine ignores, and when a dependency lies outside the watched folders.
+
+**An independent reference**
+
+- [ ] Compare the default engine with Metro on a fixed set of apps: which files
+  resolve, and what the code does when run on Hermes.
+- [x] Fuzz package maps and `exports` against metro-resolver.
+- [ ] Fuzz edit sequences, including renames, deletes and `package.json` edits.
+- [ ] Test pnpm and Yarn `node_modules` layouts.
+
+**A real app**
+
+- [ ] Launch the RN 0.89 template from a release bundle on an iOS simulator and
+  an Android emulator, then on one physical device each.
+- [ ] Export `start` and `bundle` commands for `react-native.config.js` that
+  accept the flags Xcode and Gradle pass.
+- [ ] Set `CLI_PATH` in Xcode. By default RN 0.89 calls its own bundle script
+  there, not the Community CLI. Gradle uses `cliFile` and `bundleCommand`.
+- [ ] Leave Hermes compilation and map composition to React Native's scripts in
+  these builds. They already do both.
+- [ ] Document setup and how to switch back to Metro.
+
+**Exit:** `run-ios`, `run-android` and both release builds work on the template,
+an automated simulator and emulator check covers them, and the Metro comparison
+has no unexplained difference.
+
+## 0.7 · Daily development
+
+- [ ] Run the project's Babel config and Worklets in the dev server. Today they
+  are limited to production builds, which rules out Reanimated apps.
+- [ ] Serve dev source maps and `/symbolicate`, so LogBox shows source locations.
+- [ ] Connect React Native DevTools.
+- [ ] Verify Fast Refresh on a device: state survives, errors recover, and a
+  reconnect does not leave stale code.
+- [ ] Support physical devices over LAN. Keep loopback as the default and
+  require an explicit flag.
+- [ ] Load common settings from one config file: aliases, extra extensions,
+  watch folders and polyfills.
+- [ ] Check memory and file handles over a long watch session.
+
+**Exit:** a Reanimated app gets through a full working day of edits, with
+breakpoints and readable errors, without a fallback to Metro.
+
+## 0.8 · Real apps and Expo
+
+- [ ] Run Rocket.Chat on both platforms: login, navigation, gestures,
+  notifications. We already build its bundles.
+- [ ] Support what Expo projects need: `require.context` for Expo Router,
+  `EXPO_PUBLIC_*` variables and Expo's virtual modules.
+- [ ] Start with prebuild projects: our server plus `expo run:* --no-bundler`.
+- [ ] Add React Compiler and NativeWind fixtures.
+- [ ] Publish a compatibility table generated from tests.
+
+`expo start` has no supported way to replace Metro. Rollipop patches a private
+class and has to pin SDK versions. We decide on that after the prebuild route works.
+Expo Go, EAS Update and Expo Web come later.
+
+**Exit:** Rocket.Chat and one Expo Router app pass scripted device flows on
+iOS and Android.
+
+## 0.9 · Safe to ship
+
+- [ ] Verify that a release crash resolves to the right source line in Sentry.
+- [ ] Compose maps for our own `--hbc` output. `--map` does not cover bytecode today.
+- [ ] Prove clean and cached builds are byte-identical across machines.
+- [ ] Ship the prebuilt native binary in the npm package. This removes the
+  compiler download from `setup`.
+- [ ] Test each new React Native minor and publish a support window. CI covers
+  only RN 0.89.1 on Node 24 today.
+- [ ] Add a security policy.
+- [ ] Have three outside projects use it for a release cycle.
+
+**Exit:** those three projects ship with it, with no open wrong-output bugs.
+
+## Alongside the milestones
+
+These run in parallel and do not block a release unless noted.
+
+### Benchmarks
+
+- [ ] Add Metro with [react-native-swc](https://github.com/oblador/react-native-swc)
+  as a baseline. It separates our gain from simply replacing Babel. **Needed before
+  the next speed claim in the README.**
+- [ ] Record peak memory, CPU time and cache size.
+- [ ] Repeat the Rocket.Chat cold build. The published result is a single sample.
+- [ ] Remeasure HMR up to the pixels changing on a device, once 0.6 allows it.
+  The published HMR numbers are from the old 0.2 series.
+- [ ] Add [Rollipop](https://github.com/rollipop-dev/rollipop). Re.Pack is already included.
+- [ ] Reproduce each published table with one command.
+
+react-native-oxc replaces only the resolver and was built against Metro 0.80,
+so it is not a useful baseline for current apps.
+
+### Proofs
+
+The proofs cover the graph, incremental patching, search order and batching.
+Most are about models. `graph_rules.rt` is the part that also runs in production.
+
+- [ ] Run `prove:graph` in CI, including deliberately wrong variants that must
+  fail. Today it runs only by hand.
+- [ ] Prove the linker's ID and reference checks next. An error there breaks
+  the bundle.
+- [ ] List every assumption and unproved part in one document.
+
+The ARM64 binary is linked with `--unproved`. Only the x86-64 Linux backend
+carries proofs to machine code. Say so wherever proofs are mentioned.
+
+### Rattle dependency
+
+Upstream Rattle is a research preview that is not maintained or accepting
+contributions, and the Apple Silicon compiler is a community prerelease. Keep the
+native core small enough to replace.
+
+### Incremental builds
+
+- [ ] Allow incremental builds with `--map` and `--assets`. Both force a full
+  build today.
+- [ ] Cache Hermes bytecode for `--hbc`.
+
+More first-import tuning waits until a real app shows a problem.
+
+## Not before 1.0
+
+- Tree shaking and code splitting. Both change what runs, so they need the
+  Metro comparison first.
+- Module Federation and remote code loading
+- A plugin API of our own, Metro custom serializers, framework adapters
+- Shared remote cache
+- Bundle analyzer, dashboards and an MCP server
+- Windows, Intel Macs and Linux ARM64
+- Linux x86-64. Reconsider after 0.8, since it would serve Android CI and is
+  the only target with a verified backend.
+- Splitting the repository into packages
+
+## Status today
+
+From reading the code and its tests on 2026-12-22. *Partial* means that a part or
+its test is missing.
+
+| Area | Status | What is missing |
+|---|---|---|
+| Module resolution | Partial | Custom extensions and conditions |
+| ESM and CommonJS interop, cycles | Done | |
+| Optional dependencies | Done | |
+| Assets | Partial | Custom extensions |
+| JS source maps | Partial | Bytecode, dev server, `/symbolicate` |
+| Polyfills and app registration | Partial | Checked in Node with mocked native modules only |
+| Fast Refresh | Partial | Device check, project Babel |
+| Incremental JS equals clean build | Partial | Renames, `package.json` edits, maps and assets are not covered |
+| Transform cache | Partial | Some Babel plugin inputs are not tracked, see [the limits](docs/babel-cache.md) |
+| Cache corruption and atomic writes | Done | |
+| Metro comparison | Partial | Only the resolver and `--engine metro` |
+| Babel and Worklets | Partial | Production only, tested with stubs |
+| React Native CLI, Xcode, Gradle | Missing | |
+| DevTools, LAN | Missing | |
+| Expo | Missing | |
+| Proofs | Partial | Not in CI, mostly models |
+| License, contributing guide | Done | MIT |
+| Security policy, provenance, release pipeline | Missing | |
