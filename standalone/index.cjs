@@ -8,6 +8,7 @@ const {discover} = require('../graph/index.cjs');
 const {openCache} = require('./cache.cjs');
 const {prelude} = require('./runtime.cjs');
 const {link} = require('../bundle/link.cjs');
+const {packageDir} = require('../bundle/packages.cjs');
 
 const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
 const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|ttf|otf|woff2?|mp[34]|m4a|wav|xml|pdf)$/i;
@@ -16,11 +17,9 @@ function swcHelper(request) {
 }
 function bootstrap(root) {
   const app = createRequire(path.join(root,'package.json'));
-  let rn;
-  try { rn = app.resolve('react-native/package.json'); }
+  try { app.resolve('react-native/package.json'); }
   catch (error) { if (error.code === 'MODULE_NOT_FOUND') return []; throw error; }
-  const fromRN = createRequire(rn);
-  const polyfills = path.dirname(fromRN.resolve('@react-native/js-polyfills'));
+  const polyfills = packageDir(root,'@react-native/js-polyfills');
   return [path.join(polyfills,'console.js'),path.join(polyfills,'error-guard.js'),
     app.resolve('react-native/setup-env')].map(file=>fs.realpathSync(file));
 }

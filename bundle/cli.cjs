@@ -2,10 +2,10 @@
 const {parseArgs} = require('node:util');
 const path = require('node:path');
 const fs = require('node:fs');
-const {createRequire} = require('node:module');
 const {checkOutputs,mapUrl,protectSources} = require('./paths.cjs');
 const {createBundler} = require('./index.cjs');
 const {ignoredConfig,unwatched,warn} = require('./warnings.cjs');
+const {packageDir} = require('./packages.cjs');
 
 function write(output, data) {
   const dir = path.dirname(output);
@@ -73,8 +73,7 @@ async function main() {
     if (assets && !catalog && result.engine === 'standalone') {
       require('../standalone/assets.cjs').copyAssets(result.assets,values.platform,assets);
     } else if (assets) {
-      const app = createRequire(path.join(root, 'package.json'));
-      const plugin = path.dirname(app.resolve('@react-native/community-cli-plugin/package.json'));
+      const plugin = packageDir(root,'@react-native/community-cli-plugin');
       const save = require(path.join(plugin, 'dist/commands/bundle/saveAssets.js')).default;
       await save(result.assets, values.platform, assets, catalog);
     }
@@ -85,8 +84,7 @@ async function main() {
     console.log(JSON.stringify({engine:result.engine ?? 'metro',timings:result.timings,platform: values.platform, modules: result.modules, transformed:result.transformed, transformHits: result.hits, mapHit: result.mapHit, bytes: Buffer.byteLength(result.code), hbc, hbcBytes:binary?.length, out}));
   }
   if (!values.watch) return emit();
-  const app = createRequire(path.join(root, 'package.json'));
-  const config = values.engine === 'metro' ? await app('metro').loadConfig({cwd: root}) :
+  const config = values.engine === 'metro' ? await require(packageDir(root,'metro')).loadConfig({cwd: root}) :
     {projectRoot:root,watchFolders:folders};
   const roots = [root, config.projectRoot, ...config.watchFolders]
     .map(file => fs.realpathSync(file)).sort((a,b) => a.length - b.length)

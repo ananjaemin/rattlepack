@@ -47,6 +47,8 @@ Also fixed:
   that they do not use, unless it is the one from the React Native template.
 - `start` and `bundle --watch` name packages outside the watched folders, where
   edits can be missed.
+- Builds no longer depend on hoisting. With Yarn's `pnpm` linker every build failed,
+  and with pnpm `--engine metro` and `--hbc` did.
 - On a busy Mac, a build could occasionally hang because the native linker missed
   the end of its input.
 

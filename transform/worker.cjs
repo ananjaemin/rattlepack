@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {createRequire} = require('node:module');
+const {packageDir} = require('../bundle/packages.cjs');
 const {compile,decode} = require('./engine.cjs');
 
 exports.getCacheKey = (config, opts) => {
@@ -17,8 +18,9 @@ exports.transform = async (config, root, file, data, options, assetPath) => {
   if (!result) return fallback();
   const {code,dependencies,sourcemap} = result;
   const lines = code.split('\n');
-  const app = createRequire(path.join(root,'package.json'));
-  const map = app('metro-source-map').vlqMapFromBabelDecodedMap({
+  // Metro declares this one, the app does not.
+  const metro = createRequire(path.join(packageDir(root,'metro'),'package.json'));
+  const map = metro('metro-source-map').vlqMapFromBabelDecodedMap({
     mappings:[[],...decode(sourcemap.mappings)], names:sourcemap.names,
   },[lines.length,lines.at(-1).length]);
   return {dependencies, output:[{type:'js/module',

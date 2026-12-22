@@ -58,7 +58,7 @@ the release build, without Metro.
   resolve, and what the code does when run on Hermes.
 - [x] Fuzz package maps and `exports` against metro-resolver.
 - [ ] Fuzz edit sequences, including renames, deletes and `package.json` edits.
-- [ ] Test pnpm and Yarn `node_modules` layouts.
+- [x] Test pnpm and Yarn `node_modules` layouts.
 
 **A real app**
 

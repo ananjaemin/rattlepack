@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {createRequire} = require('node:module');
 const {link} = require('./link.cjs');
+const {packageDir} = require('./packages.cjs');
 
 // Only reuse a map when every input including module order, original
 // content (via Metro's full transform key), URL and ignore policy matches.
@@ -28,16 +29,16 @@ async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
                        minify = true, sourceMap, sourceMapUrl, assets = false, reference = false,
                        cache, engine = 'rattle', dev = false, capture, cacheDir, resetCache=false, babel=false, worklets=false, polyfills=[]}) {
   root = fs.realpathSync(root);
-  const app = createRequire(path.join(root, 'package.json'));
   if (!['ios', 'android'].includes(platform)) throw Error('Expected ios or android');
   if (!Number.isInteger(workers) || workers < 1 || workers > 16) throw Error('Expected 1–16 workers');
   if (!reference && (engine === 'rattle' || engine === 'standalone')) {
     return require('../standalone/index.cjs').build({root,entry,platform,workers,minify,dev,
       sourceMap,sourceMapUrl,capture,cache,cacheDir,resetCache,babel,worklets,polyfills});
   }
-  const version = app('metro/package.json').version;
+  const load = createRequire(path.join(packageDir(root,'metro'),'package.json'));
+  const version = load('metro/package.json').version;
   if (!version.startsWith('0.88.') && !version.startsWith('0.87.')) throw Error('Expected Metro 0.87.x or 0.88.x, found ' + version);
-  const Metro = app('metro');
+  const Metro = load('metro');
   const config = await Metro.loadConfig({cwd: root, maxWorkers: workers, resetCache});
   if (!reference && engine !== 'metro') throw Error('Expected rattle or metro engine');
   config.resolver.useWatchman = false;
@@ -62,7 +63,7 @@ async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
   let count, signature, mapHit = false, transformed = 0;
   if (!reference) {
     if (config.serializer.customSerializer) throw Error('Custom Metro serializers are unsupported');
-    const base = app('metro/private/DeltaBundler/Serializers/baseJSBundle').default;
+    const base = load('metro/private/DeltaBundler/Serializers/baseJSBundle').default;
     config.serializer.customSerializer = (main, prepend, graph, opts) => {
       const sections = base(main, prepend, graph, opts);
       const refs = new Map();

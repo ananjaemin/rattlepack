@@ -71,3 +71,27 @@ for platform in ios android; do
   node scripts/check-registration.cjs "$fixture/$platform-fast.js" "$platform"
 done
 NODE_OPTIONS="$guard" HOT_SMOKE=1 node bench/hot.cjs "$app"
+
+# Install the same app with pnpm and no hoisting, so that a package can load only
+# what it declares. The bundle must contain the same files.
+strict="$fixture/strict"
+mkdir "$strict"
+tar -xzf "$fixture"/react-native-community-template-*.tgz -C "$strict" --strip-components 2 package/template
+(
+  cd "$strict"
+  npx --yes pnpm@10.33.0 install --ignore-scripts --config.hoist=false --reporter=silent
+)
+for platform in ios android; do
+  ./rattlepack bundle index.js --root "$strict" --platform "$platform" \
+    --hbc "$fixture/$platform-strict.hbc" --out "$fixture/$platform-strict.js" --map "$fixture/$platform-strict.map"
+  node - "$fixture/maps/$platform fast.map" "$fixture/$platform-strict.map" <<'SCRIPT'
+const assert = require('node:assert/strict');
+const [expected,actual] = process.argv.slice(2).map(file=>{
+  const map = JSON.parse(require('node:fs').readFileSync(file,'utf8'));
+  return (map.sections ?? [{map}]).flatMap(section=>section.map.sources)
+    .map(name=>name.replace(/^.*node_modules\//,'')).sort();
+});
+assert(actual.length>100);
+assert.deepEqual(actual,expected);
+SCRIPT
+done

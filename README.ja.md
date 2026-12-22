@@ -45,7 +45,7 @@ pnpm exec rattlepack setup
 pnpm exec rattlepack doctor
 ```
 
-**Yarn**（`node-modules` リンカーが必要）
+**Yarn**（`node-modules` または `pnpm` リンカーが必要）
 
 ```sh
 yarn add -D rattlepack@alpha
