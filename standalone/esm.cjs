@@ -3,9 +3,9 @@
 // lowers and mangles the source. Only its exact generated prefix is replaced.
 // Any unrecognized loader or captured wrapper parameter takes the AST path.
 const swc = require('@swc/core');
-const { es2020 } = require('../transform/target.cjs');
+const { es2020, assumptions, commonjs } = require('../transform/target.cjs');
 const head =
-  /^"use strict";Object\.defineProperty\(exports,"__esModule",\{value:true\}\);Object\.defineProperty\(exports,"default",\{enumerable:true,get:function\(\)\{return (\w+)\}\}\);/;
+  /^("use strict";)?Object\.defineProperty\(exports,"__esModule",\{value:true\}\);Object\.defineProperty\(exports,"default",\{enumerable:true,get:function\(\)\{return (\w+)\}\}\);/;
 const load = /var (\w+)=require\("@swc\/helpers\/_\/_interop_require_default"\);/y;
 const item = /var (\w+)=\/\*#__PURE__\*\/(\w+)\._\(require\("(\.\/[\w.-]+)"\)\);/y;
 const config = {
@@ -13,8 +13,8 @@ const config = {
   configFile: false,
   minify: true,
   env: es2020,
-  module: { type: 'commonjs' },
-  jsc: { externalHelpers: true, minify: { compress: false, mangle: true } },
+  module: commonjs,
+  jsc: { assumptions, externalHelpers: true, minify: { compress: false, mangle: true } },
 };
 function esm(source) {
   if (source.includes('codegenNativeComponent')) return;
@@ -34,7 +34,7 @@ function esm(source) {
   if (!m || /\$[remd]/.test(code)) return;
   let cursor = m[0].length;
   const dependencies = [];
-  let prefix = '__p(function($r,$m,$e,$d){"use strict";$d($e,"default",function(){return ' + m[1] + '});';
+  let prefix = '__p(function($r,$m,$e,$d){' + (m[1] ?? '') + '$d($e,"default",function(){return ' + m[2] + '});';
   load.lastIndex = cursor;
   const helper = load.exec(code);
   if (helper) {
@@ -97,7 +97,7 @@ function barrel(source) {
   // Aliases share one slot. Register getters before evaluating dependencies.
   names.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const code =
-    '__p(function(r,m,e,d){"use strict";const n=' +
+    '__p(function(r,m,e,d){const n=' +
     JSON.stringify(names) +
     ',v=[];n.forEach(x=>d(e,x[0],()=>v[x[1]].default));const h=r(0);for(let i=0;i<' +
     paths.size +

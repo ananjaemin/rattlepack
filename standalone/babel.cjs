@@ -3,7 +3,7 @@ const path = require('node:path');
 const {createRequire} = require('node:module');
 const swc = require('@swc/core');
 const {wrap} = require('../transform/engine.cjs');
-const {es2020} = require('../transform/target.cjs');
+const {es2020,commonjs} = require('../transform/target.cjs');
 const {TAG,references,text} = require('./dual.cjs');
 const {check} = require('../transform/calls.cjs');
 
@@ -32,7 +32,7 @@ function transform(source,filename,options) {
   if (!output) throw Error('Babel ignored a required module');
   const result = swc.transformSync(output.code,{filename,configFile:false,swcrc:false,
     sourceMaps:sourcemap,inputSourceMap:output.map ? JSON.stringify(output.map) : false,
-    module:{type:'commonjs'},minify,env:es2020,jsc:{parser:{syntax:'ecmascript',jsx:true},
+    module:commonjs,minify,env:es2020,jsc:{parser:{syntax:'ecmascript',jsx:true},
       transform:{optimizer:{simplify:!dev && !minify,globals:{vars:{__DEV__:String(dev),
         'process.env.NODE_ENV':JSON.stringify(dev?'development':'production')}}}},
       minify:minify?{compress:true,mangle:true}:undefined}});

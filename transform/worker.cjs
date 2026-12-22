@@ -7,8 +7,9 @@ const {compile,decode} = require('./engine.cjs');
 
 exports.getCacheKey = (config, opts) => {
   const key = require(config.rattleFallback).getCacheKey?.(config, opts) ?? '';
-  return [key,require('@swc/core').version,require('oxc-parser/package.json').version, ...['./engine.cjs','./calls.cjs','../graph/extract.cjs']
-    .map(file => fs.readFileSync(require.resolve(file),'utf8'))].join('$');
+  return [key,require('@swc/core').version,require('oxc-parser/package.json').version,
+    ...['engine.cjs','target.cjs','attributes.cjs','calls.cjs','../graph/extract.cjs']
+      .map(file => fs.readFileSync(path.join(__dirname,file),'utf8'))].join('$');
 };
 
 exports.transform = async (config, root, file, data, options, assetPath) => {

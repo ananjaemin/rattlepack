@@ -4,7 +4,7 @@ const {finish} = require('./compact.cjs');
 // Recognize only SWC's leading default-export descriptor and contiguous
 // loader declarations. Anything else goes through the normal AST visitor.
 // No column padding is needed here because source maps use the full path.
-const header = /^"use strict";Object\.defineProperty\(exports,"__esModule",\{value:!0\}\),Object\.defineProperty\(exports,"default",\{enumerable:!0,get:function\(\)\{return (\w)\}\}\);/;
+const header = /^("use strict";)?Object\.defineProperty\(exports,"__esModule",\{value:!0\}\),Object\.defineProperty\(exports,"default",\{enumerable:!0,get:function\(\)\{return (\w)\}\}\);/;
 const first = /^var (\w)=require\("([@./\w-]+)"\)/;
 const next = /,(\w)=\/\*#__PURE__\*\/(\w)\._\(require\("([@./\w-]+)"\)\)/y;
 
@@ -20,7 +20,7 @@ function compactDefault(body,modes) {
     deps.push({name,data:{key:JSON.stringify([name,isESMImport]),asyncType:null,isESMImport,locs:[]}});
   }
 
-  let prefix = '"use strict";__rpDefine(exports,"default",function(){return '+match[1]+'});';
+  let prefix = (match[1] ?? '')+'__rpDefine(exports,"default",function(){return '+match[2]+'});';
   if (rest.includes('require')) {
     const loader = first.exec(rest);
     if (!loader) return null;
