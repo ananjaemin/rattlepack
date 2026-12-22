@@ -88,6 +88,7 @@ async function main() {
   // Bound the number of direct file handles. The recursive watchers still
   // cover the whole project, new files and atomic replacements.
   const direct = new Map();
+  const inodes = new Map();
   const notified = new Map();
   function signature(file) {
     const stat = fs.statSync(file,{bigint:true});
@@ -99,7 +100,9 @@ async function main() {
       if (reuse && graph.dependencies.has(file)) continue;
       watcher.close();
       direct.delete(file);
+      inodes.delete(file);
     }
+    const added = [];
     // A recursive notification for this save can arrive after a relink.
     // Preserve dispatched versions when replacing direct watch handles.
     for (const file of graph.dependencies.keys()) {
@@ -108,12 +111,24 @@ async function main() {
       if (!/\.[cm]?[jt]sx?$/.test(file) || file.includes('/node_modules/') ||
           !roots.some(dir=>file.startsWith(dir+path.sep))) continue;
       try {
+        const stamp = signature(file);
+        inodes.set(file,fs.statSync(file,{bigint:true}).ino);
         const watcher = fs.watch(file,event=>onChange(path.dirname(file),event,path.basename(file)));
         direct.set(file,watcher);
+        added.push([file,stamp]);
         watcher.on('error',()=>watcher.close());
       } catch { /* Recursive watcher remains active. */ }
     }
     for (const file of notified.keys()) if (!direct.has(file)) notified.delete(file);
+    // Node registers a file watch on the next poll, so a save before that
+    // sends no direct event. Compare again once the loop has polled.
+    if (added.length) setImmediate(()=>setImmediate(()=>{
+      for (const [file,stamp] of added) {
+        let current;
+        try { current = signature(file); } catch { /* Removed since. */ }
+        if (current!==stamp) onChange(path.dirname(file),'rename',path.basename(file));
+      }
+    }));
   }
   let running = false;
   let pending = false;
@@ -154,6 +169,13 @@ async function main() {
       }
     } catch { return false; }
   }
+  // FSEvents merges the creation and first save of a new file into one rename,
+  // which can also arrive after that save was built. The path is replaced only
+  // when its inode differs from the watched file.
+  function replaced(file) {
+    try { return fs.lstatSync(file,{bigint:true}).ino !== inodes.get(file); }
+    catch { return true; }
+  }
   function onChange(dir, event, file) {
     if (file && values.worklets && /(?:^|\/)react-native-worklets\/\.worklets(?:\/|$)/.test(file)) return;
     if (file && (file.startsWith('.git/') || file.startsWith('node_modules/.cache/'))) return;
@@ -161,6 +183,7 @@ async function main() {
     if (session && file && historical(path.resolve(dir,file))) return;
     const absolute = file && path.resolve(dir,file);
     let debounce = session ? 1 : 80;
+    if (event==='rename' && direct.has(absolute) && !replaced(absolute)) event = 'change';
     if (direct.has(absolute) && event==='change') {
       try {
         const stamp = signature(absolute);

@@ -84,17 +84,31 @@ test('Babel input changes restart the worker and optional edges are rechecked', 
   await assert.rejects(build(put('index.js', "require('./missing')")), /Cannot resolve/);
 });
 
-test('watch CLI emits an edited bundle and shuts down its worker', { timeout: 30000 }, async (t) => {
+// Start the watch CLI on a one-file app. `hook` replaces fs.watch in the CLI.
+async function watchCli(t, hook) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rp-watch-cli-')));
   const root = path.join(dir, 'app');
   fs.mkdirSync(root);
   const file = path.join(root, 'index.js');
   const out = path.join(dir, 'out.js');
+  const preload = path.join(dir, 'hook.cjs');
   fs.writeFileSync(file, 'globalThis.answer=1');
+  fs.writeFileSync(preload, hook ?? '');
   await require('node:timers/promises').setTimeout(5);
   const child = require('node:child_process').spawn(
     process.execPath,
-    [require.resolve('../bundle/cli.cjs'), '--watch', '--root', root, '--out', out, '--workers', '1'],
+    [
+      '--require',
+      preload,
+      require.resolve('../bundle/cli.cjs'),
+      '--watch',
+      '--root',
+      root,
+      '--out',
+      out,
+      '--workers',
+      '1',
+    ],
     {
       env: { ...process.env, RATTLEPACK_CACHE_DIR: path.join(dir, 'cache') },
       stdio: ['ignore', 'pipe', 'inherit'],
@@ -107,18 +121,81 @@ test('watch CLI emits an edited bundle and shuts down its worker', { timeout: 30
     fs.rmSync(dir, { recursive: true, force: true });
   });
   const lines = require('node:readline').createInterface({ input: child.stdout })[Symbol.asyncIterator]();
-  const next = async () => JSON.parse((await lines.next()).value);
+  return {
+    dir,
+    file,
+    next: async () => JSON.parse((await lines.next()).value),
+    code: () => fs.readFileSync(out, 'utf8'),
+    async stop() {
+      child.kill('SIGTERM');
+      assert.equal((await exit)[0], 0);
+    },
+  };
+}
+
+test('watch CLI emits an edited bundle and shuts down its worker', { timeout: 30000 }, async (t) => {
+  const { file, next, code, stop } = await watchCli(t);
   await next();
   fs.writeFileSync(file, 'globalThis.answer=2345');
   const edited = await next();
   assert.ok(edited.timings.incremental);
   assert.equal(edited.transformed, 1);
-  assert.match(fs.readFileSync(out, 'utf8'), /answer=2345/);
+  assert.match(code(), /answer=2345/);
   fs.writeFileSync(file, 'globalThis.answer=5432');
   assert.ok((await next()).timings.incremental);
-  assert.match(fs.readFileSync(out, 'utf8'), /answer=5432/);
-  child.kill('SIGTERM');
-  assert.equal((await exit)[0], 0);
+  assert.match(code(), /answer=5432/);
+  await stop();
+});
+
+// FSEvents can label an ordinary save as a rename. Force that label on every
+// notification to cover it without depending on event timing.
+test('watch CLI patches saves reported as renames and rebuilds replaced files', {
+  timeout: 30000,
+}, async (t) => {
+  const { dir, file, next, code, stop } = await watchCli(
+    t,
+    `const fs = require('node:fs');
+    const watch = fs.watch;
+    fs.watch = (file, options, notify) => typeof options === 'function'
+      ? watch(file, (_, name) => options('rename', name))
+      : watch(file, options, (_, name) => notify('rename', name));`,
+  );
+  await next();
+  for (const answer of [2345, 5432]) {
+    fs.writeFileSync(file, 'globalThis.answer=' + answer);
+    assert.ok((await next()).timings.incremental);
+    assert.match(code(), new RegExp('answer=' + answer));
+  }
+  // Stage outside the watched root so only the replacement is reported.
+  const staged = path.join(dir, 'staged.js');
+  fs.writeFileSync(staged, 'globalThis.answer=6789');
+  fs.renameSync(staged, file);
+  assert.equal((await next()).timings.incremental, undefined);
+  assert.match(code(), /answer=6789/);
+  await stop();
+});
+
+// Save before the event loop polls again, when the direct watch is not yet
+// registered, and drop recursive events as FSEvents can for a new directory.
+test('watch CLI keeps a save made before its direct watch is registered', { timeout: 30000 }, async (t) => {
+  const { next, code, stop } = await watchCli(
+    t,
+    `const fs = require('node:fs');
+    const { watch } = fs;
+    const { log } = console;
+    fs.watch = (file, options, notify) => typeof options === 'function'
+      ? watch(file, options)
+      : watch(file, options, () => {});
+    console.log = (line) => {
+      console.log = log;
+      log(line);
+      fs.writeFileSync(require('node:path').join(__dirname, 'app/index.js'), 'globalThis.answer=777');
+    };`,
+  );
+  await next();
+  assert.ok((await next()).timings.incremental);
+  assert.match(code(), /answer=777/);
+  await stop();
 });
 
 test('parallel imports report Babel inputs discovered outside the importer worker', async (t) => {
