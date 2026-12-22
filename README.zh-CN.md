@@ -62,7 +62,7 @@ APP="$PWD"
 npx rattlepack start index.js --root "$APP" --port 8081
 ```
 
-在开发客户端中加载 `http://127.0.0.1:8081/index.bundle?platform=ios`，然后修改一个组件。Android 需要配置端口转发，并使用 `platform=android`。依赖变化可能会重新加载整个应用。详见 [HMR 的工作方式](docs/hot.md)。
+在开发客户端中加载 `http://127.0.0.1:8081/index.bundle?platform=ios`，然后修改一个组件。Android 使用 `platform=android`。模拟器通过 `10.0.2.2:8081` 访问服务器；USB 连接的真机需要运行 `adb reverse tcp:8081 tcp:8081`。依赖变化可能会重新加载整个应用。详见 [HMR 的工作方式](docs/hot.md)。
 
 ## 基准测试
 
@@ -174,7 +174,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 
 0.5.0-alpha.2 是公开预览版，已在 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2 上测试。
 
-- 热更新后的渲染和组件状态保留尚未在真机上验证。
+- 已在 iOS 模拟器和 Android 模拟器上用 React Native 0.89.1 模板验证发布版界面，以及热更新后的组件状态保留。尚未在真机上验证。
 - HMR 服务器不会运行项目的 Babel 配置和插件。
 - 不支持调试器连接、局域网访问和自定义 Metro 序列化器。
 - [setup](scripts/setup.sh) 会下载社区版 Rattle 编译器和运行库，并校验 SHA-256 摘要。原生二进制文件使用 `--unproved` 构建，因此没有形式化保证。

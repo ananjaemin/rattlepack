@@ -62,7 +62,7 @@ APP="$PWD"
 npx rattlepack start index.js --root "$APP" --port 8081
 ```
 
-開発用クライアントで `http://127.0.0.1:8081/index.bundle?platform=ios` を読み込み、コンポーネントを編集してください。Android ではポート転送を設定し、`platform=android` を指定します。依存関係が変わると、アプリ全体が再読み込みされることがあります。詳しくは [HMR の仕組み](docs/hot.md)を参照してください。
+開発用クライアントで `http://127.0.0.1:8081/index.bundle?platform=ios` を読み込み、コンポーネントを編集してください。Android では `platform=android` を指定します。エミュレーターは `10.0.2.2:8081` でサーバーに接続し、USB 接続の実機では `adb reverse tcp:8081 tcp:8081` が必要です。依存関係が変わると、アプリ全体が再読み込みされることがあります。詳しくは [HMR の仕組み](docs/hot.md)を参照してください。
 
 ## ベンチマーク
 
@@ -174,7 +174,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 
 0.5.0-alpha.2 は公開プレビューです。Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作を確認しています。
 
-- HMR 更新後の描画とコンポーネントの状態保持は、実機では未検証です。
+- React Native 0.89.1 テンプレートのリリース画面と、HMR 更新後のコンポーネントの状態保持を iOS シミュレーターと Android エミュレーターで確認しました。実機では未検証です。
 - HMR サーバーはプロジェクトの Babel 設定やプラグインを実行しません。
 - デバッガー接続、LAN 経由の配信、Metro のカスタムシリアライザーには対応していません。
 - [setup](scripts/setup.sh) はコミュニティ版の Rattle コンパイラーとランタイムをダウンロードし、SHA-256 を照合します。ネイティブバイナリは `--unproved` でビルドされるため、形式的な保証はありません。

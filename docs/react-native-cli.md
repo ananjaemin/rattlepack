@@ -1,7 +1,8 @@
 # Use Rattlepack with the React Native CLI
 
 `react-native start`, `run-ios`, `run-android` and release builds in Xcode and
-Gradle can use Rattlepack instead of Metro. Checked with React Native 0.89.1.
+Gradle can use Rattlepack instead of Metro. Checked with the React Native 0.89.1
+template on an iOS simulator and an Android emulator, not on physical devices.
 
 ## Setup
 

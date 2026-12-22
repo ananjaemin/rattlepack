@@ -49,7 +49,8 @@ Both commands use the standalone engine by default. The optional
 Use trusted local projects. The
 development runtime evaluates code received from its local WebSocket.
 The HTTP and WebSocket listener binds only to 127.0.0.1. Stop the existing
-packager first if it owns the port. Android needs host loopback forwarding.
+packager first if it owns the port. The Android emulator reaches it at
+10.0.2.2; a USB device needs `adb reverse`.
 The injected client owns refresh for the session and disables the built-in
 Metro HMR socket. Restart after changing dependencies or configuration.
 

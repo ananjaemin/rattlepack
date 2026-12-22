@@ -62,7 +62,7 @@ APP="$PWD"
 npx rattlepack start index.js --root "$APP" --port 8081
 ```
 
-Load `http://127.0.0.1:8081/index.bundle?platform=ios` from a development client and edit a component. On Android, set up port forwarding and use `platform=android`. A dependency change can reload the whole app. See [how HMR works](docs/hot.md).
+Load `http://127.0.0.1:8081/index.bundle?platform=ios` from a development client and edit a component. On Android, use `platform=android`. The emulator reaches the server at `10.0.2.2:8081`; a USB device needs `adb reverse tcp:8081 tcp:8081`. A dependency change can reload the whole app. See [how HMR works](docs/hot.md).
 
 ## Benchmarks
 
@@ -174,7 +174,7 @@ The last command assumes a `packages` directory next to the app. The graph comes
 
 0.5.0-alpha.2 is a public preview, tested with Node.js 24, React Native 0.88.2 and 0.89.1, and Metro 0.87.2 and 0.88.2.
 
-- Rendering and component state after an HMR update have not been verified on a device.
+- The React Native 0.89.1 template was checked on an iOS simulator and an Android emulator: release rendering, and component state after an HMR update. Physical devices have not been checked.
 - The HMR server does not run your project’s Babel configuration or plugins.
 - Debugger connections, LAN serving and custom Metro serializers are not supported.
 - [Setup](scripts/setup.sh) downloads a community Rattle compiler and runtime and checks their SHA-256 digests. The native binary is built with `--unproved`, so it carries no formal guarantee.

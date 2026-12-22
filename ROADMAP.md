@@ -5,9 +5,10 @@ ordered and have no dates. Each one ships when its exit check passes.
 
 ## Where we are
 
-Builds are fast and the output is measured, but no real app has run on it.
-Nothing has been verified on a simulator or device, Xcode and Gradle still call
-Metro, and the dev server cannot run apps that need Babel plugins.
+Builds are fast and the output is measured. The React Native 0.89.1 template runs
+on an iOS simulator and an Android emulator through the usual CLI, Xcode and
+Gradle commands. No larger app and no physical device has been checked, and the
+dev server cannot run apps that need Babel plugins.
 
 The default engine could also produce a wrong bundle without any warning. The
 three cases we reproduced are fixed, and 0.6 covers the remaining causes before
@@ -61,8 +62,10 @@ the release build, without Metro.
 
 **A real app**
 
-- [ ] Launch the RN 0.89 template from a release bundle on an iOS simulator and
-  an Android emulator, then on one physical device each.
+- [x] Launch the RN 0.89 template from a release bundle on an iOS simulator and
+  an Android emulator.
+- [ ] Launch it on one physical device each.
+- [ ] Automate the simulator and emulator check. It was done by hand.
 - [x] Export `start` and `bundle` commands for `react-native.config.js` that
   accept the flags Xcode and Gradle pass.
 - [x] Set `CLI_PATH` in Xcode. By default RN 0.89 calls its own bundle script
@@ -85,8 +88,9 @@ has no unexplained difference.
   only in the terminal.
 - [ ] Serve dev source maps and `/symbolicate`, so LogBox shows source locations.
 - [ ] Connect React Native DevTools.
-- [ ] Verify Fast Refresh on a device: state survives, errors recover, and a
-  reconnect does not leave stale code.
+- [x] Verify Fast Refresh on a simulator and an emulator: state survives and
+  errors recover.
+- [ ] Verify that a reconnect does not leave stale code.
 - [ ] Support physical devices over LAN. Keep loopback as the default and
   require an explicit flag.
 - [ ] Load common settings from one config file: aliases, extra extensions,
@@ -199,14 +203,14 @@ its test is missing.
 | Optional dependencies | Done | |
 | Assets | Partial | Custom extensions |
 | JS source maps | Partial | Bytecode, dev server, `/symbolicate` |
-| Polyfills and app registration | Partial | Checked in Node with mocked native modules only |
-| Fast Refresh | Partial | Device check, project Babel |
+| Polyfills and app registration | Partial | Run on a simulator and an emulator with the template only |
+| Fast Refresh | Partial | Physical devices, reconnects, project Babel |
 | Incremental JS equals clean build | Partial | Renames, `package.json` edits, maps and assets are not covered |
 | Transform cache | Partial | Some Babel plugin inputs are not tracked, see [the limits](docs/babel-cache.md) |
 | Cache corruption and atomic writes | Done | |
 | Metro comparison | Partial | Only the resolver and `--engine metro` |
 | Babel and Worklets | Partial | Production only, tested with stubs |
-| React Native CLI, Xcode, Gradle | Missing | |
+| React Native CLI, Xcode, Gradle | Partial | Checked with the 0.89.1 template by hand |
 | DevTools, LAN | Missing | |
 | Expo | Missing | |
 | Proofs | Partial | Not in CI, mostly models |

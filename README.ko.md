@@ -62,7 +62,7 @@ APP="$PWD"
 npx rattlepack start index.js --root "$APP" --port 8081
 ```
 
-개발 클라이언트에서 `http://127.0.0.1:8081/index.bundle?platform=ios`를 불러온 뒤 컴포넌트를 수정해 보세요. Android에서는 포트 포워딩을 설정하고 `platform=android`를 사용합니다. 의존성이 바뀌면 앱 전체를 다시 불러올 수 있습니다. 자세한 내용은 [HMR 동작 방식](docs/hot.md)을 참고하세요.
+개발 클라이언트에서 `http://127.0.0.1:8081/index.bundle?platform=ios`를 불러온 뒤 컴포넌트를 수정해 보세요. Android에서는 `platform=android`를 사용합니다. 에뮬레이터는 `10.0.2.2:8081`로 서버에 접속하고, USB로 연결한 기기에서는 `adb reverse tcp:8081 tcp:8081`이 필요합니다. 의존성이 바뀌면 앱 전체를 다시 불러올 수 있습니다. 자세한 내용은 [HMR 동작 방식](docs/hot.md)을 참고하세요.
 
 ## 벤치마크
 
@@ -174,7 +174,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 
 0.5.0-alpha.2은 공개 프리뷰입니다. Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증했습니다.
 
-- HMR 갱신 뒤의 화면 렌더링과 컴포넌트 상태 유지는 실제 기기에서 검증하지 않았습니다.
+- React Native 0.89.1 템플릿의 릴리스 화면과 HMR 갱신 뒤의 컴포넌트 상태 유지를 iOS 시뮬레이터와 Android 에뮬레이터에서 확인했습니다. 실제 기기에서는 아직 확인하지 않았습니다.
 - HMR 서버는 프로젝트의 Babel 설정과 플러그인을 실행하지 않습니다.
 - 디버거 연결, LAN 접속, 사용자 정의 Metro 직렬화기는 지원하지 않습니다.
 - [setup](scripts/setup.sh)은 커뮤니티 버전의 Rattle 컴파일러와 런타임을 내려받고 SHA-256 값을 확인합니다. 네이티브 바이너리는 `--unproved`로 빌드하므로 형식적으로 보증되지 않습니다.
