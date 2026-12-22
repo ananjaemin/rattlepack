@@ -68,7 +68,9 @@ standard library, runtime and native Mach-O linker come from that community port
 
 Setup checks the pinned SHA-256 hashes of both release assets and keeps them
 under `.darwin/`. Delete that directory to uninstall. No global installation
-or Docker is needed. The older check-mac.sh probes the separate Linux bootstrap.
+or Docker is needed. If the original download fails or does not match, setup
+uses an unmodified [copy of the same files](https://github.com/ananjaemin/rattlepack/releases/tag/toolchain-rattle-2026-12-20)
+and checks the same hashes. The older check-mac.sh probes the separate Linux bootstrap.
 
 The driver builds one application crate using the baseline ARM64 backend and
 links with `--unproved`. Use only trusted code. No proof is checked, and the

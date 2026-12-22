@@ -1,5 +1,15 @@
 # Rattlepack release notes
 
+## Unreleased
+
+- Saving a recently created file in watch mode no longer triggers a full
+  rebuild when macOS reports the save as a rename. Files replaced on disk
+  still take the full path.
+- Watch mode no longer loses a save made right after a bundle is written,
+  before the operating system watch on that file is active.
+- `setup` and `prove:graph` fall back to a mirror of the pinned Rattle
+  toolchain and check the same SHA-256 digests.
+
 ## 0.5.0-alpha.1 · Faster first imports in watch mode
 
 - Release Rattlepack under the [MIT license](LICENSE).
