@@ -1,29 +1,41 @@
 <p align="center"><img src="docs/banner.svg" alt="Rattlepack" width="100%"></p>
+
+<p align="center"><b>Metro を読み込まずに React Native のバンドルと HMR を実現する Apple Silicon 向けビルドツール</b></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.5.0-alpha.1"></a>
+  <a href="#現状と制約"><img src="https://img.shields.io/badge/macOS_13%2B-arm64-1a9c7b?style=flat-square&labelColor=0c1222" alt="macOS 13+ arm64"></a>
+  <a href="#現状と制約"><img src="https://img.shields.io/badge/React_Native-0.88_%7C_0.89-1a9c7b?style=flat-square&labelColor=0c1222" alt="React Native 0.88 and 0.89"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a9c7b?style=flat-square&labelColor=0c1222" alt="MIT license"></a>
+</p>
+
+<p align="center"><a href="#クイックスタート">クイックスタート</a> · <a href="#ベンチマーク">ベンチマーク</a> · <a href="#使い方">使い方</a> · <a href="#現状と制約">現状と制約</a> · <a href="#ドキュメント">ドキュメント</a></p>
+
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>日本語</b> · <a href="README.ko.md">한국어</a></p>
 
-# Rattlepack
+Rattlepack は iOS と Android のバンドル生成、ローカル HMR、モノレポの依存関係グラフの解析を行います。モジュールリゾルバー、グラフコア、リンカーは Rattle で書かれたネイティブコードで、アプリのコードは SWC が並列に変換します。
 
-Apple Silicon 向けの React Native ビルドツールです。Rattle で実装したリゾルバーとリンカー、依存関係グラフを保持するデーモン、アプリコードの変換エンジン、ローカル HMR サーバーを提供します。
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare"><img src="docs/benchmark.svg" alt="ファイル保存からバンドル再生成までの時間の中央値。アプリのエントリー編集は Rattlepack 4.9 ms、Metro 427 ms、Re.Pack 3,399 ms。lodash-es の初回インポートはそれぞれ 78 ms、2,766 ms、4,702 ms。" width="100%"></a></p>
 
-Metro を読み込まずに iOS と Android の初回バンドルを生成し、ローカル HMR を提供します。
-
-**0.5.0-alpha.1 プレビュー** · macOS 13 以降（arm64）· Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作確認済み
-
-[リリースノート](CHANGELOG.md) · JS の増分ビルドでは `--map`、`--assets`、`--hbc` を省いて `--watch` を使います。小規模なローカル JS・TS のインポート変更では、既存のグラフを再利用してバンドルを再リンクします。
-
-[グラフと増分ビルドの証明範囲](docs/invariants.md) · [Rocket.Chat benchmarks](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
+- **高速な再ビルド。** watch モードでは変更されたファイルだけを変換し、バンドルを再リンクします。インポートの追加や削除にも対応します。
+- **ローカル HMR。** 開発サーバーが変更されたモジュールを WebSocket で送り、React Refresh が更新可能なコンポーネントを差し替えます。
+- **本番用の出力。** 圧縮した JS、ソースマップ、アセット、Hermes バイトコードを 1 つのコマンドで生成します。
+- **必要なときだけ Babel。** 本番ビルドでプロジェクトの Babel プラグインと Worklets を実行し、結果をキャッシュして次のビルドで再利用します。
+- **ワークスペース解析。** パッケージをまたぐインポートを追跡し、循環参照や変更の影響を受けるモジュールを見つけます。
+- **証明済みのグラフ規則。** [グラフと再リンクの特定の性質](docs/invariants.md)を Rattle で証明しています。コンパイル後のバイナリは対象外です。
 
 ## クイックスタート
 
-React Native アプリのルートでパッケージマネージャーを一つ選んでください。インストールや更新の後に setup を一度実行します。Yarn では `node-modules` リンカーを使ってください。
-
-**npm**
+macOS 13 以降の Apple Silicon Mac が必要です。React Native アプリのルートでインストールし、setup を実行します。更新後も setup を再実行してください。
 
 ```sh
 npm install -D rattlepack@alpha
 npx rattlepack setup
 npx rattlepack doctor
 ```
+
+<details>
+<summary>pnpm または Yarn を使う</summary>
 
 **pnpm**
 
@@ -33,7 +45,7 @@ pnpm exec rattlepack setup
 pnpm exec rattlepack doctor
 ```
 
-**Yarn**
+**Yarn**（`node-modules` リンカーが必要）
 
 ```sh
 yarn add -D rattlepack@alpha
@@ -41,60 +53,52 @@ yarn rattlepack setup
 yarn rattlepack doctor
 ```
 
-[セットアップスクリプト](scripts/setup.sh)はコミュニティ版 Rattle の配布ファイルを 2 件ダウンロードし、SHA-256 を照合して `.darwin/` に保存します。ARM64 向けの実行ファイルは `--unproved` でリンクされ、形式検証による保証はありません。信頼できるプロジェクトでのみ使用してください。
+</details>
 
-## ローカルで HMR を使う
-
-`index.js` のあるアプリのルートで実行します。以下の `npx rattlepack` は `pnpm exec rattlepack` または `yarn rattlepack` に置き換えられます。
+続いて、`index.js` のあるディレクトリで開発サーバーを起動します。
 
 ```sh
 APP="$PWD"
 npx rattlepack start index.js --root "$APP" --port 8081
 ```
 
-開発用クライアントから `http://127.0.0.1:8081/index.bundle?platform=ios` を読み込み、コンポーネントを編集します。Android では `platform=android` を指定し、ホストのループバックポートに接続できるようポート転送を設定してください。
+開発用クライアントで `http://127.0.0.1:8081/index.bundle?platform=ios` を読み込み、コンポーネントを編集してください。Android ではポート転送を設定し、`platform=android` を指定します。依存関係が変わると、アプリ全体が再読み込みされることがあります。詳しくは [HMR の仕組み](docs/hot.md)を参照してください。
 
-変更されたモジュールを WebSocket で送り、React Refresh が更新を受け入れられる範囲で差し替えます。依存関係が変わるとアプリ全体を再読み込みします。編集後のコンポーネントの状態保持と実機での描画は未検証です。開発ビルドでは React Hook のシグネチャを生成します。ローカルサーバーは対象プラットフォームのバンドルに含まれるアセットを配信します。デバッガー接続には未対応です。
+## ベンチマーク
 
-[HMR](docs/hot.md) · `--watch-folder DIR`
+### 最小構成アプリの watch 再ビルド
 
-## 本番用バンドルを生成する
+ファイルを保存してから、圧縮済みの iOS バンドルがディスクに書き込まれるまでの時間です。ファイル監視の遅延を含み、各値は 10 回の中央値です。
 
-```sh
-APP="$PWD"
-OUT=$(mktemp -d)
-npx rattlepack bundle index.js --root "$APP" --platform ios \
-  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
-npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
-  --out "$OUT/index.android.bundle" --watch
-```
+| 保存した変更 | Rattlepack | Metro 0.87.2 | Re.Pack 5.5.1 | Metro 比 |
+|---|---:|---:|---:|---:|
+| アプリのエントリーを編集 | **4.9 ms** | 427 ms | 3,399 ms | 87× |
+| lodash-es を初めてインポート | **78 ms** | 2,766 ms | 4,702 ms | 35× |
+| そのインポートを削除 | **5.3 ms** | 399 ms | 3,688 ms | 75× |
+| 再び追加 | **51 ms** | 492 ms | 4,501 ms | 9.7× |
 
-既定の `--engine rattle` はネイティブリゾルバーと[リンカー](src/link.rt)、並列 SWC 変換、独自ランタイムを使います。Metro や Babel の設定は読み込みません。アプリの Metro 0.87.x / 0.88.x 設定を使うには `--engine metro` を指定します。カスタムシリアライザーは未対応です。
+M1 Max、React Native 0.88.2、Node 24.22.1 で測定しました。Rattlepack と Metro はワーカー 3 個、Re.Pack は既定の設定です。初回ビルド、HMR、Hermes、実機の更新は含みません。Metro の時間は実行ごとのばらつきが大きくなりました。 [全測定値と再現方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
 
-`--no-minify` · `--workers 1…16` · `--watch-folder DIR`
+### 大規模な実アプリ Rocket.Chat
 
-## 大規模なワークスペースを解析する
+処理するコードが多い実アプリでは差が縮まります。同じ Mac で [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) 全体の本番用 JS をビルドした結果です。
 
-```sh
-APP="$PWD"
-npx rattlepack resolve react-native --from "$APP/index.js" --platform ios
-npx rattlepack graph "$APP/index.js" --workers 4 --changed "$APP/App.tsx"
-npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
-```
+| ビルド | Rattlepack | Metro | Metro 比 |
+|---|---:|---:|---:|
+| 変更なしの再ビルド · iOS | **230 ms** | 9,816 ms | 43× |
+| 変更なしの再ビルド · Android | **218 ms** | 7,894 ms | 36× |
+| watch 中のコード編集 · iOS | **12.7 ms** | 83.9 ms | 6.6× |
+| watch 中のコード編集 · Android | **13.5 ms** | 77.9 ms | 5.8× |
+| 大きなパッケージの初回インポート | **1,951 ms** | 3,887 ms | 2.0× |
 
-最後の例はアプリと同じ階層に `packages` ディレクトリがある場合に使います。Hermes と Babel のワーカーが静的な依存関係を並列に抽出し、Rattle がパッケージのエクスポート解決、ディレクトリの索引作成、グラフ探索、循環検出、変更の影響範囲の特定を行います。
+再ビルドはキャッシュがある状態で新しいプロセスを 3 回起動した中央値、コード編集は 20 回の保存の中央値です。パッケージの行は、iOS と Android で lodash-es、date-fns、ramda を計 30 回インポートした平均です。watch の項目は変更を検知した時点から測定しました。いずれも 0.5.0-alpha.1 より前のバージョンを、他の処理も動いているマシンで測定した値です。 [再ビルドの測定方法](bench/babel-speed.md) · [watch の測定方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
-ソース解析用のグラフには実行されない分岐が含まれることがあり、変換時に追加される依存関係は反映されません。バンドル生成には変換後のグラフを使います。
+### バンドルサイズ
 
-## Babel の永続キャッシュ
+Rocket.Chat 全体の JS バンドルは Metro より約 9% 小さくなります。Hermes でコンパイルした後の差は 3〜4% です。
 
-Rocket.Chat のコードを変更せずに本番ビルドを繰り返した場合、中央値は iOS で Metro が 9,816 ms、Rattlepack が 230 ms、Android ではそれぞれ 7,894 ms と 218 ms でした。各条件で新しいプロセスを 3 回起動しました。
-
-[測定方法](bench/babel-speed.md) · [キャッシュの制約](docs/babel-cache.md)
-
-## 本番バンドルのサイズ
-
-Rocket.Chat の `index.js` からアプリ全体をビルドしました。Rattlepack では Metro の読み込みを禁止し、各行で同じ Hermes オプションを使用しました。
+<details>
+<summary>プラットフォーム別のサイズ（バイト）</summary>
 
 | Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
@@ -105,9 +109,68 @@ Rocket.Chat の `index.js` からアプリ全体をビルドしました。Rattl
 | Android · Hermes | 14,604,514 | 14,040,343 | −3.9% |
 | Android · Hermes -g0 | 12,122,384 | 11,775,308 | −2.9% |
 
-ネイティブモジュールを模擬した JS 環境でアプリ登録とジェスチャー用 Worklet 1 件を検証しました。実機動作は未検証です。このアプリには `--worklets` を使用し、Hermes のデバッグ情報を省くには `--hbc-compact` を追加します。
+各行で両ツールに同じ Hermes オプションを使用しました。ネイティブモジュールを模擬した JS VM でアプリ登録とジェスチャー用 Worklet 1 件を確認しました。実機では実行していません。
+
+</details>
 
 [Rocket.Chat · 0.4.0](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
+
+## 使い方
+
+別のパッケージマネージャーを使う場合は、`npx rattlepack` を `pnpm exec rattlepack` または `yarn rattlepack` に置き換えてください。
+
+### 本番用バンドルを生成する
+
+```sh
+APP="$PWD"
+OUT=$(mktemp -d)
+npx rattlepack bundle index.js --root "$APP" --platform ios \
+  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
+npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
+  --out "$OUT/index.android.bundle" --watch
+```
+
+| オプション | 動作 |
+|---|---|
+| `--watch` | 保存するたびに再ビルドします。JS の増分ビルドでは `--map`、`--assets`、`--hbc` を省いてください。 |
+| `--engine metro` | アプリの Metro 0.87.x / 0.88.x とその設定を使います。既定のエンジンは Metro の設定を読み込みません。 |
+| `--babel` | プロジェクトの Babel 設定を実行します。既定では読み込みません。 |
+| `--worklets` | Worklets をバンドルモードでビルドします。Babel も有効になります。 |
+| `--hbc-compact` | Hermes のデバッグ情報を省きます。`--hbc FILE` と併用します。 |
+| `--watch-folder DIR` | アプリのルート外にあるディレクトリを監視します。 |
+| `--workers 1…16` | 変換ワーカーの数を指定します。 |
+| `--no-minify` | JS を圧縮しません。 |
+
+### ワークスペースを解析する
+
+```sh
+APP="$PWD"
+npx rattlepack resolve react-native --from "$APP/index.js" --platform ios
+npx rattlepack graph "$APP/index.js" --workers 4 --changed "$APP/App.tsx"
+npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
+```
+
+最後のコマンドは、アプリと同じ階層に `packages` ディレクトリがあることを前提とします。グラフはソースコードから作るため、実行されない分岐を含んだり、変換時に追加される依存関係が抜けたりすることがあります。
+
+## 現状と制約
+
+0.5.0-alpha.1 は公開プレビューです。Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作を確認しています。
+
+- HMR 更新後の描画とコンポーネントの状態保持は、実機では未検証です。
+- HMR サーバーはプロジェクトの Babel 設定やプラグインを実行しません。
+- デバッガー接続、LAN 経由の配信、Metro のカスタムシリアライザーには対応していません。
+- [setup](scripts/setup.sh) はコミュニティ版の Rattle コンパイラーとランタイムをダウンロードし、SHA-256 を照合します。ネイティブバイナリは `--unproved` でビルドされるため、形式的な保証はありません。
+- ビルドと HMR ではプロジェクトのコードが実行されます。信頼できるプロジェクトでのみ使用してください。
+
+## ドキュメント
+
+| トピック | ガイド |
+|---|---|
+| ネイティブコア | [CLI、リゾルバー、FileMap](docs/reference.md) · [グラフの不変条件と証明](docs/invariants.md) |
+| 増分ビルド | [デーモンと差分更新](graph/daemon.md) · [複数ディレクトリの監視](docs/watch.md) · [Babel キャッシュ](docs/babel-cache.md) |
+| その他のベンチマーク | [リゾルバー](bench/README.md) · [グラフ](bench/graph.md) · [増分更新](bench/incremental.md) · [10 万ノードの負荷テスト](bench/scale.md) |
+| 互換性 | [変換と HMR](docs/hot.md) · [バンドルの比較](bench/bundle.md) |
+| プロジェクト | [リリースノート](CHANGELOG.md) · [コントリビューション](CONTRIBUTING.md) |
 
 ## ソースから開発する
 
@@ -120,14 +183,8 @@ npm run doctor
 npm run check
 ```
 
-## 関連ドキュメント
+`npm run test:rn` で、一時的な React Native アプリを使った統合テストを実行できます。
 
-- [CLI と FileMap](docs/reference.md) · [常駐デーモンと差分更新](graph/daemon.md) · [複数ディレクトリの監視](docs/watch.md)
-- [グラフの検証方法](docs/invariants.md) · [差分更新の測定](bench/incremental.md) · [10 万ノードと 20 パッケージの負荷テスト](bench/scale.md)
-- [モジュール解決の測定](bench/README.md) · [ソースグラフの測定](bench/graph.md) · [開発とテストの手引き](CONTRIBUTING.md)
-
-このリポジトリは公開プレビューで、ライセンスは未設定です。コンパイラーのバイナリやサンプルアプリ本体は同梱していません。
-
-`npm run test:rn` で一時的な React Native アプリを使った統合テストを実行できます。
+## ライセンス
 
 [MIT](LICENSE)

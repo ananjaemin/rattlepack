@@ -1,29 +1,41 @@
 <p align="center"><img src="docs/banner.svg" alt="Rattlepack" width="100%"></p>
+
+<p align="center"><b>面向 Apple 芯片的 React Native 构建工具，无需加载 Metro 即可打包和热更新</b></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.5.0-alpha.1"></a>
+  <a href="#现状与限制"><img src="https://img.shields.io/badge/macOS_13%2B-arm64-1a9c7b?style=flat-square&labelColor=0c1222" alt="macOS 13+ arm64"></a>
+  <a href="#现状与限制"><img src="https://img.shields.io/badge/React_Native-0.88_%7C_0.89-1a9c7b?style=flat-square&labelColor=0c1222" alt="React Native 0.88 and 0.89"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a9c7b?style=flat-square&labelColor=0c1222" alt="MIT license"></a>
+</p>
+
+<p align="center"><a href="#快速开始">快速开始</a> · <a href="#基准测试">基准测试</a> · <a href="#使用方法">使用方法</a> · <a href="#现状与限制">现状与限制</a> · <a href="#文档">文档</a></p>
+
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
 
-# Rattlepack
+Rattlepack 可以构建 iOS 和 Android 包、提供本地热更新（HMR），并分析 monorepo 的依赖图。模块解析器、依赖图核心和链接器是用 Rattle 编写的原生代码，应用代码由 SWC 并行转换。
 
-面向 Apple 芯片 Mac 的 React Native 构建工具。Rattlepack 用 Rattle 实现了原生模块解析器和带校验的链接器，支持增量依赖图分析、应用代码转换和本地模块热替换（HMR）。
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare"><img src="docs/benchmark.svg" alt="从保存文件到重新生成包的耗时中位数。修改应用入口：Rattlepack 4.9 ms，Metro 427 ms，Re.Pack 3,399 ms。首次导入 lodash-es：分别为 78 ms、2,766 ms 和 4,702 ms。" width="100%"></a></p>
 
-无需加载 Metro 即可生成 iOS 和 Android 初始包并提供本地热更新。
-
-**0.5.0-alpha.1 预览版** · macOS 13 及以上版本（arm64）· 已测试 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2
-
-[发行说明](CHANGELOG.md) · 使用 `--watch` 进行 JS 增量构建时，请省略 `--map`、`--assets` 和 `--hbc`。对本地 JS 和 TS 导入的小范围修改会复用现有依赖图并重新链接。
-
-[依赖图与增量构建的证明范围](docs/invariants.md) · [Rocket.Chat benchmarks](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
+- **快速重新构建。** watch 模式只转换变更的文件并重新链接，添加或删除导入时也是如此。
+- **本地热更新。** 开发服务器通过 WebSocket 发送变更的模块，由 React Refresh 更新可替换的组件。
+- **生产构建。** 一条命令即可生成压缩后的 JS、source map、资源和 Hermes 字节码。
+- **按需使用 Babel。** 生产构建可以运行项目的 Babel 插件和 Worklets，并缓存结果供后续构建使用。
+- **工作区分析。** 跨包追踪导入，查找循环依赖和受变更影响的模块。
+- **经过证明的依赖图规则。** [依赖图和重新链接的部分性质](docs/invariants.md)已用 Rattle 证明。证明不涵盖编译后的二进制文件。
 
 ## 快速开始
 
-在 React Native 应用根目录选择一种包管理器。安装或升级后运行一次 setup。Yarn 用户请使用 `node-modules` 链接器。
-
-**npm**
+需要一台运行 macOS 13 或更高版本的 Apple 芯片 Mac。在 React Native 应用根目录安装并运行 setup。每次升级后也要重新运行 setup。
 
 ```sh
 npm install -D rattlepack@alpha
 npx rattlepack setup
 npx rattlepack doctor
 ```
+
+<details>
+<summary>使用 pnpm 或 Yarn</summary>
 
 **pnpm**
 
@@ -33,7 +45,7 @@ pnpm exec rattlepack setup
 pnpm exec rattlepack doctor
 ```
 
-**Yarn**
+**Yarn**（需要 `node-modules` 链接器）
 
 ```sh
 yarn add -D rattlepack@alpha
@@ -41,60 +53,52 @@ yarn rattlepack setup
 yarn rattlepack doctor
 ```
 
-[安装脚本](scripts/setup.sh)将社区版 Rattle 编译器和运行库下载到 `.darwin/`，并校验预先指定的 SHA-256 摘要。构建驱动使用基础 ARM64 后端和 `--unproved` 生成本地 Mach-O 可执行文件。此构建未经形式化证明，请仅用于可信项目。
+</details>
 
-## 启动本地热更新
-
-在包含 `index.js` 的应用根目录运行。下文的 `npx rattlepack` 可替换为 `pnpm exec rattlepack` 或 `yarn rattlepack`。
+然后在 `index.js` 所在目录启动开发服务器。
 
 ```sh
 APP="$PWD"
 npx rattlepack start index.js --root "$APP" --port 8081
 ```
 
-开发客户端需能访问主机的回环端口。iOS 加载 `http://127.0.0.1:8081/index.bundle?platform=ios`，Android 将参数改为 `platform=android`，并配置端口转发。
+在开发客户端中加载 `http://127.0.0.1:8081/index.bundle?platform=ios`，然后修改一个组件。Android 需要配置端口转发，并使用 `platform=android`。依赖变化可能会重新加载整个应用。详见 [HMR 的工作方式](docs/hot.md)。
 
-修改组件后，服务器通过 WebSocket 发送变更模块，由 React Native 在支持热更新的边界执行刷新。依赖结构变化时会重新加载应用。组件状态能否保留取决于刷新边界，尚未在真机上验证。开发构建会生成 React Hook 签名。本地服务器按平台提供当前包内的资源，暂不支持调试器连接。详见[转换与热更新支持范围](docs/hot.md)。
+## 基准测试
 
-[HMR](docs/hot.md) · `--watch-folder DIR`
+### 最小应用的 watch 重新构建
 
-## 打包现有应用
+从保存文件到压缩后的 iOS 包写入磁盘的时间，包括文件监听延迟。每个数值为 10 次运行的中位数。
 
-```sh
-APP="$PWD"
-OUT=$(mktemp -d)
-npx rattlepack bundle index.js --root "$APP" --platform ios \
-  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
-npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
-  --out "$OUT/index.android.bundle" --watch
-```
+| 保存的变更 | Rattlepack | Metro 0.87.2 | Re.Pack 5.5.1 | 相比 Metro |
+|---|---:|---:|---:|---:|
+| 修改应用入口 | **4.9 ms** | 427 ms | 3,399 ms | 87× |
+| 首次导入 lodash-es | **78 ms** | 2,766 ms | 4,702 ms | 35× |
+| 删除该导入 | **5.3 ms** | 399 ms | 3,688 ms | 75× |
+| 重新添加 | **51 ms** | 492 ms | 4,501 ms | 9.7× |
 
-默认的 `--engine rattle` 使用原生解析器和[链接器](src/link.rt)、并行 SWC 转换及自有运行时，不读取 Metro 或 Babel 配置。需要沿用应用的 Metro 0.87.x / 0.88.x 配置时可指定 `--engine metro`。暂不支持自定义序列化器。
+测试环境为 M1 Max、React Native 0.88.2 和 Node 24.22.1。Rattlepack 和 Metro 使用 3 个 worker，Re.Pack 使用默认设置。不包括首次构建、HMR、Hermes 和设备刷新。Metro 各次运行的耗时波动较大。 [全部数据与复现方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
 
-`--no-minify` · `--workers 1…16` · `--watch-folder DIR`
+### 大型真实应用 Rocket.Chat
 
-## 分析大型工作区
+真实应用需要处理更多代码，差距会缩小。以下是在同一台 Mac 上构建完整 [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) 生产 JS 的结果。
 
-```sh
-APP="$PWD"
-npx rattlepack resolve react-native --from "$APP/index.js" --platform ios
-npx rattlepack graph "$APP/index.js" --workers 4 --changed "$APP/App.tsx"
-npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
-```
+| 构建 | Rattlepack | Metro | 相比 Metro |
+|---|---:|---:|---:|
+| 无变更重新构建 · iOS | **230 ms** | 9,816 ms | 43× |
+| 无变更重新构建 · Android | **218 ms** | 7,894 ms | 36× |
+| watch 模式下修改代码 · iOS | **12.7 ms** | 83.9 ms | 6.6× |
+| watch 模式下修改代码 · Android | **13.5 ms** | 77.9 ms | 5.8× |
+| 首次导入大型包 | **1,951 ms** | 3,887 ms | 2.0× |
 
-最后一条命令适用于应用目录旁有 `packages` 目录的工作区。Hermes 和 Babel 并行提取源码中以字面量指定的依赖。Rattle 按声明顺序解析包导出，建立目录索引，遍历依赖图，检测循环依赖，并沿反向依赖追踪受影响的模块。
+重新构建为有缓存时启动 3 次新进程的中位数，修改代码为 20 次保存的中位数。最后一行是在 iOS 和 Android 上导入 lodash-es、date-fns 和 ramda 共 30 次的平均值。watch 相关项目从检测到变更后开始计时。以上数据均使用 0.5.0-alpha.1 之前的版本，在同时运行其他任务的机器上测得。 [重新构建的测量方法](bench/babel-speed.md) · [watch 的测量方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
-源码依赖图可能包含未执行的分支，也可能缺少代码转换时注入的依赖。打包命令使用转换后的依赖图。
+### 包大小
 
-## Babel 持久化缓存
+完整的 Rocket.Chat JS 包比 Metro 小约 9%。经 Hermes 编译后，差距为 3–4%。
 
-在 Rocket.Chat 源码未变的情况下重新构建生产包，iOS 上 Metro 和 Rattlepack 的耗时中位数分别为 9,816 ms 和 230 ms，Android 上分别为 7,894 ms 和 218 ms。每组均使用新进程测量三次。
-
-[测量方法](bench/babel-speed.md) · [缓存限制](docs/babel-cache.md)
-
-## 生产包大小
-
-从 Rocket.Chat 的 `index.js` 构建完整应用。Rattlepack 禁止加载 Metro，每行使用相同的 Hermes 选项。
+<details>
+<summary>各平台大小（字节）</summary>
 
 | Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
@@ -105,9 +109,68 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 | Android · Hermes | 14,604,514 | 14,040,343 | −3.9% |
 | Android · Hermes -g0 | 12,122,384 | 11,775,308 | −2.9% |
 
-在模拟原生模块的 JS 环境中验证了应用注册和一个手势 Worklet，尚未验证真机行为。此应用需要 `--worklets`，添加 `--hbc-compact` 可去除 Hermes 调试信息。
+每行中两个工具使用相同的 Hermes 选项。在模拟原生模块的 JS VM 中验证了应用注册和一个手势 Worklet，未在真机上运行。
+
+</details>
 
 [Rocket.Chat · 0.4.0](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
+
+## 使用方法
+
+如果使用其他包管理器，请将 `npx rattlepack` 替换为 `pnpm exec rattlepack` 或 `yarn rattlepack`。
+
+### 构建生产包
+
+```sh
+APP="$PWD"
+OUT=$(mktemp -d)
+npx rattlepack bundle index.js --root "$APP" --platform ios \
+  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
+npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
+  --out "$OUT/index.android.bundle" --watch
+```
+
+| 选项 | 作用 |
+|---|---|
+| `--watch` | 保存后重新构建。如需 JS 增量构建，请省略 `--map`、`--assets` 和 `--hbc`。 |
+| `--engine metro` | 使用应用自带的 Metro 0.87.x / 0.88.x 及其配置。默认引擎不读取 Metro 配置。 |
+| `--babel` | 运行项目的 Babel 配置，默认不读取。 |
+| `--worklets` | 以 bundle 模式构建 Worklets，同时启用 Babel。 |
+| `--hbc-compact` | 去除 Hermes 调试信息，需与 `--hbc FILE` 一起使用。 |
+| `--watch-folder DIR` | 监听应用根目录之外的目录。 |
+| `--workers 1…16` | 设置转换 worker 的数量。 |
+| `--no-minify` | 不压缩 JS。 |
+
+### 分析工作区
+
+```sh
+APP="$PWD"
+npx rattlepack resolve react-native --from "$APP/index.js" --platform ios
+npx rattlepack graph "$APP/index.js" --workers 4 --changed "$APP/App.tsx"
+npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
+```
+
+最后一条命令假定应用旁边有 `packages` 目录。依赖图来自源代码，因此可能包含不会执行的分支，也可能缺少转换时添加的依赖。
+
+## 现状与限制
+
+0.5.0-alpha.1 是公开预览版，已在 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2 上测试。
+
+- 热更新后的渲染和组件状态保留尚未在真机上验证。
+- HMR 服务器不会运行项目的 Babel 配置和插件。
+- 不支持调试器连接、局域网访问和自定义 Metro 序列化器。
+- [setup](scripts/setup.sh) 会下载社区版 Rattle 编译器和运行库，并校验 SHA-256 摘要。原生二进制文件使用 `--unproved` 构建，因此没有形式化保证。
+- 构建和热更新会执行项目代码，请仅用于可信项目。
+
+## 文档
+
+| 主题 | 指南 |
+|---|---|
+| 原生核心 | [CLI、解析器和 FileMap](docs/reference.md) · [依赖图不变量与证明](docs/invariants.md) |
+| 增量构建 | [常驻进程与增量更新](graph/daemon.md) · [多目录监听](docs/watch.md) · [Babel 缓存](docs/babel-cache.md) |
+| 更多基准测试 | [解析器](bench/README.md) · [依赖图](bench/graph.md) · [增量更新](bench/incremental.md) · [10 万节点规模测试](bench/scale.md) |
+| 兼容性 | [代码转换与 HMR](docs/hot.md) · [打包对比](bench/bundle.md) |
+| 项目 | [发行说明](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) |
 
 ## 从源码开发
 
@@ -120,15 +183,8 @@ npm run doctor
 npm run check
 ```
 
-## 文档与验证
+运行 `npm run test:rn` 可在临时 React Native 应用中执行集成测试。
 
-- [解析器、FileMap、Darwin 和依赖图命令](docs/reference.md) · [常驻进程与增量协议](graph/daemon.md)
-- [多目录监听和错误恢复](docs/watch.md) · [原生依赖图的正确性验证](docs/invariants.md)
-- [打包对比](bench/bundle.md) · [增量更新](bench/incremental.md) · [10 万个节点和 20 个包的规模测试](bench/scale.md)
-- [解析请求回放](bench/README.md) · [源码依赖图基准](bench/graph.md) · [贡献指南与发布检查](CONTRIBUTING.md)
-
-本仓库为公开预览版，尚未授予使用许可。仓库中不包含编译器二进制文件或示例应用源码。
-
-运行 `npm run test:rn` 可用临时 React Native 应用执行集成测试。
+## 许可证
 
 [MIT](LICENSE)

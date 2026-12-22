@@ -1,31 +1,41 @@
 <p align="center"><img src="docs/banner.svg" alt="Rattlepack" width="100%"></p>
+
+<p align="center"><b>React Native bundling and hot updates without loading Metro, built for Apple Silicon</b></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.5.0-alpha.1"></a>
+  <a href="#status-and-limits"><img src="https://img.shields.io/badge/macOS_13%2B-arm64-1a9c7b?style=flat-square&labelColor=0c1222" alt="macOS 13+ arm64"></a>
+  <a href="#status-and-limits"><img src="https://img.shields.io/badge/React_Native-0.88_%7C_0.89-1a9c7b?style=flat-square&labelColor=0c1222" alt="React Native 0.88 and 0.89"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a9c7b?style=flat-square&labelColor=0c1222" alt="MIT license"></a>
+</p>
+
+<p align="center"><a href="#quick-start">Quick start</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#usage">Usage</a> · <a href="#status-and-limits">Status and limits</a> · <a href="#documentation">Documentation</a></p>
+
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
 
-# Rattlepack
+Rattlepack builds iOS and Android bundles, serves local HMR and analyzes monorepo dependency graphs. Its module resolver, graph core and linker are native code written in Rattle, and SWC transforms your app in parallel.
 
-React Native build tools for Apple Silicon. Edit a component and send just the changed module to a running app. Trace an import across a monorepo, find cycles, or see which modules a change affects.
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare"><img src="docs/benchmark.svg" alt="Median time from file save to rebuilt bundle. Editing the app entry takes 4.9 ms with Rattlepack, 427 ms with Metro and 3,399 ms with Re.Pack. Importing lodash-es for the first time takes 78 ms, 2,766 ms and 4,702 ms." width="100%"></a></p>
 
-Build iOS and Android bundles and serve local HMR without loading Metro.
-
-**0.5.0-alpha.1 preview** · macOS 13+ arm64 · Tested with Node.js 24, React Native 0.88.2 / 0.89.1 and Metro 0.87.2 / 0.88.2
-
-[Quick start](#quick-start) · [Local HMR](#local-hmr) · [Production bundles](#production-bundles) · [Workspace analysis](#workspace-analysis) · [Documentation](#documentation)
-
-[Release notes](CHANGELOG.md) · For incremental JS builds, use `--watch` without `--map`, `--assets` or `--hbc`. Small local JS and TS import changes reuse the graph and relink the bundle.
-
-[Graph and incremental proofs · scope](docs/invariants.md) · [Watch benchmarks vs Metro and Re.Pack](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
+- **Fast rebuilds.** Watch mode transforms only what changed and relinks the bundle, including when you add or remove an import.
+- **Local HMR.** The dev server sends changed modules over WebSocket and React Refresh updates the components that accept them.
+- **Production output.** Write minified JS, source maps, assets and Hermes bytecode with one command.
+- **Babel when you need it.** Production builds can run your project’s Babel plugins and Worklets, with results cached across builds.
+- **Workspace analysis.** Trace an import across packages, find cycles and list the modules a change affects.
+- **Proved graph rules.** Rattle proofs cover [specific graph and relinking properties](docs/invariants.md). They do not cover the compiled binary.
 
 ## Quick start
 
-From the root of your React Native app, choose one package manager. Run setup once after installing or upgrading. Yarn users should use the `node-modules` linker.
-
-**npm**
+You need an Apple Silicon Mac with macOS 13 or later. From the root of your React Native app, install Rattlepack and run setup. Run setup again after each upgrade.
 
 ```sh
 npm install -D rattlepack@alpha
 npx rattlepack setup
 npx rattlepack doctor
 ```
+
+<details>
+<summary>Use pnpm or Yarn</summary>
 
 **pnpm**
 
@@ -35,7 +45,7 @@ pnpm exec rattlepack setup
 pnpm exec rattlepack doctor
 ```
 
-**Yarn**
+**Yarn** (with the `node-modules` linker)
 
 ```sh
 yarn add -D rattlepack@alpha
@@ -43,56 +53,52 @@ yarn rattlepack setup
 yarn rattlepack doctor
 ```
 
-[Setup](scripts/setup.sh) downloads a community Rattle compiler and runtime to `.darwin/` and checks both SHA-256 digests. The driver produces a native Mach-O executable with the baseline ARM64 backend and `--unproved`. This build has no formal proof guarantee. Use trusted projects only.
+</details>
 
-## Local HMR
-
-Run from the app directory containing `index.js`. In the examples below, you can replace `npx rattlepack` with `pnpm exec rattlepack` or `yarn rattlepack`.
+Then start the dev server from the directory that contains `index.js`.
 
 ```sh
 APP="$PWD"
 npx rattlepack start index.js --root "$APP" --port 8081
 ```
 
-Load `http://127.0.0.1:8081/index.bundle?platform=ios` from a development client, or use `platform=android` with port forwarding. Edit a component. The server sends new module factories over WebSocket and asks React Refresh to update accepting components. Dependency changes can trigger a full reload.
+Load `http://127.0.0.1:8081/index.bundle?platform=ios` from a development client and edit a component. On Android, set up port forwarding and use `platform=android`. A dependency change can reload the whole app. See [how HMR works](docs/hot.md).
 
-[HMR](docs/hot.md) · `--watch-folder DIR`
+## Benchmarks
 
-## Production bundles
+### Watch rebuilds in a minimal app
 
-```sh
-APP="$PWD"
-OUT=$(mktemp -d)
-npx rattlepack bundle index.js --root "$APP" --platform ios \
-  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
-npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
-  --out "$OUT/index.android.bundle" --watch
-```
+Time from saving a file to the minified iOS bundle on disk, including file watching. Each value is the median of 10 runs.
 
-The default `--engine rattle` uses the native resolver and [linker](src/link.rt), parallel SWC transforms and the Rattlepack runtime. It ignores Metro and Babel configuration. Use `--engine metro` for compatibility with the app’s Metro 0.87.x / 0.88.x installation. Custom serializers are unsupported.
+| After saving | Rattlepack | Metro 0.87.2 | Re.Pack 5.5.1 | vs Metro |
+|---|---:|---:|---:|---:|
+| Edit the app entry | **4.9 ms** | 427 ms | 3,399 ms | 87× |
+| First import of lodash-es | **78 ms** | 2,766 ms | 4,702 ms | 35× |
+| Remove that import | **5.3 ms** | 399 ms | 3,688 ms | 75× |
+| Add it back | **51 ms** | 492 ms | 4,501 ms | 9.7× |
 
-`--no-minify` · `--workers 1…16` · `--watch-folder DIR`
+Measured on an M1 Max with React Native 0.88.2 and Node 24.22.1. Rattlepack and Metro used three workers, and Re.Pack used its defaults. Initial builds, HMR, Hermes and device refresh are excluded. Metro times varied widely between runs. [All samples and how to reproduce them](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
 
-## Workspace analysis
+### Rocket.Chat, a large production app
 
-```sh
-APP="$PWD"
-npx rattlepack resolve react-native --from "$APP/index.js" --platform ios
-npx rattlepack graph "$APP/index.js" --workers 4 --changed "$APP/App.tsx"
-npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
-```
+The gap is smaller when a real app has more work to do. These runs build the full [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) production JS on the same Mac.
 
-The watch example assumes a sibling `packages` directory. Hermes and Babel workers extract literal imports in parallel. Rattle resolves package exports, indexes directories, traverses the graph and finds cycles and affected importers. This source graph can include dead branches and omit dependencies introduced by transforms.
+| Build | Rattlepack | Metro | vs Metro |
+|---|---:|---:|---:|
+| Rebuild with no changes · iOS | **230 ms** | 9,816 ms | 43× |
+| Rebuild with no changes · Android | **218 ms** | 7,894 ms | 36× |
+| Edit in watch mode · iOS | **12.7 ms** | 83.9 ms | 6.6× |
+| Edit in watch mode · Android | **13.5 ms** | 77.9 ms | 5.8× |
+| First import of a large package | **1,951 ms** | 3,887 ms | 2.0× |
 
-## Persistent Babel cache
+Rebuilds are medians of three fresh processes with warm caches. Edits are medians of 20 saves. The package row is the mean of 30 imports of lodash-es, date-fns and ramda across iOS and Android. The two watch rows start timing after the change is detected. All were measured before 0.5.0-alpha.1 on a shared machine. [Rebuild method](bench/babel-speed.md) · [Watch method](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
-On unchanged Rocket.Chat production builds, median time fell from 9,816 ms with Metro to 230 ms with Rattlepack on iOS and from 7,894 ms to 218 ms on Android. Each median covers three fresh processes.
+### Bundle size
 
-[Measurements](bench/babel-speed.md) · [Cache limits](docs/babel-cache.md)
+The full Rocket.Chat JS bundle is about 9% smaller than Metro’s. After Hermes compilation the difference is 3–4%.
 
-## Production bundle size
-
-Full Rocket.Chat app, built from `index.js` with Metro imports blocked in Rattlepack. Both tools use the same Hermes flags per row.
+<details>
+<summary>Sizes in bytes for each platform</summary>
 
 | Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
@@ -103,9 +109,68 @@ Full Rocket.Chat app, built from `index.js` with Metro imports blocked in Rattle
 | Android · Hermes | 14,604,514 | 14,040,343 | −3.9% |
 | Android · Hermes -g0 | 12,122,384 | 11,775,308 | −2.9% |
 
-The JS VM verified app registration and one gesture worklet with mocked native modules. Device behavior is unverified. Use `--worklets` for this app and `--hbc-compact` to omit Hermes debug info.
+Both tools use the same Hermes flags per row. A JS VM with mocked native modules verified app registration and one gesture worklet. The app was not run on a device.
+
+</details>
 
 [Rocket.Chat · 0.4.0](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
+
+## Usage
+
+Replace `npx rattlepack` with `pnpm exec rattlepack` or `yarn rattlepack` if you use another package manager.
+
+### Build production bundles
+
+```sh
+APP="$PWD"
+OUT=$(mktemp -d)
+npx rattlepack bundle index.js --root "$APP" --platform ios \
+  --out "$OUT/main.jsbundle" --hbc "$OUT/main.hbc" --map "$OUT/main.jsbundle.map" --assets "$OUT/ios"
+npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle \
+  --out "$OUT/index.android.bundle" --watch
+```
+
+| Option | Effect |
+|---|---|
+| `--watch` | Rebuild on save. For incremental JS builds, leave out `--map`, `--assets` and `--hbc`. |
+| `--engine metro` | Use the app’s own Metro 0.87.x or 0.88.x and its configuration. The default engine ignores Metro configuration. |
+| `--babel` | Run the project’s Babel configuration, which is ignored by default. |
+| `--worklets` | Build Worklets in bundle mode. This also enables Babel. |
+| `--hbc-compact` | Omit Hermes debug information. Use it with `--hbc FILE`. |
+| `--watch-folder DIR` | Watch a directory outside the app root. |
+| `--workers 1…16` | Set the number of transform workers. |
+| `--no-minify` | Keep the JS readable. |
+
+### Analyze a workspace
+
+```sh
+APP="$PWD"
+npx rattlepack resolve react-native --from "$APP/index.js" --platform ios
+npx rattlepack graph "$APP/index.js" --workers 4 --changed "$APP/App.tsx"
+npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
+```
+
+The last command assumes a `packages` directory next to the app. The graph comes from source code, so it can include dead branches and miss dependencies that transforms add.
+
+## Status and limits
+
+0.5.0-alpha.1 is a public preview, tested with Node.js 24, React Native 0.88.2 and 0.89.1, and Metro 0.87.2 and 0.88.2.
+
+- Rendering and component state after an HMR update have not been verified on a device.
+- The HMR server does not run your project’s Babel configuration or plugins.
+- Debugger connections, LAN serving and custom Metro serializers are not supported.
+- [Setup](scripts/setup.sh) downloads a community Rattle compiler and runtime and checks their SHA-256 digests. The native binary is built with `--unproved`, so it carries no formal guarantee.
+- Use Rattlepack only with projects you trust. Builds and HMR run project code.
+
+## Documentation
+
+| Topic | Guides |
+|---|---|
+| Native core | [CLI, resolver and FileMap](docs/reference.md) · [Graph invariants and proofs](docs/invariants.md) |
+| Incremental builds | [Daemon and deltas](graph/daemon.md) · [Multi-root watching](docs/watch.md) · [Babel cache](docs/babel-cache.md) |
+| More benchmarks | [Resolver](bench/README.md) · [Graph](bench/graph.md) · [Incremental updates](bench/incremental.md) · [100k-node scale test](bench/scale.md) |
+| Compatibility | [Transforms and HMR](docs/hot.md) · [Bundle parity](bench/bundle.md) |
+| Project | [Release notes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) |
 
 ## Develop from source
 
@@ -118,13 +183,8 @@ npm run doctor
 npm run check
 ```
 
-## Documentation
+`npm run test:rn` runs the integration suite in a temporary React Native app.
 
-| Topic | Guides |
-|---|---|
-| Native core | [Darwin, resolver and FileMap](docs/reference.md) · [Graph invariants](docs/invariants.md) |
-| Incremental builds | [Daemon and revision deltas](graph/daemon.md) · [Multi-root watching](docs/watch.md) |
-| Measurements | [Resolver](bench/README.md) · [Graph](bench/graph.md) · [Incremental](bench/incremental.md) · [100k-node scale test](bench/scale.md) |
-| Compatibility | [Bundle parity](bench/bundle.md) · [Transforms and HMR](docs/hot.md) · [Contributing](CONTRIBUTING.md) |
+## License
 
-Public preview · [MIT](LICENSE). Run `npm run test:rn` for the disposable React Native integration suite.
+[MIT](LICENSE)

@@ -67,7 +67,7 @@
     "scripts/check-transform.cjs",
     "transform-lock.json",
     "docs/*.md",
-    "docs/banner.svg",
+    "docs/*.svg",
     "CHANGELOG.md",
     "README*.md"
   ],

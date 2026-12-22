@@ -32,6 +32,22 @@ test('localized READMEs use the same examples, links, release and production siz
   }
 });
 
+test('README watch tables and chart match the recorded benchmark runs',()=>{
+  const {runs} = require('../bench/watch/compare/compare.json');
+  const {summary} = require('../bench/watch/compare/summary.cjs');
+  const {chart,ms} = require('../bench/watch/compare/readme-chart.cjs');
+  assert.equal(fs.readFileSync(path.join(root,'docs/benchmark.svg'),'utf8'),chart(runs));
+  const data = summary(runs);
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(root,file),'utf8');
+    for (const kind of ['content','first','remove','readd']) {
+      const [rp,metro,repack] = ['rp','metro','repack'].map(key=>data[key][kind].median);
+      const ratio = (metro/rp).toFixed(metro/rp<10?1:0);
+      assert.ok(text.includes(`| **${ms(rp)}** | ${ms(metro)} | ${ms(repack)} | ${ratio}× |`),file+' '+kind);
+    }
+  }
+});
+
 test('Babel benchmark reports measured medians and unchanged snapshot replays',()=>{
   const {platforms} = require('../bench/babel-speed.json');
   const report = fs.readFileSync(path.join(root,'bench/babel-speed.md'),'utf8');
