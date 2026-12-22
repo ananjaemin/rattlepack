@@ -36,6 +36,10 @@ turned up more. The [remaining differences](docs/metro.md) are listed.
   anything that is not an image, and `drawable-NNNdpi` for unusual scales. On iOS
   only the scales 1, 2 and 3 are copied.
 
+- Unminified release bundles, which Xcode and Gradle hand to Hermes, share helpers
+  and refer to modules by number, as minified ones already did. The template's
+  bytecode was 12% larger than Metro's and is now 1% smaller.
+
 The dev server:
 
 - Saving a file outside the bundle, or saving through a temporary file as vim

@@ -125,6 +125,51 @@ test('production compaction falls back for local require bindings and indirect u
   assert.equal(label,'한😃');
 });
 
+test('readable release code uses slots and keeps names, lines and live exports',async t=>{
+  const {opts,write} = fixture(t);
+  write('lib.ios.ts','export let answer=40;\nexport function inc(){answer++}\nexport default ()=>1;');
+  write('index.ts',[
+    'import one,{answer,inc} from "./lib";',
+    'import * as all from "./lib";',
+    'inc();',
+    'const label=()=>"한글😃";',
+    'globalThis.answer=label.name==="label" && all.answer===answer && answer+one();',
+  ].join('\n'));
+  const {code,map} = await bundle({...opts,minify:false,sourceMap:'app.map'});
+  assert.equal(execute(code),42);
+  assert.doesNotMatch(code,/["']\.\/lib|^__d\(/m);
+  assert.match(code,/__rpDefine\(exports,/);
+  assert.equal(code.match(/function _interop_require_wildcard\(/g).length,1);
+  // Every name in the output points at the same name in the source.
+  const {decode} = require('@jridgewell/sourcemap-codec');
+  const lines = code.split('\n');
+  const {offset,map:own} = JSON.parse(map).sections.find(section=>section.map.sources[0]==='index.ts');
+  const source = own.sourcesContent[0].split('\n');
+  const found = decode(own.mappings).flatMap((row,i)=>row.filter(([column,,line,from])=>
+    lines[offset.line+i].startsWith('label',column) && source[line].startsWith('label',from)));
+  assert.deepEqual([...new Set(found.map(([,,line])=>line))],[3,4]);
+});
+
+test('readable compaction keeps line breaks and falls back like the minified one',()=>{
+  const {slots} = require('../standalone/compact.cjs');
+  const deps = [{name:'./a'}];
+  for (const code of ['function f(require){return require("./a")}','require(name)','eval("require")'])
+    assert.equal(slots(code,deps),null);
+  const body = [
+    'Object.defineProperty(exports, "__esModule", {','    value: true','});',
+    'Object.defineProperty(exports, "x", {','    enumerable: true,','    get: function() {',
+    '        return x;','    }','});','var x = /*#__PURE__*/ require("./a");',
+  ].join('\n');
+  const {code} = slots(body,deps);
+  assert.equal(code.split('\n').findIndex(line=>line.startsWith('var x =')),10);
+  assert.doesNotMatch(code,/PURE|__esModule/);
+  assert.ok(code.endsWith(',1);'));
+  const exports = {};
+  vm.runInNewContext(code,{__p:factory=>factory(()=>42,{},exports,
+    (target,key,get)=>Object.defineProperty(target,key,{enumerable:true,get}))});
+  assert.equal(exports.x,42);
+});
+
 test('nested Object implementations keep their own property descriptor calls',()=>{
   const {compact} = require('../standalone/compact.cjs');
   const result = compact('exports.f=function(Object){return Object.defineProperty(exports,"__esModule",{value:!0})}',[]);

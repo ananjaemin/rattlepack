@@ -38,4 +38,6 @@ Native views, layout and timing are not covered, because nothing is drawn.
   line for those elements.
 - An import of `react` or `codegenNativeComponent` that nothing uses after JSX and
   Codegen have run is dropped.
+- An unminified release build keeps a module that is only required behind a constant
+  such as `const isIOS = Platform.OS==='ios'`. It never runs. Minifying removes it.
 - Warnings about import cycles and deep imports from `react-native` are not printed.

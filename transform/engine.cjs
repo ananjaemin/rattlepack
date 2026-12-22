@@ -4,7 +4,7 @@ const swc = require('@swc/core');
 const {parseSync,Visitor} = require('oxc-parser');
 const {decode} = require('@jridgewell/sourcemap-codec');
 const {extract} = require('../graph/extract.cjs');
-const {es2018,assumptions,commonjs} = require('./target.cjs');
+const {es2018,es2020,assumptions,commonjs} = require('./target.cjs');
 const {check} = require('./calls.cjs');
 const {joinAttributes} = require('./attributes.cjs');
 const {inlinePlatform} = require('./platform.cjs');
@@ -62,7 +62,7 @@ async function compile(source, filename, {dev = false, minify = false, sourcemap
   const lang = language(filename);
   const result = swc.transformSync(inlinePlatform(joinAttributes(source,filename),filename,platform), {
     filename, swcrc:false, configFile:false, sourceMaps:sourcemap, inputSourceMap:false, inlineSourcesContent:false,
-    minify, isModule:'unknown',module:commonjs, env:es2018,
+    minify, isModule:'unknown',module:commonjs, env:dev ? es2018 : es2020,
     jsc:{
       assumptions,
       parser:lang === 'jsx' ? {syntax:'ecmascript',jsx:true} : {syntax:'typescript',tsx:lang==='tsx'},
@@ -71,7 +71,7 @@ async function compile(source, filename, {dev = false, minify = false, sourcemap
         optimizer:{simplify:!dev && !minify,globals:{vars:{__DEV__:String(dev),
           'process.env.NODE_ENV':JSON.stringify(dev ? 'development' : 'production')}}},
       },
-      minify:minify ? {compress:true,mangle:true} : undefined,
+      minify:minify ? {compress:true,mangle:true} : undefined,externalHelpers:!!compact,
     },
   });
   check(result.code, source, filename);

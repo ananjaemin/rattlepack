@@ -73,8 +73,10 @@ the release build, without Metro.
 - [x] Leave Hermes compilation and map composition to React Native's scripts in
   these builds. They already do both.
 - [x] Document setup and how to switch back to Metro.
-- [ ] Explain why unminified Hermes output is about 20% larger than Metro's on
-  the template, and close the gap where it costs nothing.
+- [x] Explain why unminified Hermes output is about 20% larger than Metro's on
+  the template, and close the gap where it costs nothing. Every module had its own
+  copy of SWC's helpers and its own table of request names. Release builds now
+  share both, minified or not, and the template is 1% smaller than Metro's.
 
 **Exit:** `run-ios`, `run-android` and both release builds work on the template,
 an automated simulator and emulator check covers them, and the Metro comparison
