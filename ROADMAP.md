@@ -96,7 +96,7 @@ has no unexplained difference.
 - [x] Connect React Native DevTools, and serve the source maps it needs.
 - [x] Verify Fast Refresh on a simulator and an emulator: state survives and
   errors recover.
-- [ ] Verify that a reconnect does not leave stale code.
+- [x] Verify that a reconnect does not leave stale code.
 - [ ] Launch the template's release build on an iPhone. It builds and installs
   with a personal team, but has not been started there.
 - [ ] Support physical devices over LAN. Keep loopback as the default and
@@ -212,7 +212,7 @@ its test is missing.
 | Assets | Partial | Custom extensions |
 | JS source maps | Partial | Bytecode |
 | Polyfills and app registration | Partial | Run with the template and one small Reanimated app, and not on an iPhone |
-| Fast Refresh | Partial | Physical devices, reconnects |
+| Fast Refresh | Partial | Physical devices |
 | Incremental JS equals clean build | Partial | Maps and assets are not covered |
 | Transform cache | Partial | Some Babel plugin inputs are not tracked, see [the limits](docs/babel-cache.md) |
 | Cache corruption and atomic writes | Done | |
