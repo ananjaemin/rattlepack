@@ -55,6 +55,7 @@ function launch(port) {
     const alive = () => own === generation;
     const context = vm.createContext({console:{warn() {},error() {}},
       setTimeout:(action,ms)=>setTimeout(()=>{ if (alive()) action(); },ms/100),
+      clearTimeout,
       ErrorUtils:{reportError:({message})=>app.errors.push(message)},
       WebSocket:class extends WebSocket {
         constructor(url) {
