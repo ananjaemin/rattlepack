@@ -4,16 +4,19 @@ const { createInterface } = require('node:readline');
 const { spawn } = require('node:child_process');
 const { metroDependency, orderedModules, swcHelper } = require('../standalone/index.cjs');
 const { link } = require('./link.cjs');
+const { aliases, extensions } = require('../graph/index.cjs');
 const sibling = /^\.\/[\w.-]+\.[cm]?[jt]sx?$/;
 const binary = require('node:path').resolve(__dirname, '../.darwin/rattlepack');
 
 // Only one batch is in flight per serialized watch session. A resolver
 // failure invalidates the entire batch and falls back to full discovery.
-function createResolver() {
+function createResolver(sourceExts) {
   let child, lines, closed;
   function start() {
     if (!child) {
-      child = spawn(binary, ['watch-stream'], { stdio: ['pipe', 'pipe', 'inherit'] });
+      child = spawn(binary, ['watch-stream', ...extensions(sourceExts)], {
+        stdio: ['pipe', 'pipe', 'inherit'],
+      });
       const proc = child;
       closed = new Promise((done) => proc.once('close', done));
       proc.on('error', () => proc.stdout.destroy());
@@ -45,7 +48,7 @@ function createResolver() {
 
 // Resolve only changed importers and their new descendants. Special modules
 // and optional misses use the normal discovery pipeline.
-async function expand(found, outputs, platform, resolve, transform, submit) {
+async function expand(found, outputs, platform, resolve, transform, submit, rename = aliases()) {
   let batch = outputs;
   const targets = new Map();
   let continuation = false;
@@ -72,7 +75,7 @@ async function expand(found, outputs, platform, resolve, transform, submit) {
         if (!group) {
           group = { edges: [] };
           targets.set(key, group);
-          rows.push([file, edge.request, platform, edge.mode].join('\t'));
+          rows.push([file, rename(edge.request), platform, edge.mode].join('\t'));
           edges.push(group);
         }
         if (group.path) edge.path = group.path;
@@ -120,7 +123,7 @@ async function expand(found, outputs, platform, resolve, transform, submit) {
     const receive = (path, i, regular = false) => {
       if (!valid) return;
       const group = edges[i];
-      const file = path || swcHelper(group.edges[0].request);
+      const file = path || swcHelper(rename(group.edges[0].request));
       if (!file) {
         valid = false;
         return;

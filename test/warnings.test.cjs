@@ -46,7 +46,7 @@ test('changed configurations are reported unless they are used',t=>{
   const {root} = project(t,{
     'app/babel.config.js':template['app/babel.config.js'].replace('],\n',"],\n  plugins: ['react-native-worklets/plugin'],\n"),
     'app/metro.config.js':template['app/metro.config.js'].replace('{};',"{watchFolders: ['../packages']};")});
-  const metro = 'metro.config.js is not used. Rattlepack does not read Metro settings.';
+  const metro = 'metro.config.js is not used. Rattlepack reads its settings from rattlepack.json.';
   assert.deepEqual(ignoredConfig(root),['babel.config.js is not used. Pass --babel to run it.',metro]);
   assert.deepEqual(ignoredConfig(root,{babel:true}),[metro]);
 });
@@ -54,7 +54,7 @@ test('changed configurations are reported unless they are used',t=>{
 test('configurations in other places are found',t=>{
   const {base,root} = project(t,{'app/package.json':'{"babel":{"plugins":["a"]}}','metro.config.cjs':'module.exports={}'});
   assert.deepEqual(ignoredConfig(root),['"babel" in package.json is not used. Pass --babel to run it.',
-    path.join(base,'metro.config.cjs')+' is not used. Rattlepack does not read Metro settings.']);
+    path.join(base,'metro.config.cjs')+' is not used. Rattlepack reads its settings from rattlepack.json.']);
 });
 
 test('each package outside the watched folders is reported once',t=>{

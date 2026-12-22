@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const {checkOutputs,mapUrl,protectSources} = require('./paths.cjs');
 const {createBundler} = require('./index.cjs');
 const {ignoredConfig,unwatched,warn} = require('./warnings.cjs');
+const {readConfig} = require('./config.cjs');
 const {packageDir} = require('./packages.cjs');
 
 function write(output, data) {
@@ -35,7 +36,9 @@ async function main() {
   if (values.engine==='metro' && (values.babel || values.worklets || values.polyfill))
     throw Error('Metro uses its own Babel and polyfill configuration');
   const root = fs.realpathSync(values.root);
-  const folders = (values['watch-folder'] ?? []).map(dir=>fs.realpathSync(dir));
+  // Metro reads its own configuration.
+  const {alias,sourceExts,watchFolders,polyfills} = values.engine==='metro' ? {watchFolders:[],polyfills:[]} : readConfig(root);
+  const folders = [...watchFolders,...(values['watch-folder'] ?? []).map(dir=>fs.realpathSync(dir))];
   const entry = positionals[0] ?? 'index.js';
   const out = path.resolve(values.out);
   const sourceMap = values.map && path.resolve(values.map);
@@ -47,7 +50,8 @@ async function main() {
   process.chdir(root);
   if (values.engine!=='metro') warn(ignoredConfig(root,{babel:values.babel || values.worklets}));
   const build = createBundler(root);
-  const options = {root,entry,babel:values.babel,worklets:values.worklets,polyfills:values.polyfill,
+  const options = {root,entry,babel:values.babel,worklets:values.worklets,alias,sourceExts,
+      polyfills:[...polyfills,...(values.polyfill ?? [])],
       sourceMapUrl: sourceMap && mapUrl(out,sourceMap),
       restoreGraph: graph => {
         protectSources(graph,[out,sourceMap,hbc]);

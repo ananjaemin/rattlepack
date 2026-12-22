@@ -4,9 +4,10 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-pub const EXTENSIONS: [&str; 5] = ["js", "jsx", "json", "ts", "tsx"];
+const EXTENSIONS: &str = "js,jsx,json,ts,tsx";
 
 pub struct FileMap {
+    pub extensions: Vec<String>,
     names: HashMap<String, HashSet<String>>,
     directories: HashMap<String, bool>,
     paths: HashMap<String, Option<PathBuf>>,
@@ -16,8 +17,11 @@ pub struct FileMap {
 }
 
 impl FileMap {
-    pub fn new() -> Self {
+    // The caller can replace the list, separated by commas and in search order.
+    pub fn new(extensions: Option<&String>) -> Self {
+        let list = match extensions { Some(text) => text.as_str(), None => EXTENSIONS };
         Self {
+            extensions: list.split(',').map(|ext| ext.to_string()).collect(),
             names: HashMap::new(),
             directories: HashMap::new(),
             paths: HashMap::new(),
@@ -90,7 +94,7 @@ impl FileMap {
             matches.push(base.to_path_buf());
         }
         let mut name = stem.to_string();
-        for ext in EXTENSIONS {
+        for ext in &self.extensions {
             for suffix in [platform, "native", ""] {
                 name.truncate(stem.len());
                 name.push('.');

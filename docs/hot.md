@@ -56,7 +56,8 @@ packager first if it owns the port. The Android emulator reaches it at
 The injected client owns refresh for the session and disables the built-in
 Metro HMR socket. Restart after changing dependencies.
 
-Recursive watches cover the app and each additional `--watch-folder DIR`. Up to 256 local
+Recursive watches cover the app and each additional folder, from `--watch-folder DIR` or
+[`rattlepack.json`](config.md#watchfolders). Up to 256 local
 source files also have direct watches and one-second metadata polling.
 If the OS runs out of watch handles, recursive HMR watches switch to polling
 known local dependencies, assets and their parent directories.

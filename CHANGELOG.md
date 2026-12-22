@@ -6,6 +6,9 @@
 for `react-native.config.js`, so `run-ios`, `run-android` and native release
 builds can run without Metro. See [setup](docs/react-native-cli.md).
 
+**Settings.** `rattlepack.json` holds import aliases, source extensions, watch folders and
+polyfills for `start` and `bundle`. See [the settings](docs/config.md).
+
 Running the React Native 0.89.1 template on a simulator exposed output that
 built without a warning and failed in the app:
 
