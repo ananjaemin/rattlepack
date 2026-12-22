@@ -36,7 +36,11 @@ These three package cases used to build without a warning and load the wrong fil
 - `import` and `require` of the same package in one module resolve separately
   when its `exports` differ. Both used to load the `require` file.
 
-Also fixed: `import()` with a plain template literal failed at runtime.
+Also fixed:
+
+- `import()` with a plain template literal failed at runtime.
+- On a busy Mac, a build could occasionally hang because the native linker missed
+  the end of its input.
 
 ## 0.5.0-alpha.2 · Reliable saves in watch mode
 

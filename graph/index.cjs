@@ -2,8 +2,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { Worker } = require('node:worker_threads');
-const { spawn, execFileSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
+const {run} = require('./native.cjs');
 
 // A wide layer can enqueue thousands of edges. Avoid repeatedly shifting
 // an array while retaining only a bounded number of consumed references.
@@ -242,10 +243,9 @@ async function buildGraph(entry, {platform = 'ios', workers = Math.min(4, os.ava
     return String(id);
   });
   // Large invalidations exceed the OS argument limit. Send numeric IDs
-  // and the adjacency list together, with no temporary files.
-  const input = dirty.join(' ') + '\n' + edges.join('\n') + '\n';
-  const core = JSON.parse(execFileSync(binary, ['graph-core', '-'],
-    {input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024}));
+  // and the adjacency list together.
+  const input = Buffer.from(dirty.join(' ') + '\n' + edges.join('\n') + '\n');
+  const core = JSON.parse(run(['graph-core', '-'], input, 64 * 1024 * 1024));
   return {modules, ...core, stats};
 }
 
