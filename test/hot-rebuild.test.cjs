@@ -64,3 +64,35 @@ test('hot server reloads only when a rebuild changes more than app code', async 
   refs = [[],[]];
   assert.deepEqual(await change(write('other.js')),['reload']);
 });
+
+test('hot server reports a failed save once, with its location', async t => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(require('node:os').tmpdir(),'rp-failed-')));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const app = path.join(root,'app.ts');
+  fs.writeFileSync(app,'export const a = 1;');
+  const adapter = require('../bundle/index.cjs');
+  t.mock.method(adapter,'createBundler',()=>async ({capture})=>{
+    const mod = {path:app,dependencies:new Map(),output:[{data:{rattle:true,code:''}}]};
+    capture({sections:{pre:'',post:'',modules:[[0,'']]},graph:{dependencies:new Map([[app,mod]])},
+      opts:{createModuleId:()=>0},main:app,refs:new Map([[0,[]]])});
+    return {code:'bootstrap'};
+  });
+  const printed = [];
+  t.mock.method(console,'error',text=>printed.push(text));
+  delete require.cache[require.resolve('../hot/server.cjs')];
+  const server = await require('../hot/server.cjs').start({root,port:0,watch:false});
+  t.after(()=>server.close());
+  await (await fetch('http://127.0.0.1:'+server.port+'/index.bundle?platform=ios')).text();
+  const broken = 'export const a = 1;\nconst b = ((;\n';
+  fs.writeFileSync(app,broken);
+  await server.change([app]);
+  await server.change([app]);
+  assert.equal(printed.length,1);
+  assert.ok(printed[0].startsWith('[Rattlepack] '+app+':2:13 '),printed[0]);
+  assert.match(printed[0],/const b = \(\(;/);
+  fs.writeFileSync(app,'export const a = 2;');
+  await server.change([app]);
+  fs.writeFileSync(app,broken);
+  await server.change([app]);
+  assert.equal(printed.length,2);
+});

@@ -246,12 +246,15 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
         let message = await patch(state,[...changed]);
         if (message) for (const file of changed) track(file);
         else message = compare(state,await fresh(platform));
-        state.failed = null;
+        state.failed = state.error = null;
         if (message?.type === 'unchanged') continue;
         transport.broadcast({entry,platform,revision:states.get(platform).revision,
           ...(message ?? {type:'reload'})});
       } catch (error) {
         state.failed = changed;
+        // One save can arrive as several events.
+        if (state.error === error.message) continue;
+        state.error = error.message;
         console.error('[Rattlepack] '+error.message);
         transport.broadcast({entry,platform,type:'error',message:error.message});
       }
