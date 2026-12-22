@@ -4,6 +4,13 @@ const {extract} = require('../graph/extract.cjs');
 // Everything except require("name"), for a cheap first look.
 const unusual = /\brequire\s*(?:\.\s*(?:context|resolveWeak|unstable_importMaybeSync)\b|\((?!\s*(["'])(?:(?!\1).)*\1\s*\)))/;
 
+// require.resolveWeak("name") gives the ID that __r takes. Worklets uses it to
+// load a module by ID on another runtime.
+function weakCall({callee}) {
+  return callee.type === 'MemberExpression' && !callee.computed &&
+    callee.object.name === 'require' && callee.property.name === 'resolveWeak';
+}
+
 function find(code, file) {
   const calls = [];
   extract(code, file, calls);
@@ -25,11 +32,11 @@ function check(body, source, file) {
     throw new SyntaxError(file + ' Cannot tell which module a require() or import() loads. Use a plain string.');
   }
   const {kind, line, column} = call;
-  const reason = kind === 'import()' || kind === 'require()' ?
-    kind + ' needs one path that is known at build time, such as ' + kind.replace(')', '"./file")') :
+  const reason = kind !== 'require.context' && kind !== 'require.unstable_importMaybeSync' ?
+    kind + ' needs one path that is known at build time, such as ' + kind.replace(/\(?\)?$/, '("./file")') :
     kind + ' is not supported';
   throw new SyntaxError(file + ':' + line + ':' + (column + 1) + ' ' + reason +
     '\n' + line + ' | ' + source.split(/\r\n|[\n\r\u2028\u2029]/)[line - 1].trim());
 }
 
-module.exports = {check};
+module.exports = {check, weakCall};

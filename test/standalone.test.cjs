@@ -185,7 +185,7 @@ test('default-export shortcut preserves the full AST compactor output',()=>{
   const {transformVendor}=require('../standalone/vendor.cjs');
   const file='/node_modules/fixture/main.js';
   for (const source of [
-    'function add(a,b){return a+b} export default add;',
+    'const names={a:1}; export default names;',
     "import a from './a.js';import b from './b.js';export default function sum(x){return a(x)+b(x)}",
   ]) {
     const modes=importModes(source,file);
@@ -247,4 +247,30 @@ test('modules keep the semantics of the React Native Babel preset',async t=>{
     assert.deepEqual(result,{typed:kept,plain:kept,flow:kept,app:loose,pkg:loose,octal:8,strict:'undefined',
       jsx:props,flowJsx:props});
   }
+});
+
+test('minifying keeps calls in order with the globals they use',async t=>{
+  const {opts,write,root} = fixture(t);
+  const code = `
+    function run() { const seen = typeof globalThis.holder; globalThis.installed = true; return seen; }
+    function install() { globalThis.holder = {}; const status = run(); delete globalThis.holder; return status; }
+    exports.status = install();
+    globalThis.installed = false;
+    exports.order = (function() { const status = run(); return [globalThis.installed,status]; })();
+  `;
+  write('app.js',code);
+  fs.mkdirSync(path.join(root,'node_modules/lib'),{recursive:true});
+  write('node_modules/lib/index.js',code);
+  write('index.ts',`globalThis.answer = [require('./app'),require('lib')].map(m=>[m.status,...m.order].join());`);
+  for (const minify of [false,true]) {
+    assert.equal(execute((await bundle({...opts,dev:false,minify})).code).join(' '),
+      'object,true,undefined object,true,undefined');
+  }
+});
+
+test('a minified module can export several names',async t=>{
+  const {opts,write} = fixture(t);
+  write('names.ts','export const one:number=1; export function two(){return 2} export {answer as three} from "./lib";');
+  write('index.ts','import * as names from "./names"; globalThis.answer=[names.one,names.two(),names.three].join();');
+  assert.equal(execute((await bundle({...opts,dev:false,minify:true})).code),'1,2,42');
 });

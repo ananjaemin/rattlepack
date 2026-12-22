@@ -27,7 +27,7 @@ test('localized READMEs use the same examples, links, release and production siz
     assert.deepEqual(values,expected,file);
     for (const [,url] of text.matchAll(/(?:\]\(|src=")([^)"]+)/g)) {
       if (!url.startsWith('#') && !url.startsWith('https://'))
-        assert.ok(fs.existsSync(path.join(root,url)),file+' '+url);
+        assert.ok(fs.existsSync(path.join(root,url.split('#')[0])),file+' '+url);
     }
   }
 });

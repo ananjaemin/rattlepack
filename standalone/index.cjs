@@ -12,6 +12,7 @@ const {packageDir} = require('../bundle/packages.cjs');
 
 const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
 const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|ttf|otf|woff2?|mp[34]|m4a|wav|xml|pdf)$/i;
+const workletFile = /\/react-native-worklets\/\.worklets\/(\d+)\.js$/;
 function swcHelper(request) {
   return /^@swc\/helpers\/_\/_[a-z0-9_]+$/.test(request) ? require.resolve(request) : null;
 }
@@ -59,7 +60,7 @@ function orderedModules(found,roots,worklets) {
     let id = ordered.length;
     if (worklets) {
       if (/\/react-native-worklets\/(src\/index\.ts|lib\/module\/index\.js)$/.test(file)) id = -2;
-      const hash = file.match(/\/react-native-worklets\/\.worklets\/(\d+)\.js$/);
+      const hash = file.match(workletFile);
       if (hash) id = Number(hash[1]);
     }
     ids.set(file,id);
@@ -70,11 +71,12 @@ function orderedModules(found,roots,worklets) {
   return {ids,ordered};
 }
 
-function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,replay,linker=link}) {
+function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,setup,replay,linker=link}) {
   const {ids,ordered} = orderedModules(found,[main,...roots],worklets);
   if (worklets) ordered.sort((a,b)=>ids.get(a.path)-ids.get(b.path));
   const refs = new Map(), deps = new Map(), assets = [], maps = [];
-  const sections = {pre:prelude(dev),modules:[],post:[...roots,main].map(file=>'__r('+ids.get(file)+');').join('\n')};
+  const sections = {pre:prelude(dev),modules:[],
+    post:[...roots,main].map(file=>(worklets && file!==main && file!==setup ? '__s(' : '__r(')+ids.get(file)+');').join('\n')};
   let line = sections.pre.split('\n').length;
   for (const mod of ordered) {
     const {output,path:file} = mod;
@@ -119,7 +121,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const extra = (polyfills ?? []).map(file=>fs.realpathSync(app.resolve(file)));
   roots.push(...extra);
   if (setup) roots.push(setup);
-  const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root,...findCodegen(app)};
+  const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root,setup,...findCodegen(app)};
   const bypass = babel && process.env.RATTLEPACK_BABEL_CACHE==='0';
   if (bypass) cacheDir = false;
   const store = openCache(root,{...options,main,roots,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
@@ -130,8 +132,8 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   if (previous) {
     if (cache) cache.transforms = previous;
     const {found,result} = previous.snapshot;
-    if (capture) assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,replay:result});
-    return {...result,engine:'standalone',transformed:0,hits:previous.entries.size,mapHit:!!sourceMap,
+    if (capture) assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,setup,replay:result});
+    return {...result,babel:babel && {options,inputs:store.inputs},engine:'standalone',transformed:0,hits:previous.entries.size,mapHit:!!sourceMap,
       timings:{replay:true,total:+(performance.now()-start).toFixed(2)}};
   }
   const observed = new Set([main,...roots]);
@@ -161,20 +163,18 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     worker:()=>new Worker(require.resolve('./worker.cjs'),{workerData:options}),
   });
   const graphDone = performance.now();
-  const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets});
+  const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,setup});
   const linked = performance.now();
   for (const asset of result.assets) {
     observed.add(asset.fileSystemLocation);
     for (const file of asset.files) observed.add(file);
   }
-  if (!bypass) {
-    const state = store.commit({found,result},observed);
-    if (cache) cache.transforms = state;
-  }
+  const state = store.commit({found,result},observed);
+  if (cache && !bypass) cache.transforms = state;
   const end = performance.now();
   const ms = (a,b)=>+(b-a).toFixed(2);
-  return {...result,engine:'standalone',hits:stats.reused,transformed:stats.parsed,
+  return {...result,babel:babel && {options,inputs:store.inputs},engine:'standalone',hits:stats.reused,transformed:stats.parsed,
     timings:{startup:ms(start,ready),graphAndTransforms:ms(ready,graphDone),
       linkAndMap:ms(graphDone,linked),cacheWrite:ms(linked,end),total:ms(start,end)}};
 }
-module.exports = {build,assemble,metroDependency,orderedModules,swcHelper};
+module.exports = {build,workletFile,assemble,metroDependency,orderedModules,swcHelper};

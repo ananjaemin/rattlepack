@@ -7,7 +7,8 @@ async function main() {
   const {values,positionals} = parseArgs({allowPositionals:true,options:{
     root:{type:'string',default:'.'},port:{type:'string',default:'8081'},
     workers:{type:'string',default:'4'},'watch-folder':{type:'string',multiple:true},
-    'reset-cache':{type:'boolean'},
+    'reset-cache':{type:'boolean'},babel:{type:'boolean'},worklets:{type:'boolean'},
+    polyfill:{type:'string',multiple:true},
   }});
   const entry = positionals[0] ?? 'index.js';
   if (positionals.length > 1 || !/^[\w-][\w.-]*\.[jt]sx?$/.test(entry))
@@ -15,9 +16,9 @@ async function main() {
   const root = fs.realpathSync(values.root);
   const watchFolders = (values['watch-folder'] ?? []).map(file=>fs.realpathSync(file));
   process.chdir(root);
-  warn(ignoredConfig(root,{server:true}));
+  warn(ignoredConfig(root,{babel:values.babel || values.worklets}));
   const server = await start({entry,root,watchFolders,port:Number(values.port),workers:Number(values.workers),
-    resetCache:values['reset-cache']});
+    resetCache:values['reset-cache'],babel:values.babel,worklets:values.worklets,polyfills:values.polyfill});
   console.log('Rattlepack HMR http://127.0.0.1:' + server.port + '/' + entry + '.bundle?platform=ios');
   const stop = () => server.close().catch(console.error);
   process.once('SIGINT',stop);

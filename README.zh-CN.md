@@ -20,7 +20,7 @@ Rattlepack 可以构建 iOS 和 Android 包、提供本地热更新（HMR），�
 - **快速重新构建。** watch 模式只转换变更的文件并重新链接，添加或删除导入时也是如此。
 - **本地热更新。** 开发服务器通过 WebSocket 发送变更的模块，由 React Refresh 更新可替换的组件。
 - **生产构建。** 一条命令即可生成压缩后的 JS、source map、资源和 Hermes 字节码。
-- **按需使用 Babel。** 生产构建可以运行项目的 Babel 插件和 Worklets，并缓存结果供后续构建使用。
+- **按需使用 Babel。** 构建和开发服务器可以运行项目的 Babel 插件、Reanimated 和 Worklets，并缓存结果供后续构建使用。
 - **工作区分析。** 跨包追踪导入，查找循环依赖和受变更影响的模块。
 - **经过证明的依赖图规则。** [依赖图和重新链接的部分性质](docs/invariants.md)已用 Rattle 证明。证明不涵盖编译后的二进制文件。
 
@@ -95,7 +95,7 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 ### 包大小
 
-完整的 Rocket.Chat JS 包比 Metro 小约 9%。经 Hermes 编译后，差距为 3–4%。
+完整的 Rocket.Chat JS 包比 Metro 小约 9%。经 Hermes 编译后，差距为 3–4%。这些大小是在修复 minifier 之前测得的。在小型应用中，该修复使 JS 增加约 1.5%，字节码增加 0.5%。
 
 <details>
 <summary>各平台大小（字节）</summary>
@@ -175,7 +175,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 0.5.0-alpha.2 是公开预览版，已在 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2 上测试。
 
 - 已在 iOS 模拟器和 Android 模拟器上用 React Native 0.89.1 模板验证发布版界面，以及热更新后的组件状态保留。尚未在真机上验证。
-- HMR 服务器不会运行项目的 Babel 配置和插件。
+- 开发服务器只有在[指定 `--babel`](docs/hot.md#babel-and-worklets) 时才运行项目的 Babel 配置。
 - 不支持调试器连接、局域网访问和自定义 Metro 序列化器。
 - [setup](scripts/setup.sh) 会下载社区版 Rattle 编译器和运行库，并校验 SHA-256 摘要。原生二进制文件使用 `--unproved` 构建，因此没有形式化保证。
 - 构建和热更新会执行项目代码，请仅用于可信项目。

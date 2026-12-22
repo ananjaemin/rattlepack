@@ -7,6 +7,7 @@ const { Worker } = require('node:worker_threads');
 const { expand, linkWatch, reindex, createResolver } = require('./relink.cjs');
 const { bundle } = require('./index.cjs');
 const { TransformCache } = require('./cache.cjs');
+const { named } = require('../graph/index.cjs');
 
 // Only a serialized watch session with a complete batch of changed paths can
 // skip discovery. The disk snapshot always remains the last fully linked build.
@@ -253,7 +254,7 @@ function incremental(options, { reuseOutput = false } = {}) {
       }
       function message(data) {
         finish();
-        if (data.error) reject(Error((data.path ?? file) + ': ' + data.error));
+        if (data.error) reject(Error(named(data.path ?? file, data.error)));
         else {
           if (data.output) hashes.set(data.output, digest(source));
           resolve(data);

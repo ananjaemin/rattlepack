@@ -27,6 +27,8 @@ Native views, layout and timing are not covered, because nothing is drawn.
   whole function, in development only.
 - In minified builds, a constant that is read before its line ran can already have
   its value. Functions and classes have other names, as with any minifier.
+- The module that `require.resolveWeak` names is in the bundle, but does not run.
+  Metro leaves it out unless something else requires it.
 - A failed hot update reloads the app. Metro shows the error and keeps running.
 
 ## Cannot

@@ -39,10 +39,12 @@ The commands take the flags that Xcode, Gradle, `run-ios` and `run-android`
 pass. A Metro flag that Rattlepack does not support, such as `--config`,
 `--transformer` or `--https`, stops the command with an error instead of being ignored.
 
-`bundle` also takes `--babel`, `--worklets` and `--polyfill MODULE`. For release
+Both commands also take `--babel`, `--worklets` and `--polyfill MODULE`.
+Apps with Reanimated need `--babel`, see [Babel and Worklets](hot.md#babel-and-worklets).
+`run-ios` and `run-android` start the server without these flags, so start it
+yourself first, for example with `npx react-native start --babel`. For release
 builds, add them to `EXTRA_PACKAGER_ARGS` in Xcode and to `extraPackagerArgs` in
-the `react` block of `android/app/build.gradle`. The dev server does not run the
-project's Babel configuration yet.
+the `react` block of `android/app/build.gradle`.
 
 Both commands print a warning when the app has a `babel.config.js` or
 `metro.config.js` they do not use. The files from the React Native template cause

@@ -29,6 +29,16 @@ async function run(command,args) {
   }
 }
 
+const compiler = [
+  {name:'--babel',description:'Run the Babel config of the project'},
+  {name:'--worklets',description:'Build for Worklets in bundle mode, includes --babel'},
+  {name:'--polyfill <module>',description:'Module to run before the entry, repeatable',parse:several},
+];
+function compilerFlags(args) {
+  return [...['babel','worklets'].filter(name=>args[name]).map(name=>'--'+name),
+    ...(args.polyfill ?? []).flatMap(name=>['--polyfill',name])];
+}
+
 const bundle = {
   name:'bundle',
   description:'Build a JavaScript bundle with Rattlepack.',
@@ -45,9 +55,7 @@ const bundle = {
     {name:'--asset-catalog-dest <string>',description:'Directory with the iOS asset catalog to fill'},
     {name:'--max-workers <number>',description:'Number of workers, 4 by default'},
     {name:'--reset-cache',description:'Ignore cached transforms'},
-    {name:'--babel',description:'Run the Babel config of the project'},
-    {name:'--worklets',description:'Build for Worklets, includes --babel'},
-    {name:'--polyfill <module>',description:'Module to run before the entry, repeatable',parse:several},
+    ...compiler,
     // Xcode passes these to React Native's own script, which has no other way
     // to find the config. It is already loaded here.
     {name:'--config-cmd <string>',description:'Accepted for Xcode, not used'},
@@ -63,10 +71,8 @@ const bundle = {
     if (args.assetsDest) flags.push('--assets',args.assetsDest);
     if (args.assetCatalogDest) flags.push('--asset-catalog',args.assetCatalogDest);
     if (args.maxWorkers) flags.push('--workers',args.maxWorkers);
-    for (const name of ['babel','worklets']) if (args[name]) flags.push('--'+name);
     if (args.resetCache) flags.push('--reset-cache');
-    for (const name of args.polyfill ?? []) flags.push('--polyfill',name);
-    return run('bundle',flags);
+    return run('bundle',[...flags,...compilerFlags(args)]);
   },
 };
 
@@ -79,6 +85,7 @@ const start = {
     {name:'--watchFolders <list>',description:'More directories to watch, separated by commas',parse:list},
     {name:'--max-workers <number>',description:'Number of workers, 4 by default'},
     {name:'--reset-cache, --resetCache',description:'Ignore cached transforms'},
+    ...compiler,
     {name:'--no-interactive',description:'Accepted for run-ios and run-android, there are no key commands'},
   ],
   func(_argv,{root},args) {
@@ -87,7 +94,7 @@ const start = {
     for (const folder of args.watchFolders ?? []) flags.push('--watch-folder',folder);
     if (args.maxWorkers) flags.push('--workers',args.maxWorkers);
     if (args.resetCache) flags.push('--reset-cache');
-    return run('start',flags);
+    return run('start',[...flags,...compilerFlags(args)]);
   },
 };
 

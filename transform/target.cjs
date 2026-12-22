@@ -18,4 +18,9 @@ const assumptions = {setPublicClassFields:true};
 // packages rely on it: they read the global object from `this`, assign to
 // undeclared names or write to frozen objects.
 const commonjs = {type:'commonjs',strictMode:false,allowTopLevelThis:true};
-module.exports = {es2018,es2020,assumptions,commonjs};
+
+// SWC takes reading or deleting a global for harmless and, by default, moves
+// calls past it. In `const ok = install(); delete globalThis.holder;` the delete
+// came first, and Reanimated could not start. Each of these alone can do it.
+const compress = {inline:0,reduce_vars:false,collapse_vars:false};
+module.exports = {es2018,es2020,assumptions,commonjs,compress};

@@ -53,7 +53,7 @@ The HTTP and WebSocket listener binds only to 127.0.0.1. Stop the existing
 packager first if it owns the port. The Android emulator reaches it at
 10.0.2.2; a USB device needs `adb reverse`.
 The injected client owns refresh for the session and disables the built-in
-Metro HMR socket. Restart after changing dependencies or configuration.
+Metro HMR socket. Restart after changing dependencies.
 
 Recursive watches cover the app and each additional `--watch-folder DIR`. Up to 256 local
 source files also have direct watches and one-second metadata polling.
@@ -61,9 +61,8 @@ If the OS runs out of watch handles, recursive HMR watches switch to polling
 known local dependencies, assets and their parent directories.
 The event batch window is 2 ms. Edits under node_modules are ignored.
 
-Use [production Babel and Worklets mode](../bench/full-app.md) for projects
-that need their own compiler plugins. Use `bundle --engine metro` for custom
-Metro resolution. These production options do not change the HMR server.
+Use `bundle --engine metro` for custom Metro resolution. It does not change the
+HMR server.
 SWC registers components and emits React hook signatures in development.
 State retention across edits depends on the boundary. The hot path skips
 source map generation. Full bundles still support external maps, including
@@ -75,3 +74,26 @@ asset manifest are accepted. The URL never becomes a filesystem path.
 Custom public paths, Metro's debugger, symbolication and LAN serving remain
 unsupported. For Xcode and Gradle see
 [the React Native CLI guide](react-native-cli.md).
+
+## Babel and Worklets
+
+```sh
+./rattlepack start index.js --root "$APP" --babel
+```
+
+`--babel` runs the project's Babel configuration on every module, for builds and
+for edits. Reanimated and other apps with `react-native-worklets/plugin` need it.
+React Native's React Refresh plugin is added to app code in development, as Metro
+does, so do not add it to the configuration.
+
+Pass `--worklets` as well when the plugin is set to `bundleMode: true`. Every
+Worklets runtime then loads the whole bundle, including the polyfills, but
+not the app or the update client.
+
+- One [worker](../hot/babel.cjs) per platform stays loaded and transforms edits
+  one after another, because loading Babel for each edit would take longer than
+  the edit.
+- A change to `babel.config.js`, a plugin, or a file that a plugin reads
+  transforms the whole app again. See [what is tracked](babel-cache.md#external-inputs).
+- In bundle mode, an update reaches only the main runtime. An edit to a worklet,
+  or to a module that a worklet imports, reloads the app.

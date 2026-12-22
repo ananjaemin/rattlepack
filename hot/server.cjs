@@ -6,6 +6,8 @@ const {randomUUID} = require('node:crypto');
 const {setTimeout:delay} = require('node:timers/promises');
 const {createBundler,link} = require('../bundle/index.cjs');
 const {compile} = require('../transform/engine.cjs');
+const {workletFile} = require('../standalone/index.cjs');
+const {babelWorker} = require('./babel.cjs');
 const {listen,clientSource} = require('./transport.cjs');
 const {indexAssets} = require('./assets.cjs');
 const {runtimeSource} = require('./runtime.cjs');
@@ -15,11 +17,16 @@ function snapshot({sections,graph,opts,main,refs}) {
   const files = new Map(), parents = new Map();
   let settings, hmr;
   const slots = new Map(sections.modules.map(([id],i) => [id,i]));
+  // In bundle mode every runtime of Worklets has its own copy of a module. An
+  // update only reaches the main one, so what a worklet imports needs a reload.
+  const shared = new Set();
+  for (const file of graph.dependencies.keys()) if (workletFile.test(file)) shared.add(opts.createModuleId(file));
+  for (const id of shared) for (const dep of refs.get(id)) shared.add(dep);
   for (const mod of graph.dependencies.values()) {
     const id = opts.createModuleId(mod.path);
     if (mod.path.endsWith('/react-native/Libraries/Utilities/DevSettings.js')) settings = id;
     if (mod.path.endsWith('/react-native/Libraries/Utilities/HMRClient.js')) hmr = id;
-    if (mod.output.some(output => output.data.rattle) && slots.has(id)) {
+    if (mod.output.some(output => output.data.rattle) && slots.has(id) && !shared.has(id)) {
       files.set(mod.path, {id, slot:slots.get(id), keys:[...mod.dependencies.keys()], body:mod.output.find(o=>o.data.rattle).data.code});
     }
     for (const dep of refs.get(id)) {
@@ -33,7 +40,7 @@ function snapshot({sections,graph,opts,main,refs}) {
     'globalThis.__rattleReload=function(){__r('+settings+').default.reload()};\n';
   const disableMetro = hmr == null ? '' :
     '(function(c){c.setup=c.enable=c.disable=c.registerBundle=function(){};})(__r('+hmr+').default);\n';
-  return {sections, refs, files, parents, inputs:new Set(graph.dependencies.keys()), entryId:opts.createModuleId(main),
+  return {sections, refs, files, parents, main, inputs:new Set(graph.dependencies.keys()), entryId:opts.createModuleId(main),
     hooks:hooks + disableMetro, revision:randomUUID(), dirty:false};
 }
 
@@ -48,16 +55,17 @@ function inverseFor(ids, parents) {
 }
 
 async function patch(state, paths) {
-  if (paths.length > 64 || paths.some(file => !state.files.has(file))) return null;
+  if (paths.length > 64 || paths.some(file => !state.files.has(file) || state.babel?.inputs.has(file))) return null;
   const updates = await Promise.all(paths.map(async file => {
     const meta = state.files.get(file);
     let source;
     try { source = await fs.promises.readFile(file,'utf8'); }
     catch (error) { if (error.code === 'ENOENT') return null; throw error; }
     if (source === meta.source) return false;
-    const result = await compile(source,file,{dev:true,sourcemap:false,platform:state.platform});
+    const result = await (state.babel ? state.babel.transform(file,source) :
+      compile(source,file,{dev:true,sourcemap:false,platform:state.platform}));
     if (!result || result.dependencies.length !== meta.keys.length ||
-        result.dependencies.some((d,i) => d.data.key !== meta.keys[i])) return null;
+        result.dependencies.some((d,i) => (d.data ?? d).key !== meta.keys[i])) return null;
     if (result.code === meta.body) return false;
     const deps = state.refs.get(meta.id);
     const code = result.code.slice(0,-2) + ',' + meta.id + ',' + JSON.stringify(deps) + ');';
@@ -86,7 +94,7 @@ function update(state, baseRevision, modules) {
 // Files outside the graph can still change what an import resolves to, so they
 // need a rebuild. Most change nothing: an editor's temporary file, a README.
 function relevant(state, file) {
-  if (state.inputs.has(file)) return true;
+  if (state.inputs.has(file) || state.babel?.inputs.has(file)) return true;
   for (const asset of state.assets.values()) if (asset.file === file) return true;
   // Xcode and Gradle write thousands of files next to the app.
   if (/\/(ios\/(build|Pods)|android\/(.*\/)?(build|\.gradle|\.cxx))(\/|$)/.test(file)) return false;
@@ -130,10 +138,11 @@ async function settled(files, action) {
   }
 }
 
-async function start({root,port=8081,entry='index.js',workers=4,watch=true,watchFolders=[],resetCache=false}) {
+async function start({root,port=8081,entry='index.js',workers=4,watch=true,watchFolders=[],resetCache=false,
+                      babel=false,worklets=false,polyfills=[]}) {
   root = fs.realpathSync(root);
   const build = createBundler(root);
-  const states = new Map();
+  const states = new Map(), compilers = new Map();
   const outside = unwatched([root,...watchFolders].map(dir=>fs.realpathSync(dir)));
   let work = Promise.resolve(), timer, closing = false;
   const pending = new Set(), watchers = [];
@@ -155,7 +164,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
       wanted.add(path.dirname(file));
     }
     for (const state of states.values()) {
-      for (const file of state.inputs) add(file);
+      for (const file of [...state.inputs,...(state.babel?.inputs ?? [])]) add(file);
       for (const {file} of state.assets.values()) add(file);
     }
     for (const [file,notify] of polls) {
@@ -229,11 +238,22 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
   }
   async function fresh(platform) {
     let state;
-    const result = await build({entry,platform,workers,engine:'rattle',dev:true,minify:false,assets:true,resetCache,
+    const result = await build({entry,platform,workers,engine:'rattle',dev:true,minify:false,assets:true,
+      babel,worklets,polyfills,resetCache:resetCache && !states.has(platform),
       capture:info => { state = snapshot(info); }});
     state.platform = platform;
     state.code = result.code;
     state.assets = indexAssets(result.assets);
+    if (result.babel) {
+      if (!compilers.has(platform)) {
+        const worker = babelWorker(result.babel.options);
+        compilers.set(platform,worker);
+        // Load the plugins now, or the first edit waits for them.
+        worker.transform(state.main,fs.readFileSync(state.main,'utf8')).catch(()=>{});
+      }
+      state.babel = compilers.get(platform);
+      for (const file of result.babel.inputs) state.babel.inputs.add(file);
+    }
     states.set(platform,state);
     if (watch) warn(outside(state.inputs));
     refreshPolls();
@@ -259,8 +279,10 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
       state.dirty = false;
     }
     const revision = state.revision;
-    return {revision,code:state.code + '\n' + runtimeSource() + state.hooks +
-      clientSource({...route,revision})};
+    // Worklets runs the bundle on its own runtimes too, where nothing of React
+    // Native is loaded. Only the main runtime, number 1, takes updates.
+    return {revision,code:state.code + '\nif((globalThis.__RUNTIME_KIND??1)===1){\n' + runtimeSource() + state.hooks +
+      clientSource({...route,revision}) + '}\n'};
   })});
 
   async function apply(paths) {
@@ -268,6 +290,10 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
       const changed = new Set([...(state.failed ?? []), ...paths.filter(file=>relevant(state,file))]);
       if (!changed.size) continue;
       try {
+        if ([...changed].some(file=>state.babel?.inputs.has(file))) {
+          await compilers.get(platform)?.close();
+          compilers.delete(platform);
+        }
         const message = await settled(changed, async () => {
           const patched = await patch(state,[...changed]);
           if (!patched) return compare(state,await fresh(platform));
@@ -317,6 +343,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
     polls.clear();
     await transport.close();
     await work;
+    for (const worker of compilers.values()) await worker.close();
   }
   try {
     if (watch) {

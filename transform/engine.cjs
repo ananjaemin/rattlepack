@@ -4,8 +4,8 @@ const swc = require('@swc/core');
 const {parseSync,Visitor} = require('oxc-parser');
 const {decode} = require('@jridgewell/sourcemap-codec');
 const {extract} = require('../graph/extract.cjs');
-const {es2018,es2020,assumptions,commonjs} = require('./target.cjs');
-const {check} = require('./calls.cjs');
+const {es2018,es2020,assumptions,commonjs,compress} = require('./target.cjs');
+const {check,weakCall} = require('./calls.cjs');
 const {joinAttributes} = require('./attributes.cjs');
 const {inlinePlatform} = require('./platform.cjs');
 
@@ -48,7 +48,7 @@ function emittedNames(code,handwritten,parsed) {
   if (parsed.errors.length) throw Error(parsed.errors[0].message);
   const names = new Set();
   new Visitor({CallExpression(node) {
-    if (node.callee.type === 'Identifier' && node.callee.name === 'require' &&
+    if ((node.callee.type === 'Identifier' && node.callee.name === 'require' || weakCall(node)) &&
         typeof node.arguments[0]?.value === 'string') names.add(node.arguments[0].value);
   }}).visit(parsed.program);
   return [...names];
@@ -71,7 +71,7 @@ async function compile(source, filename, {dev = false, minify = false, sourcemap
         optimizer:{simplify:!dev && !minify,globals:{vars:{__DEV__:String(dev),
           'process.env.NODE_ENV':JSON.stringify(dev ? 'development' : 'production')}}},
       },
-      minify:minify ? {compress:true,mangle:true} : undefined,externalHelpers:!!compact,
+      minify:minify ? {compress,mangle:true} : undefined,externalHelpers:!!compact,
     },
   });
   check(result.code, source, filename);
@@ -86,17 +86,20 @@ function wrap(body,modes,sourcemap,handwritten=false,compact) {
     const isESMImport = modes.get(name) === 'import';
     return {name, data:{key:JSON.stringify([name,isESMImport]), asyncType:null, isESMImport, locs:[]}};
   });
-  if (compact) {
+  // Compact factories cannot see their own dependency IDs.
+  const weak = /\brequire\s*\.\s*resolveWeak\b/.test(body);
+  if (compact && !weak) {
     const optimized = compact(body,dependencies,sourcemap,parsed);
     if (optimized) return optimized;
   }
   // Keep generated locations intact. The adapter translates specifiers into
   // Metro's numeric dependency slots without editing the transformed body.
-  const dispatch = names.map((name,i) =>
-    'case ' + JSON.stringify(name) + ':return load(ids[' + i + ']);').join('');
+  const dispatch = (before,after) => '(name){switch(name){' + names.map((name,i) =>
+    'case ' + JSON.stringify(name) + ':return ' + before + 'ids[' + i + ']' + after + ';').join('') +
+    'default:throw Error("Unknown dependency "+name)}}';
   const prefix = '__d(function(global,load,_default,_all,module,exports,ids){' +
-    'function require(name){switch(name){' + dispatch +
-    'default:throw Error("Unknown dependency "+name)}}' +
+    'function require' + dispatch('load(',')') +
+    (weak ? 'require.resolveWeak=function' + dispatch('','') + ';' : '') +
     '(function(require,module,exports){\n';
   const code = prefix + body + '\n})(require,module,exports);\n});';
   return {code, dependencies, sourcemap};

@@ -20,7 +20,7 @@ Rattlepack builds iOS and Android bundles, serves local HMR and analyzes monorep
 - **Fast rebuilds.** Watch mode transforms only what changed and relinks the bundle, including when you add or remove an import.
 - **Local HMR.** The dev server sends changed modules over WebSocket and React Refresh updates the components that accept them.
 - **Production output.** Write minified JS, source maps, assets and Hermes bytecode with one command.
-- **Babel when you need it.** Production builds can run your project’s Babel plugins and Worklets, with results cached across builds.
+- **Babel when you need it.** Builds and the dev server can run your project’s Babel plugins, Reanimated and Worklets, with results cached across builds.
 - **Workspace analysis.** Trace an import across packages, find cycles and list the modules a change affects.
 - **Proved graph rules.** Rattle proofs cover [specific graph and relinking properties](docs/invariants.md). They do not cover the compiled binary.
 
@@ -95,7 +95,7 @@ Rebuilds are medians of three fresh processes with warm caches. Edits are median
 
 ### Bundle size
 
-The full Rocket.Chat JS bundle is about 9% smaller than Metro’s. After Hermes compilation the difference is 3–4%.
+The full Rocket.Chat JS bundle is about 9% smaller than Metro’s. After Hermes compilation the difference is 3–4%. These sizes predate a minifier fix that adds about 1.5% to the JS and 0.5% to the bytecode of a small app.
 
 <details>
 <summary>Sizes in bytes for each platform</summary>
@@ -175,7 +175,7 @@ The last command assumes a `packages` directory next to the app. The graph comes
 0.5.0-alpha.2 is a public preview, tested with Node.js 24, React Native 0.88.2 and 0.89.1, and Metro 0.87.2 and 0.88.2.
 
 - The React Native 0.89.1 template was checked on an iOS simulator and an Android emulator: release rendering, and component state after an HMR update. The release build was also launched on an Android phone. No iPhone has been checked.
-- The HMR server does not run your project’s Babel configuration or plugins.
+- The dev server ignores your project’s Babel configuration unless you [pass `--babel`](docs/hot.md#babel-and-worklets).
 - Debugger connections, LAN serving and custom Metro serializers are not supported.
 - [Setup](scripts/setup.sh) downloads a community Rattle compiler and runtime and checks their SHA-256 digests. The native binary is built with `--unproved`, so it carries no formal guarantee.
 - Use Rattlepack only with projects you trust. Builds and HMR run project code.

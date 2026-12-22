@@ -49,6 +49,20 @@ The dev server:
   is not in the file.
 - `/status` names the project, so `run-ios` and `run-android` reuse the server.
 - `10.0.2.2` is accepted, so Android emulators need no port forwarding.
+- `--babel` and `--worklets` work with `start`, so Reanimated
+  apps can use the dev server. An edit to the Babel configuration is picked up
+  without a restart. In bundle mode, editing a worklet reloads the app. See
+  [Babel and Worklets](docs/hot.md#babel-and-worklets).
+
+Running Reanimated 4 in an app exposed two release bugs:
+
+- Minified bundles could run a call after code that reads or deletes a global,
+  because SWC treats such code as harmless. `const ok = install(); delete
+  globalThis.holder;` deleted first, and Reanimated did not start. Three of SWC's
+  optimizations are now off. The template's minified JS is 1.5% larger, and its
+  bytecode 0.4%.
+- `--worklets` bundles did not start with Worklets 0.14, which needs
+  `require.resolveWeak`. It is now supported with a path known at build time.
 
 These three package cases used to build without a warning and load the wrong file.
 

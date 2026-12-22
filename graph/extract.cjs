@@ -75,13 +75,14 @@ function extract(source, filename, computed) {
     return true;
   };
   const unknown = [];
-  function add(node, mode, async, scope, call) {
+  function add(node, mode, async, scope, call, weak) {
     const request = literal(node);
     if (request == null) {
-      if (call) unknown.push({scope, kind: async ? 'import()' : 'require()', ...call.loc.start});
+      const kind = async ? 'import()' : weak ? 'require.resolveWeak' : 'require()';
+      if (call) unknown.push({scope, kind, ...call.loc.start});
       return;
     }
-    edges.push({request, mode, async});
+    edges.push(weak ? {request, mode, async, weak} : {request, mode, async});
     scopes.push(scope);
   }
 
@@ -114,7 +115,9 @@ function extract(source, filename, computed) {
         } else if (node.callee.type === 'MemberExpression' && !node.callee.computed &&
             node.callee.object.name === 'require' &&
             /^(context|resolveWeak|unstable_importMaybeSync)$/.test(node.callee.property.name)) {
-          unknown.push({scope, kind: 'require.' + node.callee.property.name, ...node.loc.start});
+          if (node.callee.property.name === 'resolveWeak') {
+            add(node.arguments.length === 1 ? node.arguments[0] : null, 'require', false, scope, node, true);
+          } else unknown.push({scope, kind: 'require.' + node.callee.property.name, ...node.loc.start});
         }
         break;
       case 'FunctionDeclaration':

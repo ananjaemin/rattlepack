@@ -1,5 +1,6 @@
 'use strict';
 const {encode,decode} = require('@jridgewell/sourcemap-codec');
+const {weakCall} = require('../transform/calls.cjs');
 
 // SWC turns imports into require calls, so one specifier used both ways would
 // end up as a single dependency. Tag the import side until the slots are
@@ -26,7 +27,7 @@ function references(root) {
     else if (node.type==='TSExternalModuleReference') requires.add(text(node.expression));
     else if (node.type==='CallExpression') {
       if (node.callee.type==='Import') imports.push(node.arguments[0]);
-      else if (node.callee.name==='require') requires.add(text(node.arguments[0]));
+      else if (node.callee.name==='require' || weakCall(node)) requires.add(text(node.arguments[0]));
     }
     for (const value of Object.values(node)) {
       for (const item of Array.isArray(value) ? value : [value]) {

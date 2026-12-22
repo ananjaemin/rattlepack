@@ -1,7 +1,7 @@
 # Babel cache and invalidation
 
-Standalone production builds with `--babel` or `--worklets` share a persistent
-cache across Node processes. Use `RATTLEPACK_CACHE_DIR` to relocate it.
+Standalone builds and the dev server share a persistent cache across Node
+processes when they run with `--babel` or `--worklets`. Use `RATTLEPACK_CACHE_DIR` to relocate it.
 Keep it private. Compiled code, source maps, local paths and values inlined by
 the project's compiler can appear in the cache. Only use trusted projects.
 
