@@ -3,7 +3,7 @@
 <p align="center"><b>Metro を読み込まずに React Native のバンドルと HMR を実現する Apple Silicon 向けビルドツール</b></p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.5.0-alpha.1"></a>
+  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.5.0-alpha.2"></a>
   <a href="#現状と制約"><img src="https://img.shields.io/badge/macOS_13%2B-arm64-1a9c7b?style=flat-square&labelColor=0c1222" alt="macOS 13+ arm64"></a>
   <a href="#現状と制約"><img src="https://img.shields.io/badge/React_Native-0.88_%7C_0.89-1a9c7b?style=flat-square&labelColor=0c1222" alt="React Native 0.88 and 0.89"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a9c7b?style=flat-square&labelColor=0c1222" alt="MIT license"></a>
@@ -154,7 +154,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 
 ## 現状と制約
 
-0.5.0-alpha.1 は公開プレビューです。Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作を確認しています。
+0.5.0-alpha.2 は公開プレビューです。Node.js 24、React Native 0.88.2 / 0.89.1、Metro 0.87.2 / 0.88.2 で動作を確認しています。
 
 - HMR 更新後の描画とコンポーネントの状態保持は、実機では未検証です。
 - HMR サーバーはプロジェクトの Babel 設定やプラグインを実行しません。

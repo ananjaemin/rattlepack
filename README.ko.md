@@ -3,7 +3,7 @@
 <p align="center"><b>Metro 없이 React Native 번들을 만들고 HMR까지 제공하는 Apple Silicon용 빌드 도구</b></p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.5.0-alpha.1"></a>
+  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.5.0-alpha.2"></a>
   <a href="#현재-상태와-제약"><img src="https://img.shields.io/badge/macOS_13%2B-arm64-1a9c7b?style=flat-square&labelColor=0c1222" alt="macOS 13+ arm64"></a>
   <a href="#현재-상태와-제약"><img src="https://img.shields.io/badge/React_Native-0.88_%7C_0.89-1a9c7b?style=flat-square&labelColor=0c1222" alt="React Native 0.88 and 0.89"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a9c7b?style=flat-square&labelColor=0c1222" alt="MIT license"></a>
@@ -154,7 +154,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 
 ## 현재 상태와 제약
 
-0.5.0-alpha.1은 공개 프리뷰입니다. Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증했습니다.
+0.5.0-alpha.2은 공개 프리뷰입니다. Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증했습니다.
 
 - HMR 갱신 뒤의 화면 렌더링과 컴포넌트 상태 유지는 실제 기기에서 검증하지 않았습니다.
 - HMR 서버는 프로젝트의 Babel 설정과 플러그인을 실행하지 않습니다.

@@ -15,6 +15,7 @@ node -e 'const p = require("./node_modules/rattlepack/package.json"); if (p.lice
 [[ $("$cli" --version) == "$version" ]]
 cmp "$root/LICENSE" "$pkg/LICENSE"
 cmp "$root/package-lock.json" "$pkg/transform-lock.json"
+[[ $(cd "$pkg" && echo README*) == README.md ]]
 for file in .darwin .github test bench package-lock.json .env; do
   [[ ! -e "$pkg/$file" ]] || { echo "Unexpected package file $file" >&2; exit 1; }
 done
