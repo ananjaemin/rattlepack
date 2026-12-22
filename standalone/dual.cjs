@@ -9,6 +9,10 @@ const TAG = '#rattle:import';
 function text(node) {
   if (typeof node?.value==='string') return node.value;
   if (node?.type==='TemplateLiteral' && !node.expressions.length) return node.quasis[0].value.cooked;
+  if (node?.type==='BinaryExpression' && node.operator==='+') {
+    const left = text(node.left), right = text(node.right);
+    if (left!==undefined && right!==undefined) return left+right;
+  }
 }
 
 // Flow and component syntax is missing from Babel's visitor keys. Scan every
@@ -71,13 +75,16 @@ function separate(source,file) {
   return {source:tagged,restore};
 }
 
-// SWC loses the name of import(`name`). Quotes of the same width keep columns.
+// SWC loses the name of import(`name`) and import('na'+'me'). A string of the
+// same width keeps columns.
 function quote(source,file) {
   let result = source;
   for (const node of references(parse(source,file).program).imports) {
     const {start,end} = node;
-    if (node.type!=='TemplateLiteral' || /["\\\n\r]/.test(source.slice(start,end))) continue;
-    result = result.slice(0,start)+'"'+result.slice(start+1,end-1)+'"'+result.slice(end);
+    const name = JSON.stringify(text(node));
+    if (/Literal$/.test(node.type) && node.type!=='TemplateLiteral') continue;
+    if (/[\n\r]/.test(source.slice(start,end)) || name.length>end-start) continue;
+    result = result.slice(0,start)+name.padEnd(end-start)+result.slice(end);
   }
   return result;
 }

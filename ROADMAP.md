@@ -47,8 +47,8 @@ the release build, without Metro.
   `browser` maps.
 - [x] Resolve `import` and `require` of the same package separately when its
   `exports` differ.
-- [ ] Fail the build for `require.context` and computed `require`. Today both
-  fail only when the app runs.
+- [x] Fail the build for `require.context` and computed `require`. Both used to
+  fail only when the app ran.
 - [ ] Warn when a project has a Babel or Metro configuration that the default
   engine ignores, and when a dependency lies outside the watched folders.
 
