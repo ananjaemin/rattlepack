@@ -86,6 +86,7 @@ const start = {
     {name:'--max-workers <number>',description:'Number of workers, 4 by default'},
     {name:'--reset-cache, --resetCache',description:'Ignore cached transforms'},
     ...compiler,
+    {name:'--lan',description:'Let devices on the network connect'},
     {name:'--no-interactive',description:'Turn off the key commands'},
   ],
   func(_argv,{root},args) {
@@ -94,6 +95,7 @@ const start = {
     for (const folder of args.watchFolders ?? []) flags.push('--watch-folder',folder);
     if (args.maxWorkers) flags.push('--workers',args.maxWorkers);
     if (args.resetCache) flags.push('--reset-cache');
+    if (args.lan) flags.push('--lan');
     if (args.interactive===false) flags.push('--no-interactive');
     return run('start',[...flags,...compilerFlags(args)]);
   },

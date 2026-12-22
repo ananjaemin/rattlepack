@@ -49,8 +49,8 @@ Both commands use the standalone engine by default. The optional
 
 Use trusted local projects. The
 development runtime evaluates code received from its local WebSocket.
-The HTTP and WebSocket listener binds only to 127.0.0.1, and refuses pages of other
-sites. Stop the existing
+The HTTP and WebSocket listener binds only to 127.0.0.1 unless you pass
+[`--lan`](#devices-on-the-network), and refuses pages of other sites. Stop the existing
 packager first if it owns the port. The Android emulator reaches it at
 10.0.2.2; a USB device needs `adb reverse`.
 The injected client owns refresh for the session and disables the built-in
@@ -72,8 +72,30 @@ maps, including relative URLs to maps stored in a different directory.
 The development server serves assets from the active platform bundle under
 `/assets/`. Only the density-specific URLs and hashes in the current
 asset manifest are accepted. The URL never becomes a filesystem path.
-Custom public paths and LAN serving remain unsupported. For Xcode and Gradle see
+Custom public paths remain unsupported. For Xcode and Gradle see
 [the React Native CLI guide](react-native-cli.md).
+
+## Devices on the network
+
+```sh
+./rattlepack start index.js --root "$APP" --lan
+```
+
+`--lan` lets phones on the same Wi-Fi connect. The server prints its address.
+
+- On Android, enter the address under "Change Bundle Location" in the dev menu. A phone on USB does not need the flag, `adb reverse` is enough.
+- On iOS, React Native's build script writes the Mac's address into the development
+  app. Build again when the address changes, and allow the app to use the local
+  network when iOS asks. This was not checked on an iPhone.
+- macOS may ask whether `node` accepts incoming connections.
+
+There is no password. Anyone on the network can read the app's code, its assets and
+its source maps, so do not use the flag on a network you do not trust. The debugger can
+run code in the app, so it only opens on this Mac. The server also refuses requests
+that name any other host, which is how a web page would try to reach it.
+
+A Wi-Fi connection can end without either side noticing. The server sends a sign of
+life every five seconds, and the app connects again after 15 seconds of silence.
 
 ## Errors in the app
 

@@ -46,6 +46,9 @@ yourself first, for example with `npx react-native start --babel`. For release
 builds, add them to `EXTRA_PACKAGER_ARGS` in Xcode and to `extraPackagerArgs` in
 the `react` block of `android/app/build.gradle`.
 
+`start` also takes `--lan`, which lets [phones on the same network](hot.md#devices-on-the-network)
+connect.
+
 Both commands print a warning when the app has a `babel.config.js` or
 `metro.config.js` they do not use. The files from the React Native template cause
 no warning. In a monorepo, `start` also names workspace packages it does not

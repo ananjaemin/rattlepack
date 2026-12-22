@@ -147,7 +147,7 @@ async function settled(files, action) {
   }
 }
 
-async function start({root,port=8081,entry='index.js',workers=4,watch=true,watchFolders=[],resetCache=false,
+async function start({root,port=8081,lan=false,entry='index.js',workers=4,watch=true,watchFolders=[],resetCache=false,
                       babel=false,worklets=false,polyfills=[]}) {
   root = fs.realpathSync(root);
   const build = createBundler(root);
@@ -304,7 +304,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
       throw Object.assign(error,{response:response(error.message)});
     }
   }
-  const transport = await listen({port, root, getAsset, getMap, getScript:symbols.script, getDevTools:createDevTools(root),
+  const transport = await listen({port, lan, root, getAsset, getMap, getScript:symbols.script, getDevTools:createDevTools(root),
     symbolicate:symbols.symbolicate, getBundle:route => enqueue(async () => {
     if (route.entry !== entry) throw Error('Unexpected entry');
     const state = await current(route.platform);

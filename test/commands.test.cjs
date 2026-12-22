@@ -42,7 +42,7 @@ const names = command => command.options.flatMap(({name})=>name.split(', ').map(
 test('commands accept every flag that Xcode, Gradle, run-ios and run-android pass',()=>{
   for (const flag of ['--entry-file','--platform','--dev','--reset-cache','--bundle-output','--assets-dest',
     '--sourcemap-output','--minify','--config-cmd','--asset-catalog-dest']) assert.ok(names(bundle).includes(flag),flag);
-  for (const flag of ['--port','--no-interactive','--reset-cache']) assert.ok(names(start).includes(flag),flag);
+  for (const flag of ['--port','--lan','--no-interactive','--reset-cache']) assert.ok(names(start).includes(flag),flag);
   // Settings that Rattlepack would ignore must stay unknown to the CLI.
   for (const flag of ['--config','--transformer','--resolver-option'])
     assert.equal(names(bundle).includes(flag),false,flag);

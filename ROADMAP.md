@@ -99,8 +99,7 @@ has no unexplained difference.
 - [x] Verify that a reconnect does not leave stale code.
 - [ ] Launch the template's release build on an iPhone. It builds and installs
   with a personal team, but has not been started there.
-- [ ] Support physical devices over LAN. Keep loopback as the default and
-  require an explicit flag.
+- [x] Support devices over LAN. Loopback stays the default, and `--lan` opens it.
 - [ ] Load common settings from one config file: aliases, extra extensions,
   watch folders and polyfills.
 - [x] Check memory and file handles over a long watch session. Memory in use stays

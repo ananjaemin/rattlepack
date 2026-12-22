@@ -16,8 +16,12 @@ function target(entry, platform) {
 function parse(req, port) {
   const {host, origin} = req.headers;
   // Android emulators reach this machine's loopback through 10.0.2.2. Their
-  // native WebSocket implementation may set Origin automatically.
-  if (!['localhost', '127.0.0.1', '10.0.2.2'].some(name => host === name + ':' + port) ||
+  // native WebSocket implementation may set Origin automatically. A device on
+  // the network names the address it connected to. A page that points its own
+  // domain at this machine does not.
+  const {localAddress} = req.socket;
+  const local = localAddress === '127.0.0.1';
+  if (!(local ? ['localhost', '127.0.0.1', '10.0.2.2'] : [localAddress]).some(name => host === name + ':' + port) ||
       (origin !== undefined && origin !== 'http://' + host)) return null;
   const [path, query] = req.url.split('?');
   const site = req.headers['sec-fetch-site'];
@@ -25,7 +29,9 @@ function parse(req, port) {
   // reads the source maps.
   const page = devTools.paths.test(path);
   if (site !== undefined && site !== 'same-origin' && !(page && site === 'none')) return null;
-  if (page) return {devTools:path};
+  // A device registers itself and asks for the debugger to open here. Reading and
+  // controlling the app through the debugger is only for this machine.
+  if (page) return local || /^\/(inspector\/device|open-debugger)$/.test(path) ? {devTools:path} : null;
   if (req.method === 'POST' && path === '/symbolicate') return {symbolicate:true};
   if (req.method !== 'GET') return null;
   const params = new URLSearchParams(query);
@@ -71,7 +77,7 @@ async function answer(req, res, symbolicate) {
   res.end(result);
 }
 
-async function listen({port = 8081, root = '', getBundle, getAsset, getScript, getMap, symbolicate, getDevTools}) {
+async function listen({port = 8081, lan = false, heartbeat = 5000, root = '', getBundle, getAsset, getScript, getMap, symbolicate, getDevTools}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('Invalid port');
   const revisions = new Map();
   // A client can miss the first edit between the initial GET and WS open.
@@ -164,9 +170,13 @@ async function listen({port = 8081, root = '', getBundle, getAsset, getScript, g
       if (errors.has(key)) ws.send(errors.get(key));
     });
   });
-  server.listen(port, '127.0.0.1');
+  server.listen(port, lan ? '0.0.0.0' : '127.0.0.1');
   await once(server, 'listening');
   port = server.address().port;
+  // A connection over Wi-Fi can end without either side being told.
+  const beat = lan && setInterval(() => {
+    for (const ws of sockets.clients) if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({type:'ping', every:heartbeat}));
+  }, heartbeat);
   return {
     port,
     send(method) {
@@ -199,6 +209,7 @@ async function listen({port = 8081, root = '', getBundle, getAsset, getScript, g
       }
     },
     async close() {
+      clearInterval(beat);
       const closed = new Promise(resolve => server.close(resolve));
       server.closeAllConnections();
       for (const endpoint of [sockets, apps, ...inspectors]) {
@@ -216,6 +227,7 @@ function client(global, options) {
   var stopped = false;
   var broken = false;
   var retry = 250;
+  var silence;
   var updates = 'http://' + options.host + '/rattle-hot/';
   var base = 'ws://' + options.host + '/rattle-hot?platform=' + options.platform + '&entry=' + encodeURIComponent(options.entry);
   // LogBox recognizes the format of the message. The stack would only show
@@ -242,11 +254,24 @@ function client(global, options) {
       if (broken && global.__rattleClear) global.__rattleClear();
       broken = false;
     };
-    ws.onclose = reconnect;
+    ws.onclose = function () {
+      clearTimeout(silence);
+      reconnect();
+    };
     ws.onmessage = function (event) {
       if (stopped) return;
       try {
         var msg = JSON.parse(event.data);
+        if (msg.type === 'ping') {
+          clearTimeout(silence);
+          silence = setTimeout(function () {
+            // Closing waits for an answer that may never come.
+            ws.onclose = ws.onmessage = null;
+            ws.close();
+            reconnect();
+          }, msg.every * 3);
+          return;
+        }
         // An update replaces the code that the shown errors belong to.
         if (global.__rattleClear) global.__rattleClear();
         broken = msg.type === 'error';
@@ -259,6 +284,7 @@ function client(global, options) {
         }
       } catch (error) { console.warn(error); }
       stopped = true;
+      clearTimeout(silence);
       ws.close();
       global.__rattleReload();
     };
