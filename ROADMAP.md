@@ -7,9 +7,9 @@ ordered and have no dates. Each one ships when its exit check passes.
 
 Builds are fast and the output is measured. The React Native 0.89.1 template runs
 on an iOS simulator and an Android emulator through the usual CLI, Xcode and
-Gradle commands, and its release build runs on an Android phone. No larger app
-and no iPhone has been checked, and the dev server cannot run apps that need
-Babel plugins.
+Gradle commands, and its release build runs on an Android phone. The
+dev server also runs a small app with Reanimated. No larger app and no iPhone has
+been checked.
 
 The default engine could also produce a wrong bundle without any warning. The
 three cases we reproduced are fixed, and 0.6 covers the remaining causes before
@@ -88,8 +88,9 @@ has no unexplained difference.
 
 ## 0.7 · Daily development
 
-- [ ] Run the project's Babel config and Worklets in the dev server. Today they
-  are limited to production builds, which rules out Reanimated apps.
+- [x] Run the project's Babel config and Worklets in the dev server. A Reanimated
+  4 app keeps its state through edits on an iOS simulator and an Android emulator,
+  with and without bundle mode.
 - [ ] Show build errors in the app with their location. Today they are readable
   only in the terminal.
 - [ ] Serve dev source maps and `/symbolicate`, so LogBox shows source locations.
@@ -211,13 +212,13 @@ its test is missing.
 | Optional dependencies | Done | |
 | Assets | Partial | Custom extensions |
 | JS source maps | Partial | Bytecode, dev server, `/symbolicate` |
-| Polyfills and app registration | Partial | Run with the template only, and not on an iPhone |
-| Fast Refresh | Partial | Physical devices, reconnects, project Babel |
+| Polyfills and app registration | Partial | Run with the template and one small Reanimated app, and not on an iPhone |
+| Fast Refresh | Partial | Physical devices, reconnects |
 | Incremental JS equals clean build | Partial | Maps and assets are not covered |
 | Transform cache | Partial | Some Babel plugin inputs are not tracked, see [the limits](docs/babel-cache.md) |
 | Cache corruption and atomic writes | Done | |
 | Metro comparison | Partial | The template, RNTester and small cases, without drawing anything |
-| Babel and Worklets | Partial | Production only, tested with stubs |
+| Babel and Worklets | Partial | Checked with one small Reanimated app by hand, the automated tests use stubs |
 | React Native CLI, Xcode, Gradle | Partial | Checked with the 0.89.1 template only |
 | DevTools, LAN | Missing | |
 | Expo | Missing | |

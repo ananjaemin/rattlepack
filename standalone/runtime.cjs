@@ -85,6 +85,9 @@ function boot(g, installHot) {
     return value && value.__esModule ? value : Object.assign({}, value, {default:value});
   }
   g.__r = load;
+  // Worklets starts its runtimes with a __r that does nothing, to skip the app.
+  // Metro's polyfills do not go through __r, so they do run there.
+  g.__s = load;
   const hot = installHot && installHot(g, records, attempt, execute);
 }
 

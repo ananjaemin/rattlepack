@@ -47,7 +47,8 @@ In bundle builds, `require()` and `import()` need a path that is known at build
 time: a string, or strings joined with `+`. Any other path fails the build, except
 that `require()` inside `node_modules` throws when it runs, as in Metro. Two cases
 are stricter than Metro. A path held in a `const` variable fails development
-builds, and `require.context` in app code fails the build.
+builds, and `require.context` in app code fails the build. `require.resolveWeak`
+always needs a known path. It puts the module in the bundle without running it.
 
 See [differences from Metro](metro.md) for the rest of the bundle.
 

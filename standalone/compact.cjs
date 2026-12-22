@@ -1,6 +1,7 @@
 'use strict';
 const {parseSync,Visitor} = require('oxc-parser');
 const swc = require('@swc/core');
+const {compress} = require('../transform/target.cjs');
 
 const compact = (...args)=>rewrite(finish,...args);
 // The same without minifying. Xcode and Gradle ask for readable code and hand it
@@ -78,7 +79,9 @@ function rewrite(output,body,dependencies,sourcemap,parsed) {
             // SWC's leading interop marker can be installed by the loader
             // before the first statement. Preserve all original map columns.
             if (['','"use strict";'].includes(body.slice(0,node.start).trim()) && /[,;]/.test(body[node.end])) {
-              replace(node.start,node.end+1,'');
+              // What follows a comma may be a function called in place, which
+              // cannot start a statement.
+              replace(node.start,node.end+1,body[node.end]===',' ? '0,' : '');
               esm = true;
             } else replace(node.start,node.end,'__rpDefine(exports)');
           } else if (getter.test(call)) {
@@ -119,7 +122,7 @@ function plain(packed,dependencies,sourcemap,esm) {
 function finish(packed,dependencies,sourcemap,esm) {
   const result = swc.transformSync('__p(function(require,module,exports,__rpDefine){\n'+packed+'\n});',{
     isModule:false,swcrc:false,configFile:false,minify:true,
-    jsc:{target:'es2020',minify:{compress:true,mangle:true}},
+    jsc:{target:'es2020',minify:{compress,mangle:true}},
     sourceMaps:!!sourcemap,inlineSourcesContent:false,
     inputSourceMap:sourcemap ? JSON.stringify({...sourcemap,mappings:';'+sourcemap.mappings}) : false,
   });

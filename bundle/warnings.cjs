@@ -34,13 +34,12 @@ function find(dir,names,key) {
   return undefined;
 }
 
-function ignoredConfig(root,{babel=false,server=false} = {}) {
+function ignoredConfig(root,{babel=false} = {}) {
   const warnings = [];
   if (!babel) {
     const names = [...named('babel.config'),'.babelrc',...named('.babelrc')];
     const found = find(root,names,'babel');
-    if (found) warnings.push(found+' is not used. '+
-      (server ? 'The dev server does not run Babel plugins.' : 'Pass --babel to run it.'));
+    if (found) warnings.push(found+' is not used. Pass --babel to run it.');
   }
   // Metro takes the nearest configuration up to the home directory.
   const names = [...named('metro.config'),...named('.config/metro')];

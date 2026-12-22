@@ -12,7 +12,8 @@ if (!options.dev) options.compact = require('./compact.cjs')[options.minify?'com
 
 async function transform(source,file,separated=false) {
   if (options.babel && !file.endsWith('/react-native/Libraries/Utilities/HMRClient.js')) {
-    return require('./babel.cjs').transform(source,file,options);
+    const output = require('./babel.cjs').transform(source,file,options);
+    return {...output,local:!/(^|[/\\])node_modules[/\\]/.test(file)};
   }
   const app = await compile(source,file,options);
   if (app) return {...app,local:true};
@@ -77,6 +78,6 @@ parentPort.on('message',async ({path,source,incremental,files})=>{
     const output = await compileFile(path,source);
     parentPort.postMessage({path,output,inputs:incremental && inputs ? inputs() : undefined});
   } catch (error) {
-    parentPort.postMessage({path,error:error.message});
+    parentPort.postMessage({path,error:error.message,inputs:incremental && inputs ? inputs() : undefined});
   }
 });

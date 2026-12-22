@@ -20,7 +20,7 @@ Rattlepack은 iOS·Android 번들을 만들고, 로컬 HMR을 제공하고, 모�
 - **빠른 재빌드.** watch 모드에서는 바뀐 파일만 변환해 번들을 다시 연결합니다. import를 추가하거나 지울 때도 마찬가지입니다.
 - **로컬 HMR.** 개발 서버가 바뀐 모듈을 WebSocket으로 보내면 React Refresh가 교체 가능한 컴포넌트를 갱신합니다.
 - **프로덕션 빌드.** 압축한 JS와 소스맵, 에셋, Hermes 바이트코드를 명령 하나로 만듭니다.
-- **필요할 때 쓰는 Babel.** 프로덕션 빌드에서 프로젝트의 Babel 플러그인과 Worklets를 실행하고, 결과를 캐시해 다음 빌드에서 재사용합니다.
+- **필요할 때 쓰는 Babel.** 빌드와 개발 서버에서 프로젝트의 Babel 플러그인과 Reanimated, Worklets를 실행하고, 결과를 캐시해 다음 빌드에서 재사용합니다.
 - **워크스페이스 분석.** 패키지 사이의 import를 추적하고, 순환 참조와 변경의 영향을 받는 모듈을 찾습니다.
 - **증명된 그래프 규칙.** [그래프와 재연결의 일부 성질](docs/invariants.md)을 Rattle로 증명했습니다. 컴파일된 바이너리는 증명 범위에 들어가지 않습니다.
 
@@ -95,7 +95,7 @@ M1 Max, React Native 0.88.2, Node 24.22.1에서 측정했습니다. Rattlepack�
 
 ### 번들 크기
 
-Rocket.Chat 전체 JS 번들은 Metro보다 약 9% 작습니다. Hermes로 컴파일한 뒤의 차이는 3~4%입니다.
+Rocket.Chat 전체 JS 번들은 Metro보다 약 9% 작습니다. Hermes로 컴파일한 뒤의 차이는 3~4%입니다. 이 크기는 minifier 수정 전에 잰 값입니다. 작은 앱에서 이 수정은 JS를 약 1.5%, 바이트코드를 0.5% 늘립니다.
 
 <details>
 <summary>플랫폼별 크기(바이트)</summary>
@@ -175,7 +175,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 0.5.0-alpha.2은 공개 프리뷰입니다. Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증했습니다.
 
 - React Native 0.89.1 템플릿의 릴리스 화면과 HMR 갱신 뒤의 컴포넌트 상태 유지를 iOS 시뮬레이터와 Android 에뮬레이터에서 확인했습니다. 실제 기기에서는 아직 확인하지 않았습니다.
-- HMR 서버는 프로젝트의 Babel 설정과 플러그인을 실행하지 않습니다.
+- 개발 서버는 [`--babel`을 지정해야](docs/hot.md#babel-and-worklets) 프로젝트의 Babel 설정을 실행합니다.
 - 디버거 연결, LAN 접속, 사용자 정의 Metro 직렬화기는 지원하지 않습니다.
 - [setup](scripts/setup.sh)은 커뮤니티 버전의 Rattle 컴파일러와 런타임을 내려받고 SHA-256 값을 확인합니다. 네이티브 바이너리는 `--unproved`로 빌드하므로 형식적으로 보증되지 않습니다.
 - 빌드와 HMR 과정에서 프로젝트 코드가 실행되므로 신뢰할 수 있는 프로젝트에서만 사용하세요.

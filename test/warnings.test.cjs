@@ -48,8 +48,6 @@ test('changed configurations are reported unless they are used',t=>{
     'app/metro.config.js':template['app/metro.config.js'].replace('{};',"{watchFolders: ['../packages']};")});
   const metro = 'metro.config.js is not used. Rattlepack does not read Metro settings.';
   assert.deepEqual(ignoredConfig(root),['babel.config.js is not used. Pass --babel to run it.',metro]);
-  assert.deepEqual(ignoredConfig(root,{server:true}),
-    ['babel.config.js is not used. The dev server does not run Babel plugins.',metro]);
   assert.deepEqual(ignoredConfig(root,{babel:true}),[metro]);
 });
 

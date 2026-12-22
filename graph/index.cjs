@@ -26,6 +26,11 @@ class Queue {
 
 // The resolver reports modules that a package map disables with this path.
 const EMPTY = '\0rattle:empty';
+// Errors with a position already start with the file.
+function named(file, message) {
+  return message.startsWith(file) ? message : file + ': ' + message;
+}
+
 function emptyModule() {
   return {path:EMPTY,dependencies:[],output:{code:'__d(function(){});',dependencies:[]}};
 }
@@ -115,7 +120,7 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
     }
 
     function parsed(worker, {path: file, dependencies, source, error, output, inputs}) {
-      if (error) return reject(new Error(file + ': ' + error));
+      if (error) return reject(new Error(named(file, error)));
       active--;
       if (inputs) {
         for (const file of inputs) pipeline.inputs.add(file);
@@ -255,4 +260,4 @@ function createGraphBuilder() {
   return (entry, options) => buildGraph(entry, options, cache);
 }
 
-module.exports = {buildGraph, createGraphBuilder, discover};
+module.exports = {buildGraph, createGraphBuilder, discover, named};

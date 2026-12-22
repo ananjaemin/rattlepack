@@ -3,7 +3,7 @@ const swc = require('@swc/core');
 const {expand} = require('./codegen.cjs');
 const {joinAttributes} = require('../transform/attributes.cjs');
 const {inlinePlatform} = require('../transform/platform.cjs');
-const {es2018,es2020,assumptions,commonjs} = require('../transform/target.cjs');
+const {es2018,es2020,assumptions,commonjs,compress} = require('../transform/target.cjs');
 
 // The standalone socket owns updates. The native bridge still calls these
 // methods during bootstrap even when the Metro client is not installed.
@@ -63,7 +63,7 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform}
       transform:{react:{runtime:'automatic'},verbatimModuleSyntax:!ts,optimizer:{simplify:!dev && !minify,globals:{vars:{
         __DEV__:String(dev),'process.env.NODE_ENV':JSON.stringify(dev?'development':'production'),
       }}}},
-      minify:minify?{compress:true,mangle:true}:undefined,
+      minify:minify?{compress,mangle:true}:undefined,
     },
   };
   let ast = expand(source,filename,codegen);
