@@ -4,6 +4,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+pub const EXTENSIONS: [&str; 5] = ["js", "jsx", "json", "ts", "tsx"];
+
 pub struct FileMap {
     names: HashMap<String, HashSet<String>>,
     directories: HashMap<String, bool>,
@@ -88,7 +90,7 @@ impl FileMap {
             matches.push(base.to_path_buf());
         }
         let mut name = stem.to_string();
-        for ext in ["js", "jsx", "json", "ts", "tsx"] {
+        for ext in EXTENSIONS {
             for suffix in [platform, "native", ""] {
                 name.truncate(stem.len());
                 name.push('.');

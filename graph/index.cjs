@@ -23,6 +23,12 @@ class Queue {
   }
 }
 
+// The resolver reports modules that a package map disables with this path.
+const EMPTY = '\0rattle:empty';
+function emptyModule() {
+  return {path:EMPTY,dependencies:[],output:{code:'__d(function(){});',dependencies:[]}};
+}
+
 const binary = path.resolve(__dirname, '../.darwin/rattlepack');
 
 function discover(entry, platform, count, cache, stats, session, pipeline) {
@@ -174,6 +180,7 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
       }
       if (!target) return reject(new Error('Cannot resolve ' + JSON.stringify(job.edge.request) + ' from ' + job.file));
       job.edge.path = target;
+      if (target === EMPTY && !modules.has(EMPTY)) modules.set(EMPTY, emptyModule());
       add(target);
       pump();
     });
