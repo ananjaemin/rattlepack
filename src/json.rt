@@ -4,6 +4,7 @@ pub enum Value {
     Array(Vec<Value>),
     Text(String),
     Null,
+    False,
     Other,
 }
 
@@ -115,7 +116,8 @@ impl<'a> Reader<'a> {
         }
         let token = &self.bytes[start..self.pos];
         if token == b"null" { return Some(Value::Null); }
-        if token == b"true" || token == b"false" || c == 45 || c.is_ascii_digit() {
+        if token == b"false" { return Some(Value::False); }
+        if token == b"true" || c == 45 || c.is_ascii_digit() {
             return Some(Value::Other);
         }
         None

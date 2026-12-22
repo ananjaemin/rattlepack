@@ -33,28 +33,88 @@ fn manifest_at(dir: &Path) -> Option<Value> {
     json::parse(&text)
 }
 
-fn entry(pkg: &Value) -> &str {
-    for key in ["react-native", "browser", "main"] {
-        if let Some(Value::Text(text)) = pkg.get(key) {
-            if !text.is_empty() { return text; }
+// Virtual path of a module that a package map disables. Real paths never
+// contain NUL, and callers supply an empty module for it.
+const EMPTY: &str = "\0rattle:empty";
+const FIELDS: [&str; 3] = ["react-native", "browser", "main"];
+
+enum Redirect { Keep, Empty, To(String) }
+
+fn mapped(pkg: &Value) -> bool {
+    for field in FIELDS {
+        if let Some(Value::Object(_)) = pkg.get(field) { return true; }
+    }
+    false
+}
+
+// Merge the object maps with react-native first. A null entry hides the same
+// key in a later field, and the search moves on to the next spelling.
+fn lookup(pkg: &Value, keys: &[String]) -> Redirect {
+    for key in keys {
+        for field in FIELDS {
+            if let Some(Value::Object(_)) = pkg.get(field) {
+                match pkg.get(field).and_then(|map| map.get(key)) {
+                    None => (),
+                    Some(Value::Null) => break,
+                    Some(Value::False) => return Redirect::Empty,
+                    Some(Value::Text(target)) => return Redirect::To(target.clone()),
+                    Some(_) => return Redirect::Keep,
+                }
+            }
         }
     }
-    "index"
+    Redirect::Keep
+}
+
+fn spellings(key: &str) -> Vec<String> {
+    vec![key.to_string(), format!("{}.js", key), format!("{}.json", key)]
+}
+
+// A map can replace the package entry too, with or without its extension.
+fn entry(pkg: &Value) -> String {
+    let mut main = "index";
+    for key in FIELDS {
+        if let Some(Value::Text(text)) = pkg.get(key) {
+            if !text.is_empty() { main = text; break; }
+        }
+    }
+    if mapped(pkg) {
+        let other = match main.strip_prefix("./") {
+            Some(rest) => rest.to_string(),
+            None => format!("./{}", main),
+        };
+        let mut keys = Vec::new();
+        for name in [main, other.as_str()] {
+            keys.extend(spellings(name));
+            keys.push(name.strip_suffix(".js").or_else(|| name.strip_suffix(".json")).unwrap_or(name).to_string());
+        }
+        if let Redirect::To(target) = lookup(pkg, &keys) { return target; }
+    }
+    main.to_string()
 }
 
 type Package = (Value, exports::Index);
-type Cache = std::collections::HashMap<String, Option<Package>>;
+
+// Manifests by directory, and the directory whose map governs each parent.
+struct Cache {
+    packages: HashMap<String, Option<Package>>,
+    owners: HashMap<String, Option<PathBuf>>,
+}
+
+impl Cache {
+    fn new() -> Self { Self { packages: HashMap::new(), owners: HashMap::new() } }
+}
 
 fn cached<'a>(cache: &'a mut Cache, dir: &Path) -> Option<&'a Package> {
     let key = dir.to_str()?;
-    if !cache.contains_key(key) {
+    if !cache.packages.contains_key(key) {
         let value = manifest_at(dir).map(|pkg| {
             let index = exports::Index::new(&pkg);
             (pkg, index)
         });
-        cache.insert(key.to_string(), value);
+        cache.packages.insert(key.to_string(), value);
     }
-    cache.get(key)?.as_ref()
+    cache.packages.get(key)?.as_ref()
 }
 
 use std::collections::HashMap;
@@ -62,6 +122,7 @@ use std::collections::HashMap;
 // A plan contains unresolved paths, never a winning file. It is shared by
 // importers in a directory and by all platforms in this filesystem snapshot.
 enum Probe {
+    Empty,
     Exact(PathBuf),
     Source(PathBuf),
     Legacy(PathBuf),
@@ -108,60 +169,131 @@ impl Search {
 }
 
 // The nearest manifest is authoritative, including when only an ancestor
-// has a redirect. Match redirect's walk and stop at the package boundary.
-fn allow_siblings(cache: &mut Cache, parent: &Path) -> bool {
-    for dir in parent.ancestors() {
-        if dir.ends_with("node_modules") { break; }
-        if let Some((pkg, _)) = cached(cache, dir) {
-            for field in ["react-native", "browser"] {
-                if let Some(Value::Object(_)) = pkg.get(field) { return false; }
-            }
-            break;
-        }
-    }
-    true
+// has a redirect. Stop at the package boundary.
+fn map_owner(cache: &mut Cache, parent: &Path) -> Option<PathBuf> {
+    let key = parent.to_str()?;
+    if let Some(owner) = cache.owners.get(key) { return owner.clone(); }
+    let owner = if parent.ends_with("node_modules") {
+        None
+    } else if let Some((pkg, _)) = cached(cache, parent) {
+        if mapped(pkg) { Some(parent.to_path_buf()) } else { None }
+    } else {
+        parent.parent().and_then(|dir| map_owner(cache, dir))
+    };
+    cache.owners.insert(key.to_string(), owner.clone());
+    owner
 }
 
-// Package-local redirects use paths relative to the owning manifest, even
-// when the importer lives several directories below the package root.
-fn redirect(cache: &mut Cache, parent: &Path, base: &Path) -> Option<PathBuf> {
-    for dir in parent.ancestors() {
-        if dir.ends_with("node_modules") { break; }
-        if let Some((pkg, _)) = cached(cache, dir) {
-            let relative = base.strip_prefix(dir).ok()?.to_str()?;
-            let key = format!("./{}", relative);
-            for field in ["react-native", "browser"] {
-                if let Some(map) = pkg.get(field) {
-                    if let Some(Value::Text(target)) = map.get(&key).or_else(|| map.get(&format!("{}.js", key))) {
-                        if target.starts_with("./") { return Some(normalize(&dir.join(target))); }
-                    }
-                }
-            }
-            break;
+fn allow_siblings(cache: &mut Cache, parent: &Path) -> bool {
+    map_owner(cache, parent).is_none()
+}
+
+// File entries belong to the package that contains the target, and their
+// replacements are relative to its manifest.
+fn redirect_in(cache: &mut Cache, root: &Path, path: &Path) -> Redirect {
+    let Some(relative) = path.strip_prefix(root).ok().and_then(|p| p.to_str()) else { return Redirect::Keep; };
+    let Some((pkg, _)) = cached(cache, root) else { return Redirect::Keep; };
+    match lookup(pkg, &spellings(&format!("./{}", relative))) {
+        Redirect::To(target) => {
+            let full = normalize(&root.join(&target));
+            Redirect::To(full.to_str().unwrap().to_string())
+        }
+        other => other,
+    }
+}
+
+fn redirect(files: &mut FileMap, cache: &mut Cache, path: &Path) -> Redirect {
+    let Some(parent) = path.parent() else { return Redirect::Keep; };
+    let Some(root) = map_owner(cache, parent) else { return Redirect::Keep; };
+    // A directory with its own manifest is outside the enclosing package.
+    if files.is_dir(path) && cached(cache, path).is_some() { return Redirect::Keep; }
+    redirect_in(cache, &root, path)
+}
+
+// Metro redirects each generated filename too, even if that file is missing.
+fn source(files: &mut FileMap, cache: &mut Cache, base: &Path, platform: &str) -> Option<PathBuf> {
+    let root = match map_owner(cache, base.parent()?) {
+        Some(root) => root,
+        None => return files.source(base, platform),
+    };
+    if let Some(file) = files.file(base) { return Some(file); }
+    let stem = base.to_str()?;
+    for ext in filemap::EXTENSIONS {
+        for suffix in [platform, "native", ""] {
+            let name = if suffix.is_empty() { format!("{}.{}", stem, ext) }
+                else { format!("{}.{}.{}", stem, suffix, ext) };
+            let path = PathBuf::from(name);
+            let found = match redirect_in(cache, &root, &path) {
+                Redirect::Empty => return Some(PathBuf::from(EMPTY)),
+                Redirect::To(target) => files.file(&PathBuf::from(target)),
+                Redirect::Keep => files.file(&path),
+            };
+            if found.is_some() { return found; }
         }
     }
     None
 }
 
+// Defer directory checks until all source candidates have failed.
+fn module_probes(files: &mut FileMap, cache: &mut Cache, path: PathBuf, directory: bool,
+                 probes: &mut Vec<Probe>) -> PathBuf {
+    match redirect(files, cache, &path) {
+        Redirect::Empty => {
+            probes.push(Probe::Empty);
+            path
+        }
+        Redirect::To(target) => {
+            let target = PathBuf::from(target);
+            probes.push(Probe::Source(target.clone()));
+            probes.push(Probe::Legacy(target.clone()));
+            target
+        }
+        Redirect::Keep => {
+            if !directory { probes.push(Probe::Source(path.clone())); }
+            probes.push(Probe::Legacy(path.clone()));
+            path
+        }
+    }
+}
+
+fn is_relative(request: &str) -> bool {
+    request.starts_with("./") || request.starts_with("../") || request == "." || request == ".."
+}
+
 fn plan(files: &mut FileMap, cache: &mut Cache, parent: &Path,
         roots: &mut Option<Vec<PathBuf>>, request: &str, mode: &str) -> Option<Vec<Probe>> {
     let mut probes = Vec::new();
-    let directory = request.ends_with('/');
-    if request.starts_with('/') || request.starts_with("./") || request.starts_with("../")
-        || request == "." || request == ".." {
+    if request.starts_with('/') || is_relative(request) {
         let mut base = if request.starts_with('/') { PathBuf::from("/") } else { parent.to_path_buf() };
         for part in request.split('/') {
             if part == ".." { base.pop(); }
             else if !part.is_empty() && part != "." { base.push(part); }
         }
-        if !directory {
-            if let Some(mapped) = redirect(cache, parent, &base) { base = mapped; }
-            probes.push(Probe::Source(base.clone()));
-        }
-        // Defer directory checks until all source candidates have failed.
-        probes.push(Probe::Legacy(base));
+        module_probes(files, cache, base, request.ends_with('/'), &mut probes);
         return Some(probes);
     }
+    // Package names are redirected by the importer's own manifest.
+    let mut renamed = None;
+    if let Some(root) = map_owner(cache, parent) {
+        let (pkg, _) = cached(cache, &root)?;
+        match lookup(pkg, &spellings(request)) {
+            Redirect::Keep => (),
+            Redirect::Empty => return Some(vec![Probe::Empty]),
+            Redirect::To(target) => {
+                if target.starts_with('/') {
+                    eprintln!("Absolute redirect of {} in {}/package.json", request, root.display());
+                    return None;
+                }
+                if is_relative(&target) {
+                    module_probes(files, cache, normalize(&root.join(&target)), false, &mut probes);
+                    return Some(probes);
+                }
+                renamed = Some(target);
+            }
+        }
+    }
+    let request = renamed.as_deref().unwrap_or(request);
+    let directory = request.ends_with('/');
     let (name, rest) = if let Some(rest) = request.strip_prefix("metro:babel-runtime/") {
         ("@babel/runtime", rest)
     } else if let Some(rest) = request.strip_prefix("metro:runtime/") {
@@ -191,18 +323,26 @@ fn plan(files: &mut FileMap, cache: &mut Cache, parent: &Path,
             if rest.is_empty() && !directory { probes.push(Probe::Source(root)); }
             continue;
         }
+        let mut exported = false;
         if let Some((data, index)) = cached(cache, &root) {
+            exported = !matches!(data.get("exports"), None | Some(Value::Null));
             if let Some(target) = exports::target(&root, data, index, &sub, mode) {
                 probes.push(Probe::Exact(target));
             }
         }
-        let base = if rest.is_empty() { root } else { normalize(&root.join(rest.trim_start_matches('/'))) };
-        if !directory { probes.push(Probe::Source(base.clone())); }
-        if files.is_dir(&base) {
-            let stop = files.file(&base.join("package.json")).is_some();
-            probes.push(Probe::Legacy(base));
-            if stop { break; }
+        let mut slash = directory;
+        let mut base = if rest.is_empty() { root } else { normalize(&root.join(rest.trim_start_matches('/'))) };
+        // Without exports the map applies to the subpath before and again
+        // during file lookup. Exported files are redirected once found.
+        if !exported {
+            match redirect(files, cache, &base) {
+                Redirect::Keep => (),
+                Redirect::Empty => { probes.push(Probe::Empty); break; }
+                Redirect::To(target) => { base = PathBuf::from(target); slash = false; }
+            }
         }
+        let base = module_probes(files, cache, base, slash, &mut probes);
+        if files.is_dir(&base) && files.file(&base.join("package.json")).is_some() { break; }
     }
     Some(probes)
 }
@@ -223,12 +363,24 @@ fn run(search: &mut Search, files: &mut FileMap, cwd: &Path, cache: &mut Cache,
 fn probe_files(files: &mut FileMap, cache: &mut Cache, probes: &[Probe], platform: &str) -> Option<PathBuf> {
     for probe in probes {
         let found = match probe {
-            Probe::Exact(path) => files.file(path),
+            Probe::Empty => Some(PathBuf::from(EMPTY)),
+            Probe::Exact(path) => match files.file(path) {
+                None => None,
+                Some(file) => match redirect(files, cache, &file) {
+                    Redirect::Keep => Some(file),
+                    Redirect::Empty => Some(PathBuf::from(EMPTY)),
+                    Redirect::To(target) => {
+                        let mut next = Vec::new();
+                        module_probes(files, cache, PathBuf::from(target), false, &mut next);
+                        probe_files(files, cache, &next, platform).or(Some(file))
+                    }
+                },
+            },
             Probe::Source(base) => {
                 // Explicit filenames outrank every platform suffix.
                 let exact = files.file(base);
                 if graph_rules::try_suffixes(exact.is_some()) {
-                    files.source(base, platform)
+                    source(files, cache, base, platform)
                 } else {
                     exact
                 }
@@ -239,14 +391,12 @@ fn probe_files(files: &mut FileMap, cache: &mut Cache, probes: &[Probe], platfor
                 if files.file(&manifest).is_some() {
                     let (data, _) = cached(cache, base)?;
                     let target = normalize(&base.join(entry(data).trim_start_matches('/')));
-                    if let Some(file) = files.source(&target, platform) { return Some(file); }
-                    if let Some(file) = files.source(&target.join("index"), platform) { return Some(file); }
+                    if let Some(file) = source(files, cache, &target, platform) { return Some(file); }
+                    if let Some(file) = source(files, cache, &target.join("index"), platform) { return Some(file); }
                     eprintln!("Invalid package entry in {}", manifest.display());
                     return None;
                 }
-                let index = base.join("index");
-                let target = redirect(cache, base, &index).unwrap_or(index);
-                files.source(&target, platform)
+                source(files, cache, &base.join("index"), platform)
             }
         };
         if found.is_some() { return found; }
@@ -307,7 +457,7 @@ fn main() -> u8 {
         }
         if args[1] == "observe" {
             files.observations();
-            for root in cache.keys() { println!("F\t{}/package.json", root); }
+            for root in cache.packages.keys() { println!("F\t{}/package.json", root); }
         }
         return 0;
     }
@@ -379,7 +529,11 @@ fn main() -> u8 {
     }
     let mode = if esm { "import" } else { "require" };
     if let Some(file) = run(&mut search, &mut files, &cwd, &mut cache, &args[4], &args[2], &args[6], mode) {
-        println!("{}", file.display());
+        // A disabled module succeeds with an empty line on stdout.
+        if file.to_str() == Some(EMPTY) {
+            println!("");
+            eprintln!("'{}' is disabled by a package map", args[2]);
+        } else { println!("{}", file.display()); }
         return 0;
     }
     eprintln!("Cannot resolve '{}' from {} ({})", args[2], args[4], args[6]);

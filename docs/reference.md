@@ -27,15 +27,21 @@ and can differ from Metro in projects with multiple runtime installations.
 
 Use `./rattlepack batch requests.tsv` to reuse parsed manifests for one run.
 Each line has four tab-separated fields (origin file, request, platform,
-import or require). Output has one path per line, blank for a miss.
+import or require). Output has one path per line, blank for a miss. A module
+that a package map disables is printed as `\0rattle:empty`, starting with a NUL.
+`resolve` prints a blank line for it, exits 0 and explains the result on stderr.
 Inputs cannot contain tabs or newlines. Keep the filesystem stable during replay.
 See [RN benchmark](../bench/README.md) and [measurements](../bench/results.json).
 
-Package-local `react-native` and `browser` file redirects to relative files
-are supported for relative imports and directory index files. Package imports
-(#), false and bare-package redirects, Haste, custom search paths
-and Metro's virtual filesystem are outside this first version. Use trusted
+Object maps in `react-native`, `browser` and `main` follow the defaults of
+metro-config 0.88: files, packages and the package entry can be redirected, and
+`false` replaces a module with an empty one. When a package has exports, the
+map applies to the exported file. Package imports (#), Haste, custom search
+paths and Metro's virtual filesystem are outside this first version. Use trusted
 projects with valid package.json files. This is a subset of Metro resolution.
+
+A module can `import` and `require` the same package. Each form follows its own
+exports condition, so the two can load different files, as in Metro.
 
 ## Compare inside Metro
 

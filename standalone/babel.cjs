@@ -3,6 +3,7 @@ const path = require('node:path');
 const {createRequire} = require('node:module');
 const swc = require('@swc/core');
 const {wrap} = require('../transform/engine.cjs');
+const {TAG,references,text} = require('./dual.cjs');
 
 function transform(source,filename,options) {
   const {root,dev,platform,minify,sourcemap,compact} = options;
@@ -14,8 +15,16 @@ function transform(source,filename,options) {
   const ast = /\.[cm]?tsx?$/.test(filename) ? babel.parseSync(source,config) :
     require('hermes-parser').parse(source,{sourceFilename:filename,babel:true,flow:'all'});
   const modes = new Map();
-  for (const item of ast.program.body) {
-    if (item.source && /^(Import|Export)/.test(item.type)) modes.set(item.source.value,'import');
+  const {imports,requires} = references(ast.program);
+  for (const node of imports) {
+    const request = text(node);
+    const name = requires.has(request) ? request+TAG : request;
+    modes.set(name,'import');
+    if (name===request && node.type!=='TemplateLiteral') continue;
+    // SWC only follows a plain string in a dynamic import.
+    node.type = 'StringLiteral';
+    node.value = name;
+    delete node.extra;
   }
   const output = babel.transformFromAstSync(ast,source,config);
   if (!output) throw Error('Babel ignored a required module');

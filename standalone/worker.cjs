@@ -4,16 +4,18 @@ const {parentPort,workerData:options} = require('node:worker_threads');
 const {esm}=require('./esm.cjs');
 const {compactDefault} = require('./simple.cjs');
 const {compile,wrap,importModes} = require('../transform/engine.cjs');
+const {quote,separate,untag} = require('./dual.cjs');
 
 const inputs = options.babel && require('./babel-inputs.cjs').track();
 if (options.minify && !options.dev) options.compact = require('./compact.cjs').compact;
 
-async function transform(source,file) {
+async function transform(source,file,separated=false) {
   if (options.babel && !file.endsWith('/react-native/Libraries/Utilities/HMRClient.js')) {
     return require('./babel.cjs').transform(source,file,options);
   }
   const app = await compile(source,file,options);
   if (app) return {...app,local:true};
+  if (/\bimport\s*\([^)]*`/.test(source)) source = quote(source,file);
   const {transformVendor} = require('./vendor.cjs');
   const {code,sourcemap} = transformVendor(source,file,options);
   const modes = new Map();
@@ -30,7 +32,16 @@ async function transform(source,file) {
     }
     // Flow declarations may not be representable in the TypeScript AST.
     const {extract} = require('../graph/extract.cjs');
-    for (const {request,mode} of extract(source,file)) modes.set(request,mode);
+    for (const {request,mode} of extract(source,file)) {
+      if ((modes.get(request) ?? mode)!==mode) {
+        if (separated) throw Error('Cannot separate import and require of '+JSON.stringify(request));
+        const tagged = separate(source,file);
+        const output = await transform(tagged.source,file,true);
+        if (output.sourcemap) output.sourcemap = tagged.restore(output.sourcemap);
+        return output;
+      }
+      modes.set(request,mode);
+    }
   }
   return wrap(code,modes,sourcemap,false,options.compact);
 }
@@ -41,9 +52,11 @@ async function compileFile(path,source) {
     if(fast)return fast;
   }
   const output = await transform(source,path);
-  output.dependencies = output.dependencies.map(({name,data})=>({
-    request:name,mode:data.isESMImport?'import':'require',key:data.key,
-  }));
+  output.dependencies = output.dependencies.map(({name,data})=>{
+    const request = untag(name);
+    if (request!==null) return {request,mode:'import',key:JSON.stringify([request,true])};
+    return {request:name,mode:data.isESMImport?'import':'require',key:data.key};
+  });
   return output;
 }
 

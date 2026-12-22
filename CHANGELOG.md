@@ -1,5 +1,18 @@
 # Rattlepack release notes
 
+## Unreleased
+
+These three cases used to build without a warning and load the wrong file.
+
+- `false` entries in `react-native` and `browser` maps now give an empty module.
+  Node-only files are no longer bundled in their place.
+- Entries that redirect a package, a package subpath or the package entry
+  are followed, with the same defaults as Metro 0.88.
+- `import` and `require` of the same package in one module resolve separately
+  when its `exports` differ. Both used to load the `require` file.
+
+Also fixed: `import()` with a plain template literal failed at runtime.
+
 ## 0.5.0-alpha.2 · Reliable saves in watch mode
 
 - Saving a recently created file in watch mode no longer triggers a full

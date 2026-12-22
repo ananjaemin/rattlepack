@@ -13,6 +13,7 @@ const {buildGraph} = require('./index.cjs');
 // Poll the actual lookup inputs, including failed directory probes. A native
 // watcher alone can deliver a rename after the next build request arrives.
 function stamp(file) {
+  if (file.startsWith('\0')) return undefined; // Virtual modules never change.
   const s = fs.statSync(file, {throwIfNoEntry: false});
   return s && [s.ino, s.size, s.mtimeMs, s.ctimeMs].join(':');
 }
