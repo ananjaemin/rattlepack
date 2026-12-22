@@ -14,22 +14,7 @@ function refreshPlugin(app) {
   catch (error) { if (error.code === 'MODULE_NOT_FOUND') return null; throw error; }
 }
 
-// Babel and Hermes put the position behind the message, and count columns from
-// zero. Every other error starts with file:line:column, which editors link.
-function located(error,filename) {
-  if (!error.loc) return error;
-  const {line,column} = error.loc;
-  error.message = filename+':'+line+':'+(column+1)+' '+
-    error.message.replace(filename+': ','').replace(' ('+line+':'+column+')','');
-  return error;
-}
-
 function transform(source,filename,options) {
-  try { return compile(source,filename,options); }
-  catch (error) { throw located(error,filename); }
-}
-
-function compile(source,filename,options) {
   const {root,dev,platform,minify,sourcemap,compact} = options;
   const app = createRequire(path.join(root,'package.json'));
   const babel = app('@babel/core');

@@ -91,10 +91,9 @@ has no unexplained difference.
 - [x] Run the project's Babel config and Worklets in the dev server. A Reanimated
   4 app keeps its state through edits on an iOS simulator and an Android emulator,
   with and without bundle mode.
-- [ ] Show build errors in the app with their location. Today they are readable
-  only in the terminal.
-- [ ] Serve dev source maps and `/symbolicate`, so LogBox shows source locations.
-- [ ] Connect React Native DevTools.
+- [x] Show build errors in the app with their location.
+- [x] Answer `/symbolicate`, so LogBox shows source locations.
+- [ ] Connect React Native DevTools, and serve the source maps it needs.
 - [x] Verify Fast Refresh on a simulator and an emulator: state survives and
   errors recover.
 - [ ] Verify that a reconnect does not leave stale code.

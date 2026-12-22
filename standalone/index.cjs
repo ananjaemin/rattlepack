@@ -9,6 +9,7 @@ const {openCache} = require('./cache.cjs');
 const {prelude} = require('./runtime.cjs');
 const {link} = require('../bundle/link.cjs');
 const {packageDir} = require('../bundle/packages.cjs');
+const {at} = require('../transform/calls.cjs');
 
 const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
 const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|ttf|otf|woff2?|mp[34]|m4a|wav|xml|pdf)$/i;
@@ -33,12 +34,22 @@ function findCodegen(app) {
   } catch (error) { if (error.code === 'MODULE_NOT_FOUND') return {}; throw error; }
 }
 
+// JSON.parse rarely says where it stopped. Broken JSON is mostly broken as an
+// expression too, and that parser knows.
+function position(source,file) {
+  const [error] = require('oxc-parser').parseSync('data.js','('+source+'\n)').errors;
+  if (!error?.labels[0]) return file+': ';
+  const lines = source.slice(0,error.labels[0].start-1).split('\n');
+  return at(file,{line:lines.length,column:lines.at(-1).length});
+}
+
 function special(file,root,platform) {
   if (file.endsWith('.json')) {
     const source = fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'');
     // Preserve numeric spelling (including -0), quoted whitespace and escapes.
     // JSON.parse treats __proto__ as data while object literals do not.
-    JSON.parse(source);
+    try { JSON.parse(source); }
+    catch (error) { throw Error(position(source,file)+error.message); }
     if (!source.includes('__proto__') && !source.includes('\\u') && !/[\u2028\u2029]/.test(source)) {
       const literal = source.replace(/"(?:[^"\\]|\\.)*"|\s+/g,token=>token[0]==='"'?token:'');
       return {code:'__d(function(g,r,d,a,m){m.exports='+literal+'});',dependencies:[]};
@@ -133,7 +144,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     if (cache) cache.transforms = previous;
     const {found,result} = previous.snapshot;
     if (capture) assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,setup,replay:result});
-    return {...result,babel:babel && {options,inputs:store.inputs},engine:'standalone',transformed:0,hits:previous.entries.size,mapHit:!!sourceMap,
+    return {...result,options,inputs:babel && store.inputs,engine:'standalone',transformed:0,hits:previous.entries.size,mapHit:!!sourceMap,
       timings:{replay:true,total:+(performance.now()-start).toFixed(2)}};
   }
   const observed = new Set([main,...roots]);
@@ -157,8 +168,10 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
       }
       const helper = swcHelper(request);
       if (helper) return helper;
-      if (media.test(request) && request.startsWith('.')) return path.resolve(path.dirname(origin),request);
-      return null;
+      if (!media.test(request) || !request.startsWith('.')) return null;
+      // An image can exist only as name@2x.png.
+      const file = path.resolve(path.dirname(origin),request);
+      return require('./assets.cjs').densities(file,platform).size ? file : null;
     },
     worker:()=>new Worker(require.resolve('./worker.cjs'),{workerData:options}),
   });
@@ -173,7 +186,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   if (cache && !bypass) cache.transforms = state;
   const end = performance.now();
   const ms = (a,b)=>+(b-a).toFixed(2);
-  return {...result,babel:babel && {options,inputs:store.inputs},engine:'standalone',hits:stats.reused,transformed:stats.parsed,
+  return {...result,options,inputs:babel && store.inputs,engine:'standalone',hits:stats.reused,transformed:stats.parsed,
     timings:{startup:ms(start,ready),graphAndTransforms:ms(ready,graphDone),
       linkAndMap:ms(graphDone,linked),cacheWrite:ms(linked,end),total:ms(start,end)}};
 }

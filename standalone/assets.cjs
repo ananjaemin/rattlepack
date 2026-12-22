@@ -3,13 +3,16 @@ const path = require('node:path');
 const fs = require('node:fs');
 const {createHash} = require('node:crypto');
 
-function assetData(file,root,platform) {
-  const dir = path.dirname(file);
+function parts(file) {
   const ext = path.extname(file);
-  const type = ext.slice(1);
-  const name = path.basename(file,ext).replace(/\.(ios|android|native)$/,'').replace(/@[\d.]+x$/,'');
+  return {dir:path.dirname(file),ext,
+    name:path.basename(file,ext).replace(/\.(ios|android|native)$/,'').replace(/@[\d.]+x$/,'')};
+}
+
+function densities(file,platform) {
+  const {dir,ext,name} = parts(file);
   const variants = new Map();
-  for (const candidate of fs.readdirSync(dir)) {
+  for (const candidate of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
     if (!candidate.startsWith(name) || !candidate.endsWith(ext)) continue;
     const part = candidate.slice(name.length,-ext.length);
     const match = /^(?:@(\d+(?:\.\d+)?)x)?(?:\.(ios|android|native))?$/.exec(part);
@@ -19,6 +22,13 @@ function assetData(file,root,platform) {
     if (scale>0 && (variants.get(scale)?.rank ?? -1)<rank)
       variants.set(scale,{rank,file:path.join(dir,candidate)});
   }
+  return variants;
+}
+
+function assetData(file,root,platform) {
+  const {dir,ext,name} = parts(file);
+  const type = ext.slice(1);
+  const variants = densities(file,platform);
   if (!variants.size) throw Error('Missing asset '+file);
   const scales = [...variants.keys()].sort((a,b)=>a-b);
   const files = scales.map(scale=>variants.get(scale).file);
@@ -81,4 +91,4 @@ function copyAssets(assets,platform,dest) {
       '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="'+[...keep].join(',')+'" />\n');
   }
 }
-module.exports = {assetData,copyAssets};
+module.exports = {assetData,copyAssets,densities};

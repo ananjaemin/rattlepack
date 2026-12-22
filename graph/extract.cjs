@@ -48,8 +48,9 @@ function hermesKeys() {
   return parserKeys;
 }
 
-// Calls whose module is unknown until they run are added to `computed`.
-function extract(source, filename, computed) {
+// Calls whose module is unknown until they run are added to `computed`, and the
+// position of every other request to `positions`.
+function extract(source, filename, computed, positions) {
   if (/\.json$/i.test(filename)) return [];
   let root, keys;
   if (/\.[cm]?tsx?$/i.test(filename)) {
@@ -82,6 +83,7 @@ function extract(source, filename, computed) {
       if (call) unknown.push({scope, kind, ...call.loc.start});
       return;
     }
+    positions?.push({request, ...node.loc.start});
     edges.push(weak ? {request, mode, async, weak} : {request, mode, async});
     scopes.push(scope);
   }
