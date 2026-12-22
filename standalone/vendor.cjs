@@ -24,6 +24,22 @@ function lowerEnums(ast) {
   }
 }
 
+// Type names in braces are the one import SWC cannot erase while it keeps
+// unused values: it would still load the module.
+const typed = /\bimport\s*\{\s*type(?:of)?\s/;
+const erased = node=>node.type==='ImportDeclaration' && node.specifiers.length>0 &&
+  node.specifiers.every(item=>item.importKind==='type' || item.importKind==='typeof');
+
+function eraseTypeImports(source,filename) {
+  if (!typed.test(source)) return source;
+  const {program} = require('hermes-parser').parse(source,{sourceFilename:filename,flow:'all',babel:true});
+  for (const node of program.body.filter(erased)) {
+    const blank = source.slice(node.start,node.end).replace(/[^\r\n]/g,' ');
+    source = source.slice(0,node.start)+blank+source.slice(node.end);
+  }
+  return source;
+}
+
 function transformVendor(source,filename,{dev,minify,sourcemap,codegen}) {
   if (filename.endsWith('/react-native/Libraries/Utilities/HMRClient.js')) return {code:bridge};
   const ts = /\.tsx?$/.test(filename);
@@ -36,7 +52,9 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen}) {
         {syntax:'flow',all:true,jsx:true},
       externalHelpers:minify && !dev && !filename.includes('/@swc/helpers/'),
       // Hermes release builds skip minification but must still lose dev-only modules.
-      transform:{react:{runtime:'automatic'},optimizer:{simplify:!dev && !minify,globals:{vars:{
+      // Flow only erases imports marked as types. An unused value import still
+      // runs its module, as it does in Metro.
+      transform:{react:{runtime:'automatic'},verbatimModuleSyntax:!ts,optimizer:{simplify:!dev && !minify,globals:{vars:{
         __DEV__:String(dev),'process.env.NODE_ENV':JSON.stringify(dev?'development':'production'),
       }}}},
       minify:minify?{compress:true,mangle:true}:undefined,
@@ -44,7 +62,7 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen}) {
   };
   let ast = expand(source,filename,codegen);
   let result;
-  try { if (!ast) result = swc.transformSync(source,opts); }
+  try { if (!ast) result = swc.transformSync(ts ? source : eraseTypeImports(source,filename),opts); }
   catch (error) {
     if (ts) throw error;
     // Hermes lowers Flow component/hook declarations to ordinary functions.
@@ -52,6 +70,7 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen}) {
   }
   if (ast) {
     lowerEnums(ast);
+    if (!ts) ast.program.body = ast.program.body.filter(node=>!erased(node));
     // Hermes accepts literal '>' and '}' in JSX text. SWC needs entities.
     require('@babel/types').traverseFast(ast,node=>{
       if (node.type==='JSXText' && /[>}]/.test(node.value)) {

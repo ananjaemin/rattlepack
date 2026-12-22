@@ -32,7 +32,7 @@ function compactDefault(body,modes) {
       const item = next.exec(rest);
       if (!item) break;
       if (item[2]!==loader[1] || deps.some(dep=>dep.name===item[3])) return null;
-      prefix += ','+item[1]+'=/*#__PURE__*/require('+deps.length+','+item[2]+')';
+      prefix += ','+item[1]+'=require('+deps.length+','+item[2]+')';
       add(item[3]);
       offset = next.lastIndex;
     }
