@@ -1,0 +1,51 @@
+# Use Rattlepack with the React Native CLI
+
+`react-native start`, `run-ios`, `run-android` and release builds in Xcode and
+Gradle can use Rattlepack instead of Metro. Checked with React Native 0.89.1.
+
+## Setup
+
+1. Add the commands to `react-native.config.js` in the app root. They replace
+   the `start` and `bundle` commands that run Metro.
+
+   ```js
+   module.exports = {
+     commands: require('rattlepack/commands.cjs'),
+   };
+   ```
+
+2. Add one line to `ios/.xcode.env`. Without it, Xcode calls React Native's own
+   bundle script, which always runs Metro.
+
+   ```sh
+   export CLI_PATH="$PROJECT_DIR/../node_modules/react-native/cli.js"
+   ```
+
+   Point it at the hoisted `node_modules` in a monorepo. Do not look the path up
+   with `require.resolve('react-native/cli')`. The package does not export that
+   path, so the lookup fails and Xcode falls back to Metro without an error.
+
+3. Gradle needs no change unless `android/app/build.gradle` sets `cliFile` or
+   `bundleCommand`. Remove those settings if it does.
+
+Run the usual commands afterwards. The first line of `npx react-native start`
+says `Rattlepack` when the setup is active.
+
+## What the commands accept
+
+The commands take the flags that Xcode, Gradle, `run-ios` and `run-android`
+pass. A Metro flag that Rattlepack does not support, such as `--config`,
+`--transformer` or `--https`, stops the command with an error instead of being ignored.
+
+`bundle` also takes `--babel`, `--worklets` and `--polyfill MODULE`. For release
+builds, add them to `EXTRA_PACKAGER_ARGS` in Xcode and to `extraPackagerArgs` in
+the `react` block of `android/app/build.gradle`. The dev server does not run the
+project's Babel configuration yet.
+
+Hermes compilation and source map composition stay with React Native's own
+scripts, so crash reporting tools that hook into them see the usual files.
+
+## Switch back to Metro
+
+Remove the `commands` line from `react-native.config.js` and the `CLI_PATH` line
+from `ios/.xcode.env`.

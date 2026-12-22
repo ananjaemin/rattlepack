@@ -43,6 +43,7 @@ test('hot server reattaches replaced files and releases obsolete watches across 
     }
     assert.equal(direct.length,1);
     file = next;
+    fs.writeFileSync(next,'');
     await server.change([next]);
     assert.ok(direct[0].closed);
     assert.deepEqual([...polled],[next]);

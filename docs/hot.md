@@ -39,8 +39,8 @@ Both commands use the standalone engine by default. The optional
 - [Runtime](../hot/runtime.cjs) validates a batch before applying it through
   the [standalone module registry](../standalone/runtime.cjs) and React Refresh. Inverse edges let updates
   propagate to accepting parents. Missing boundaries, changed dependency
-  lists, new files, unsupported modules and batches over 64 files can reload
-  the app. A reconnect can replay one missed update (up to 1 MiB per route)
+  lists, assets and other modules that are not app code reload the app. Files
+  outside the bundle cause a rebuild, and only a different result reaches the app. A reconnect can replay one missed update (up to 1 MiB per route)
   if the client's revision exactly matches its base. Otherwise the client
   reloads. Error messages retain the previous valid patch.
 
@@ -70,6 +70,6 @@ relative URLs to maps stored in a different directory.
 The development server serves assets from the active platform bundle under
 `/assets/`. Only the density-specific URLs and hashes in the current
 asset manifest are accepted. The URL never becomes a filesystem path.
-Custom public paths, Metro's debugger, symbolication, LAN serving and native
-builds remain unsupported. On-device rendering and
-component state preservation still need device verification.
+Custom public paths, Metro's debugger, symbolication and LAN serving remain
+unsupported. For Xcode and Gradle see
+[the React Native CLI guide](react-native-cli.md).
