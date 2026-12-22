@@ -52,7 +52,7 @@ test('batch updates are atomic and preserve the previous graph on changed edges'
   const files = ['a.ts','b.ts'].map(file=>path.join(dir,file));
   const state = {files:new Map(files.map((file,i)=>[file,{slot:i,id:i,keys:[]}])),
     refs:new Map([[0,[]],[1,[]]]),parents:new Map([[0,[1]],[1,[0]]]),
-    sections:{modules:[]},revision:'base'};
+    sections:{modules:[]},revision:'base',platform:'android'};
   fs.writeFileSync(files[0],'module.exports = 42');
   fs.writeFileSync(files[1],'require("x")');
   assert.equal(await patch(state,files),null);
@@ -60,11 +60,12 @@ test('batch updates are atomic and preserve the previous graph on changed edges'
   await assert.rejects(patch(state,files));
   assert.equal(state.revision,'base');
   assert.deepEqual(state.sections.modules,[]);
-  fs.writeFileSync(files[1],'module.exports = 43');
+  fs.writeFileSync(files[1],'module.exports = Platform.OS');
   const update = await patch(state,files);
   assert.deepEqual({...inverseFor([0],state.parents)},{0:[1],1:[0]});
   assert.equal(update.modules.length,2);
   assert.equal(run({dependencies:[],code:update.modules[0][1]},{}),42);
+  assert.equal(run({dependencies:[],code:update.modules[1][1]},{}),'android');
   assert.notEqual(state.revision,'base');
 });
 

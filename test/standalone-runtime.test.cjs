@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const {prelude} = require('../standalone/runtime.cjs');
+const {missingModule} = require('../standalone/optional.cjs');
 const {runtimeSource} = require('../hot/runtime.cjs');
 
 function runtime(source,dev = true,globals = {}) {
@@ -34,13 +35,37 @@ test('standalone production bootstrap, lazy cyclic exports and import interop',(
   assert.throws(()=>ctx.__d(()=>{},4),/Duplicate module/);
 });
 
-test('failed modules are retried and nested refresh hooks restored',()=>{
+test('failed modules keep their error, restore refresh hooks and need a reload',()=>{
   const ctx = runtime(`__d((g,r,d,a,m)=>{if(!g.ok)throw Error('first');m.exports=8},1,[])`);
   const before = ctx.$RefreshReg$;
   assert.throws(()=>ctx.__r(1),/first/);
   assert.equal(ctx.$RefreshReg$,before);
   ctx.ok = true;
-  assert.equal(ctx.__r(1),8);
+  assert.throws(()=>ctx.__r(1),/first/);
+  assert.equal(ctx.__rattleApply({modules:[[1,'__d((g,r,d,a,m)=>{m.exports=8},1,[])']],inverseDependencies:{1:[]}}),false);
+});
+
+test('an error that leaves the outermost module is reported as Metro reports it',()=>{
+  for (const dev of [true,false]) {
+    const reported = [];
+    const ctx = runtime(`
+      __d(()=>{throw Error('broken')},1,[]);
+      __d((g,r,d,a,m)=>{try{r(1)}catch(error){m.exports=error.message}},2,[1]);
+      __d((g,r)=>{r(1)},3,[1]);
+      __d((g,r,d,a,m)=>{m.exports=()=>r(1)},4,[1]);
+      ${missingModule('absent').output.code.replace(/\);$/,',5,[]);')}
+      __d((g,r)=>{r(5)},6,[5]);
+    `,dev,{ErrorUtils:{reportFatalError:error=>reported.push(error.message)}});
+    assert.equal(ctx.__r(2),'broken');
+    assert.deepEqual(reported,[]);
+    assert.equal(ctx.__r(3),undefined);
+    assert.equal(ctx.__r(4)(),undefined);
+    assert.deepEqual(reported,['broken','broken']);
+    // An optional package is caught where it is required, also later on.
+    assert.throws(()=>ctx.__r(5),{code:'MODULE_NOT_FOUND'});
+    assert.equal(ctx.__r(6),undefined);
+    assert.deepEqual(reported.slice(2),["Cannot find module 'absent'"]);
+  }
 });
 
 test('hot updates reexecute accepting parent, transfer dispose data and keep unused modules lazy',()=>{

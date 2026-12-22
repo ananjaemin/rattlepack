@@ -7,6 +7,7 @@ const {extract} = require('../graph/extract.cjs');
 const {es2018,assumptions,commonjs} = require('./target.cjs');
 const {check} = require('./calls.cjs');
 const {joinAttributes} = require('./attributes.cjs');
+const {inlinePlatform} = require('./platform.cjs');
 
 // Static module metadata avoids materializing the TypeScript AST for the
 // common ESM case. Keep the scope-aware extractor for handwritten CommonJS.
@@ -53,13 +54,13 @@ function emittedNames(code,handwritten,parsed) {
   return [...names];
 }
 
-async function compile(source, filename, {dev = false, minify = false, sourcemap = true, compact} = {}) {
+async function compile(source, filename, {dev = false, minify = false, sourcemap = true, compact, platform} = {}) {
   if (!/\.[jt]sx?$/.test(filename) || /(^|[/\\])node_modules[/\\]/.test(filename) ||
       /@flow\b|\bcodegenNativeComponent\b|\brequire\s*\.\s*(context|resolve)|\bimport\s*\(|\bimport\s*\.\s*meta/.test(source)) return null;
   const modes = importModes(source,filename);
   if (!modes) return null;
   const lang = language(filename);
-  const result = swc.transformSync(joinAttributes(source,filename), {
+  const result = swc.transformSync(inlinePlatform(joinAttributes(source,filename),filename,platform), {
     filename, swcrc:false, configFile:false, sourceMaps:sourcemap, inputSourceMap:false, inlineSourcesContent:false,
     minify, isModule:'unknown',module:commonjs, env:es2018,
     jsc:{

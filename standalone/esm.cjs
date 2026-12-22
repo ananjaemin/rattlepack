@@ -21,7 +21,7 @@ function esm(source) {
   if (source.includes('export {')) return barrel(source);
   if (
     !/export default (?:[\w$]+|\{[\w$,\s]+\});\s*$/.test(source) ||
-    /\brequire\b|\\u|@flow|__DEV__|\beval\b|\bimport\s*[.(]/.test(source)
+    /\brequire\b|\\u|@flow|__DEV__|\bPlatform\b|\beval\b|\bimport\s*[.(]/.test(source)
   )
     return;
   let code;

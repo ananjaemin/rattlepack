@@ -31,10 +31,32 @@ function boot(g, installHot) {
       factory(require,mod,exports,define);
     },id,deps);
   };
+  // As in Metro, an error that leaves the outermost module goes to ErrorUtils,
+  // where React Native and crash reporters listen, and the bundle goes on.
+  let loading = false;
   function load(id) {
+    const record = records.get(id);
+    if (record && record.instance) return record.instance.exports;
+    if (loading || !g.ErrorUtils) return start(id);
+    loading = true;
+    try { return start(id); }
+    catch (error) {
+      if (error && error.missing===id) throw error;
+      g.ErrorUtils.reportFatalError(error);
+    }
+    finally { loading = false; }
+  }
+  // Leaves the error to the caller, also when modules it loads throw.
+  function attempt(id) {
+    const outer = loading;
+    loading = true;
+    try { return start(id); } finally { loading = outer; }
+  }
+  function start(id) {
     const record = records.get(id);
     if (!record) throw Error('Unknown module ' + id);
     if (record.instance) return record.instance.exports;
+    if (record.failed) throw record.failed.error;
     // Publish the partial exports before invoking any circular dependency.
     const mod = record.instance = {id, exports:{}};
     try {
@@ -46,6 +68,7 @@ function boot(g, installHot) {
       return mod.exports;
     } catch (error) {
       record.instance = null;
+      record.failed = {error};
       throw error;
     }
   }
@@ -62,11 +85,11 @@ function boot(g, installHot) {
     return value && value.__esModule ? value : Object.assign({}, value, {default:value});
   }
   g.__r = load;
-  const hot = installHot && installHot(g, records, load, execute);
+  const hot = installHot && installHot(g, records, attempt, execute);
 }
 
 function development(g, records, load, execute) {
-  load.getModules = () => records;
+  g.__r.getModules = () => records;
   g.$RefreshReg$ = () => {};
   g.$RefreshSig$ = () => type => type;
   let scheduled = false;
@@ -95,10 +118,10 @@ function development(g, records, load, execute) {
     if (!changed) return false;
     const active = new Set(), plan = new Set();
     // Validate every live path before running dispose callbacks. Reload
-    // for cycles or entry points with no accepting boundary.
+    // for cycles, modules that failed or entry points with no accepting boundary.
     function visit(key) {
       const record = records.get(key);
-      if (!record || active.has(key)) return false;
+      if (!record || record.failed || active.has(key)) return false;
       if (!record.instance || plan.has(record)) return true;
       active.add(key);
       plan.add(record);

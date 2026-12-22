@@ -55,7 +55,7 @@ async function patch(state, paths) {
     try { source = await fs.promises.readFile(file,'utf8'); }
     catch (error) { if (error.code === 'ENOENT') return null; throw error; }
     if (source === meta.source) return false;
-    const result = await compile(source,file,{dev:true,sourcemap:false});
+    const result = await compile(source,file,{dev:true,sourcemap:false,platform:state.platform});
     if (!result || result.dependencies.length !== meta.keys.length ||
         result.dependencies.some((d,i) => d.data.key !== meta.keys[i])) return null;
     if (result.code === meta.body) return false;
@@ -231,6 +231,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
     let state;
     const result = await build({entry,platform,workers,engine:'rattle',dev:true,minify:false,assets:true,resetCache,
       capture:info => { state = snapshot(info); }});
+    state.platform = platform;
     state.code = result.code;
     state.assets = indexAssets(result.assets);
     states.set(platform,state);
