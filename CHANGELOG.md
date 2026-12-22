@@ -21,7 +21,7 @@ The dev server:
 
 - Saving a file outside the bundle, or saving through a temporary file as vim
   and `sed -i` do, no longer reloads the app and loses its state.
-- Build errors are printed in the terminal, not only in the app.
+- Build errors are printed in the terminal with their location, not only in the app.
 - `/status` names the project, so `run-ios` and `run-android` reuse the server.
 - `10.0.2.2` is accepted, so Android emulators need no port forwarding.
 

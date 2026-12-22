@@ -19,7 +19,10 @@ function importModes(source, filename) {
     const parsed = parseSync(filename,source,{lang:language(filename)});
     if (parsed.errors.length) {
       if (language(filename)==='jsx') return null; // Unmarked Flow may still be valid for Metro.
-      throw new SyntaxError(filename + ' ' + parsed.errors[0].message);
+      const [{message,labels,codeframe}] = parsed.errors;
+      const at = labels[0] ? source.slice(0,labels[0].start).split('\n') : null;
+      throw new SyntaxError(filename + (at ? ':'+at.length+':'+(at.at(-1).length+1) : '') + ' ' + message +
+        (codeframe ? '\n'+codeframe.trimEnd() : ''));
     }
     const {staticImports, staticExports, dynamicImports, importMetas} = parsed.module;
     if (dynamicImports.length || importMetas.length) return null;
