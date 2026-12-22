@@ -3,7 +3,7 @@
 <p align="center"><b>React Native bundling and hot updates without loading Metro, built for Apple Silicon</b></p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.5.0-alpha.1"></a>
+  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.5.0-alpha.2"></a>
   <a href="#status-and-limits"><img src="https://img.shields.io/badge/macOS_13%2B-arm64-1a9c7b?style=flat-square&labelColor=0c1222" alt="macOS 13+ arm64"></a>
   <a href="#status-and-limits"><img src="https://img.shields.io/badge/React_Native-0.88_%7C_0.89-1a9c7b?style=flat-square&labelColor=0c1222" alt="React Native 0.88 and 0.89"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a9c7b?style=flat-square&labelColor=0c1222" alt="MIT license"></a>
@@ -154,7 +154,7 @@ The last command assumes a `packages` directory next to the app. The graph comes
 
 ## Status and limits
 
-0.5.0-alpha.1 is a public preview, tested with Node.js 24, React Native 0.88.2 and 0.89.1, and Metro 0.87.2 and 0.88.2.
+0.5.0-alpha.2 is a public preview, tested with Node.js 24, React Native 0.88.2 and 0.89.1, and Metro 0.87.2 and 0.88.2.
 
 - Rendering and component state after an HMR update have not been verified on a device.
 - The HMR server does not run your project’s Babel configuration or plugins.

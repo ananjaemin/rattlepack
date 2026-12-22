@@ -27,6 +27,15 @@ The checkout and archive retain the private publishing guard. No install
 scripts run automatically. After installing the archive, run
 `npx rattlepack setup` and `npx rattlepack doctor` on Apple Silicon.
 
+To release, open a pull request that bumps the version in `package.json`,
+`package-lock.json` and the four READMEs, and renames the `Unreleased` section of
+[CHANGELOG.md](CHANGELOG.md) to `<version> · <title>`. After it is merged and `main`
+is green, push a tag for that commit, for example `git tag v0.5.0-alpha.2` then
+`git push origin v0.5.0-alpha.2`. The [release workflow](.github/workflows/release.yml)
+runs the full checks, publishes to npm under the `alpha` tag with provenance and
+creates the GitHub Release. npm trusts the workflow by its file name, so renaming
+`release.yml` breaks publishing. The npm `latest` tag is moved by hand.
+
 The package smoke test needs a checkout with `npm run setup` complete.
 It installs the archive into a disposable project with lifecycle scripts
 disabled, checks the compiler and library checksums using the local downloads,

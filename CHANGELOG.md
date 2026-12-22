@@ -1,6 +1,6 @@
 # Rattlepack release notes
 
-## Unreleased
+## 0.5.0-alpha.2 · Reliable saves in watch mode
 
 - Saving a recently created file in watch mode no longer triggers a full
   rebuild when macOS reports the save as a rename. Files replaced on disk
@@ -9,6 +9,9 @@
   before the operating system watch on that file is active.
 - `setup` and `prove:graph` fall back to a mirror of the pinned Rattle
   toolchain and check the same SHA-256 digests.
+- Releases are published from CI with npm provenance after the full checks pass.
+- The package ships only the English README, so npm no longer picks a
+  translation as the package README.
 
 ## 0.5.0-alpha.1 · Faster first imports in watch mode
 

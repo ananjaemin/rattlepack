@@ -13,6 +13,8 @@ trap 'rm -rf "$stage"' EXIT
 archive=$(npm pack --silent --ignore-scripts --pack-destination "$stage")
 tar -xzf "$stage/$archive" -C "$stage"
 cp package-lock.json "$stage/package/transform-lock.json"
+# npm shows whichever README it finds first, so ship only the English one.
+rm "$stage"/package/README.*.md
 (
   cd "$stage/package"
   node <<'JS'
