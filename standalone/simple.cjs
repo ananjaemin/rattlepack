@@ -5,7 +5,7 @@ const {finish} = require('./compact.cjs');
 // loader declarations. Anything else goes through the normal AST visitor.
 // No column padding is needed here because source maps use the full path.
 const header = /^"use strict";Object\.defineProperty\(exports,"__esModule",\{value:!0\}\),Object\.defineProperty\(exports,"default",\{enumerable:!0,get:function\(\)\{return (\w)\}\}\);/;
-const first = /^let (\w)=require\("([@./\w-]+)"\)/;
+const first = /^var (\w)=require\("([@./\w-]+)"\)/;
 const next = /,(\w)=\/\*#__PURE__\*\/(\w)\._\(require\("([@./\w-]+)"\)\)/y;
 
 function compactDefault(body,modes) {
@@ -25,7 +25,7 @@ function compactDefault(body,modes) {
     const loader = first.exec(rest);
     if (!loader) return null;
     add(loader[2]);
-    prefix += 'let '+loader[1]+'=require(0)';
+    prefix += 'var '+loader[1]+'=require(0)';
     let offset = loader[0].length;
     for (;;) {
       next.lastIndex = offset;

@@ -3,18 +3,21 @@
 // lowers and mangles the source. Only its exact generated prefix is replaced.
 // Any unrecognized loader or captured wrapper parameter takes the AST path.
 const swc = require('@swc/core');
+const { es2020 } = require('../transform/target.cjs');
 const head =
   /^"use strict";Object\.defineProperty\(exports,"__esModule",\{value:true\}\);Object\.defineProperty\(exports,"default",\{enumerable:true,get:function\(\)\{return (\w+)\}\}\);/;
-const load = /const (\w+)=require\("@swc\/helpers\/_\/_interop_require_default"\);/y;
-const item = /const (\w+)=\/\*#__PURE__\*\/(\w+)\._\(require\("(\.\/[\w.-]+)"\)\);/y;
+const load = /var (\w+)=require\("@swc\/helpers\/_\/_interop_require_default"\);/y;
+const item = /var (\w+)=\/\*#__PURE__\*\/(\w+)\._\(require\("(\.\/[\w.-]+)"\)\);/y;
 const config = {
   swcrc: false,
   configFile: false,
   minify: true,
+  env: es2020,
   module: { type: 'commonjs' },
-  jsc: { target: 'es2020', externalHelpers: true, minify: { compress: false, mangle: true } },
+  jsc: { externalHelpers: true, minify: { compress: false, mangle: true } },
 };
 function esm(source) {
+  if (source.includes('codegenNativeComponent')) return;
   if (source.includes('export {')) return barrel(source);
   if (
     !/export default (?:[\w$]+|\{[\w$,\s]+\});\s*$/.test(source) ||
@@ -37,13 +40,13 @@ function esm(source) {
   if (helper) {
     const name = '@swc/helpers/_/_interop_require_default';
     dependencies.push({ request: name, mode: 'require', key: JSON.stringify([name, false]) });
-    prefix += 'const ' + helper[1] + '=$r(0);';
+    prefix += 'var ' + helper[1] + '=$r(0);';
     cursor = load.lastIndex;
     for (;;) {
       item.lastIndex = cursor;
       const dep = item.exec(code);
       if (!dep || dep[2] !== helper[1]) break;
-      prefix += 'const ' + dep[1] + '=$r(' + dependencies.length + ',' + helper[1] + ');';
+      prefix += 'var ' + dep[1] + '=$r(' + dependencies.length + ',' + helper[1] + ');';
       dependencies.push({ request: dep[3], mode: 'import', key: JSON.stringify([dep[3], true]) });
       cursor = item.lastIndex;
     }
@@ -96,7 +99,7 @@ function barrel(source) {
   const code =
     '__p(function(r,m,e,d){"use strict";const n=' +
     JSON.stringify(names) +
-    ',v=[];for(let i=0;i<n.length;i++)d(e,n[i][0],()=>v[n[i][1]].default);const h=r(0);for(let i=0;i<' +
+    ',v=[];n.forEach(x=>d(e,x[0],()=>v[x[1]].default));const h=r(0);for(let i=0;i<' +
     paths.size +
     ';i++)v[i]=r(i+1,h)},1);';
   return { code, dependencies, compact: true };

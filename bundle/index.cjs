@@ -26,19 +26,19 @@ function mapSignature(cache,prepend,graph,opts) {
 
 async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
                        minify = true, sourceMap, sourceMapUrl, assets = false, reference = false,
-                       cache, engine = 'rattle', dev = false, capture, cacheDir, babel=false, worklets=false, polyfills=[]}) {
+                       cache, engine = 'rattle', dev = false, capture, cacheDir, resetCache=false, babel=false, worklets=false, polyfills=[]}) {
   root = fs.realpathSync(root);
   const app = createRequire(path.join(root, 'package.json'));
   if (!['ios', 'android'].includes(platform)) throw Error('Expected ios or android');
   if (!Number.isInteger(workers) || workers < 1 || workers > 16) throw Error('Expected 1–16 workers');
   if (!reference && (engine === 'rattle' || engine === 'standalone')) {
     return require('../standalone/index.cjs').build({root,entry,platform,workers,minify,dev,
-      sourceMap,sourceMapUrl,capture,cache,cacheDir,babel,worklets,polyfills});
+      sourceMap,sourceMapUrl,capture,cache,cacheDir,resetCache,babel,worklets,polyfills});
   }
   const version = app('metro/package.json').version;
   if (!version.startsWith('0.88.') && !version.startsWith('0.87.')) throw Error('Expected Metro 0.87.x or 0.88.x, found ' + version);
   const Metro = app('metro');
-  const config = await Metro.loadConfig({cwd: root, maxWorkers: workers});
+  const config = await Metro.loadConfig({cwd: root, maxWorkers: workers, resetCache});
   if (!reference && engine !== 'metro') throw Error('Expected rattle or metro engine');
   config.resolver.useWatchman = false;
   config.reporter = {update(event) {

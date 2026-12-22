@@ -6,6 +6,7 @@ async function main() {
   const {values,positionals} = parseArgs({allowPositionals:true,options:{
     root:{type:'string',default:'.'},port:{type:'string',default:'8081'},
     workers:{type:'string',default:'4'},'watch-folder':{type:'string',multiple:true},
+    'reset-cache':{type:'boolean'},
   }});
   const entry = positionals[0] ?? 'index.js';
   if (positionals.length > 1 || !/^[\w-][\w.-]*\.[jt]sx?$/.test(entry))
@@ -13,10 +14,14 @@ async function main() {
   const root = fs.realpathSync(values.root);
   const watchFolders = (values['watch-folder'] ?? []).map(file=>fs.realpathSync(file));
   process.chdir(root);
-  const server = await start({entry,root,watchFolders,port:Number(values.port),workers:Number(values.workers)});
+  const server = await start({entry,root,watchFolders,port:Number(values.port),workers:Number(values.workers),
+    resetCache:values['reset-cache']});
   console.log('Rattlepack HMR http://127.0.0.1:' + server.port + '/' + entry + '.bundle?platform=ios');
   const stop = () => server.close().catch(console.error);
   process.once('SIGINT',stop);
   process.once('SIGTERM',stop);
 }
-main().catch(error => { console.error(error); process.exitCode=1; });
+main().catch(error => {
+  console.error(error.code==='EADDRINUSE' ? 'Port '+error.port+' is in use. Stop the other server or pass --port' : error);
+  process.exitCode=1;
+});

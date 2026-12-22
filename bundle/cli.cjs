@@ -19,16 +19,18 @@ function write(output, data) {
 }
 
 async function main() {
-  const {values, positionals} = parseArgs({allowPositionals:true, options:{
+  const {values, positionals} = parseArgs({allowPositionals:true, allowNegative:true, options:{
     root:{type:'string', default:'.'}, platform:{type:'string', default:'ios'},
     workers:{type:'string', default:'4'}, out:{type:'string'}, map:{type:'string'},
     hbc:{type:'string'},'hbc-compact':{type:'boolean'},
     babel:{type:'boolean'},worklets:{type:'boolean'},polyfill:{type:'string',multiple:true},
-    engine:{type:'string',default:'rattle'}, 'watch-folder':{type:'string',multiple:true}, assets:{type:'string'}, watch:{type:'boolean'}, 'no-minify':{type:'boolean'},
+    engine:{type:'string',default:'rattle'}, 'watch-folder':{type:'string',multiple:true}, assets:{type:'string'}, 'asset-catalog':{type:'string'}, watch:{type:'boolean'}, dev:{type:'boolean'}, minify:{type:'boolean'}, 'reset-cache':{type:'boolean'},
   }});
   if (!values.out || positionals.length > 1)
-    throw Error('Usage: rattlepack bundle [ENTRY] --out FILE [--root DIR --platform ios --engine metro|rattle --assets DIR --map FILE --hbc FILE --hbc-compact --babel --worklets --polyfill MODULE --no-minify --watch]');
+    throw Error('Usage: rattlepack bundle [ENTRY] --out FILE [--root DIR --platform ios --engine metro|rattle --assets DIR --asset-catalog DIR --map FILE --hbc FILE --hbc-compact --babel --worklets --polyfill MODULE --dev --no-minify --reset-cache --watch]');
   if (values['hbc-compact'] && !values.hbc) throw Error('--hbc-compact requires --hbc FILE');
+  if (values['asset-catalog'] && (!values.assets || values.platform!=='ios'))
+    throw Error('--asset-catalog requires --assets DIR and --platform ios');
   if (values.engine==='metro' && (values.babel || values.worklets || values.polyfill))
     throw Error('Metro uses its own Babel and polyfill configuration');
   const root = fs.realpathSync(values.root);
@@ -37,6 +39,7 @@ async function main() {
   const out = path.resolve(values.out);
   const sourceMap = values.map && path.resolve(values.map);
   const assets = values.assets && path.resolve(values.assets);
+  const catalog = values['asset-catalog'] && path.resolve(values['asset-catalog']);
   const hbc = values.hbc && path.resolve(values.hbc);
   const outputs = [out, sourceMap, assets,hbc].filter(Boolean);
   checkOutputs(path.resolve(root, entry), outputs);
@@ -53,9 +56,9 @@ async function main() {
         if (session) trackSources(graph);
       },
       engine:values.engine, platform: values.platform, workers: Number(values.workers),
-      minify: !values['no-minify'], sourceMap, assets: !!assets};
+      dev: !!values.dev, minify: values.minify ?? !values.dev, resetCache: values['reset-cache'], sourceMap, assets: !!assets};
   const session = values.watch && ['rattle','standalone'].includes(values.engine) &&
-    !sourceMap && !hbc && !assets && process.env.RATTLEPACK_VERIFY_CONTENT!=='1' &&
+    !sourceMap && !hbc && !assets && !values.dev && process.env.RATTLEPACK_VERIFY_CONTENT!=='1' &&
     process.env.RATTLEPACK_BABEL_CACHE!=='0' ?
     require('./incremental.cjs').incremental(options,{reuseOutput:true}) : null;
   async function emit(files) {
@@ -63,13 +66,13 @@ async function main() {
     const result = session ? await session.build(files) : await build(options);
     if (values.watch && stopped) return;
     const binary = hbc && require('./hermes.cjs').bytecode(root,result.code,values['hbc-compact']);
-    if (assets && result.engine === 'standalone') {
+    if (assets && !catalog && result.engine === 'standalone') {
       require('../standalone/assets.cjs').copyAssets(result.assets,values.platform,assets);
     } else if (assets) {
       const app = createRequire(path.join(root, 'package.json'));
       const plugin = path.dirname(app.resolve('@react-native/community-cli-plugin/package.json'));
       const save = require(path.join(plugin, 'dist/commands/bundle/saveAssets.js')).default;
-      await save(result.assets, values.platform, assets);
+      await save(result.assets, values.platform, assets, catalog);
     }
     if (hbc) write(hbc,binary);
     if (sourceMap) write(sourceMap, result.map);
