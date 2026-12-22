@@ -6,6 +6,7 @@ const {wrap} = require('../transform/engine.cjs');
 const {es2020,commonjs} = require('../transform/target.cjs');
 const {TAG,references,text} = require('./dual.cjs');
 const {check} = require('../transform/calls.cjs');
+const {inlinePlatform} = require('../transform/platform.cjs');
 
 function transform(source,filename,options) {
   const {root,dev,platform,minify,sourcemap,compact} = options;
@@ -30,7 +31,7 @@ function transform(source,filename,options) {
   }
   const output = babel.transformFromAstSync(ast,source,config);
   if (!output) throw Error('Babel ignored a required module');
-  const result = swc.transformSync(output.code,{filename,configFile:false,swcrc:false,
+  const result = swc.transformSync(inlinePlatform(output.code,filename.replace(/\.[^.]*$/,'.js'),platform),{filename,configFile:false,swcrc:false,
     sourceMaps:sourcemap,inputSourceMap:output.map ? JSON.stringify(output.map) : false,
     module:commonjs,minify,env:es2020,jsc:{parser:{syntax:'ecmascript',jsx:true},
       transform:{optimizer:{simplify:!dev && !minify,globals:{vars:{__DEV__:String(dev),

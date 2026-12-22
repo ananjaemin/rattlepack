@@ -1,7 +1,10 @@
 'use strict';
 
 // Only a JSX attribute can hold a string that runs past the end of its line.
-const broken = /=\s*(?:"[^"\r\n]*\r?\n|'[^'\r\n]*\r?\n)/;
+// Parsing is slow, so leave out strings that end in an equals sign and files
+// without a closing tag.
+const broken = /[\w$-]\s*=\s*(?:"[^"\r\n]*\r?\n|'[^'\r\n]*\r?\n)/;
+const closed = /\/\s*>|<\s*\//;
 
 function parse(source,filename) {
   if (/\.tsx?$/.test(filename)) return require('oxc-parser').parseSync(filename,source).program;
@@ -11,7 +14,7 @@ function parse(source,filename) {
 // Babel joins the lines of an attribute with one space. SWC keeps the line
 // breaks. Space after the attribute keeps later code in place for source maps.
 function joinAttributes(source,filename) {
-  if (!broken.test(source)) return source;
+  if (!broken.test(source) || !closed.test(source)) return source;
   const edits = [];
   let program;
   // The compiler reports syntax errors with their place in the file.

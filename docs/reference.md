@@ -49,6 +49,8 @@ that `require()` inside `node_modules` throws when it runs, as in Metro. Two cas
 are stricter than Metro. A path held in a `const` variable fails development
 builds, and `require.context` in app code fails the build.
 
+See [differences from Metro](metro.md) for the rest of the bundle.
+
 ## Compare inside Metro
 
 After npm run build, wrap the existing configuration before exporting it.

@@ -52,10 +52,11 @@ function optionalRequests(source,file) {
 
 // A virtual module keeps a valid numeric dependency slot for the linker.
 // Its factory is lazy and throws on each attempt, like a failed require().
+// The module ID tells the runtime that the caller expects this error.
 function missingModule(request) {
   const path = '\0rattle:optional:'+request;
   const message = JSON.stringify("Cannot find module '"+request+"'");
-  const code = '__d(function(){var e=Error('+message+');e.code="MODULE_NOT_FOUND";throw e});';
+  const code = '__d(function(g,r,d,a,m){var e=Error('+message+');e.code="MODULE_NOT_FOUND";e.missing=m.id;throw e});';
   return {path,dependencies:[],output:{code,dependencies:[]}};
 }
 

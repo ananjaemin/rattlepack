@@ -2,6 +2,7 @@
 const swc = require('@swc/core');
 const {expand} = require('./codegen.cjs');
 const {joinAttributes} = require('../transform/attributes.cjs');
+const {inlinePlatform} = require('../transform/platform.cjs');
 const {es2018,es2020,assumptions,commonjs} = require('../transform/target.cjs');
 
 // The standalone socket owns updates. The native bridge still calls these
@@ -41,10 +42,10 @@ function eraseTypeImports(source,filename) {
   return source;
 }
 
-function transformVendor(source,filename,{dev,minify,sourcemap,codegen}) {
+function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform}) {
   if (filename.endsWith('/react-native/Libraries/Utilities/HMRClient.js')) return {code:bridge};
   const ts = /\.tsx?$/.test(filename);
-  source = joinAttributes(source,filename);
+  source = inlinePlatform(joinAttributes(source,filename),filename,platform);
   const opts = {
     // A map the package ships describes its own sources, not this file.
     filename,configFile:false,swcrc:false,sourceMaps:sourcemap,inputSourceMap:false,inlineSourcesContent:false,

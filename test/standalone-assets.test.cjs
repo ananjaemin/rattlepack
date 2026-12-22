@@ -28,3 +28,22 @@ test('asset families resolve missing base density, platform and output names',t=
   assert.match(fs.readFileSync(path.join(root,'android/raw/keep.xml'),'utf8'),/tools:keep="@drawable\/images_icon"/);
   assert.equal(fs.existsSync(path.join(root,'ios/raw')),false);
 });
+
+test('files are copied where React Native looks for them',t=>{
+  const root = fs.mkdtempSync(path.join(os.tmpdir(),'rp-folders-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const copied = (platform,type,scales)=>{
+    const files = scales.map(scale=>path.join(root,'a@'+scale+'x.'+type));
+    for (const [i,file] of files.entries()) fs.writeFileSync(file,String(scales[i]));
+    const out = path.join(root,platform+type);
+    copyAssets([{name:'a',type,httpServerLocation:'/assets',files,scales}],platform,out);
+    return fs.readdirSync(out,{recursive:true}).filter(name=>name.includes('.') && !name.endsWith('keep.xml')).sort();
+  };
+  assert.deepEqual(copied('android','heic',[1,2.5]),['drawable-400dpi/a.heic','drawable-mdpi/a.heic']);
+  assert.deepEqual(copied('android','avif',[1,3]),['raw/a.avif']);
+  assert.equal(fs.readFileSync(path.join(root,'androidavif/raw/a.avif'),'utf8'),'3');
+  assert.deepEqual(copied('android','mp4',[1]),['raw/a.mp4']);
+  assert.deepEqual(copied('ios','png',[1,1.5,3,4]),['assets/a.png','assets/a@3x.png']);
+  assert.deepEqual(copied('ios','gif',[0.75,1.5,4,5]),['assets/a@4x.gif']);
+  assert.deepEqual(copied('ios','webp',[0.75,1.5]),['assets/a@1.5x.webp']);
+});

@@ -17,6 +17,25 @@ built without a warning and failed in the app:
 - Async generators are lowered. Hermes refuses to compile them.
 - Unminified release bundles no longer contain development-only branches.
 
+Comparing whole bundles with Metro's, file by file and by running them on Hermes,
+turned up more. The [remaining differences](docs/metro.md) are listed.
+
+- `Platform.OS` and `Platform.select()` are replaced at build time. A file that only
+  the other platform requires is no longer looked up, which failed the build when it
+  was missing, or bundled. The template's minified bundle is 2.2% smaller.
+- An import that nothing uses still runs its module, unless TypeScript or Flow
+  removes it.
+- Class fields are assigned, not defined, and a field without a value is left out.
+  It used to reset what the parent's constructor had stored.
+- Modules run in sloppy mode unless they ask for strict mode. Older packages that
+  read the global object from `this` or assign undeclared names failed.
+- JSX strings that span lines are joined with one space.
+- An error while a module loads goes to React Native's error handler instead of
+  leaving the bundle.
+- On Android, assets use the resource folders React Native expects: `raw` for
+  anything that is not an image, and `drawable-NNNdpi` for unusual scales. On iOS
+  only the scales 1, 2 and 3 are copied.
+
 The dev server:
 
 - Saving a file outside the bundle, or saving through a temporary file as vim

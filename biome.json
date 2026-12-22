@@ -8,7 +8,8 @@
       "package.json",
       "!!**/node_modules",
       "!!**/.darwin",
-      "!!**/dist"
+      "!!**/dist",
+      "!scripts/compare/language"
     ]
   },
   "formatter": {

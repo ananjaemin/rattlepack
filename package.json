@@ -13,6 +13,7 @@
     "check": "npm test && ./scripts/test.sh",
     "prove:graph": "bash scripts/prove-graph.sh",
     "test:rn": "./scripts/rn-smoke.sh",
+    "compare": "./scripts/compare/run.sh",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",

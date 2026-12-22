@@ -23,6 +23,7 @@ for platform in ios android; do
 done
 RATTLEPACK_RN_ROOT="$app" node --test test/hot-runtime.test.cjs
 node scripts/check-rn.cjs "$fixture"
+scripts/compare/run.sh --app "$app"
 
 # Build through the React Native CLI with the flags Xcode and Gradle pass, then
 # compile and compose the maps as their scripts do. Assets must match Metro's.

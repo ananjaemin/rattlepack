@@ -8,14 +8,15 @@ const {compile,decode} = require('./engine.cjs');
 exports.getCacheKey = (config, opts) => {
   const key = require(config.rattleFallback).getCacheKey?.(config, opts) ?? '';
   return [key,require('@swc/core').version,require('oxc-parser/package.json').version,
-    ...['engine.cjs','target.cjs','attributes.cjs','calls.cjs','../graph/extract.cjs']
+    ...['engine.cjs','target.cjs','attributes.cjs','platform.cjs','calls.cjs','../graph/extract.cjs']
       .map(file => fs.readFileSync(path.join(__dirname,file),'utf8'))].join('$');
 };
 
 exports.transform = async (config, root, file, data, options, assetPath) => {
   const fallback = () => require(config.rattleFallback).transform(config,root,file,data,options,assetPath);
   if (options.type !== 'module' || config.globalPrefix) return fallback();
-  const result = await compile(data.toString('utf8'), path.resolve(root,file), options);
+  const result = await compile(data.toString('utf8'), path.resolve(root,file),
+    {...options,platform:options.inlinePlatform ? options.platform : undefined});
   if (!result) return fallback();
   const {code,dependencies,sourcemap} = result;
   const lines = code.split('\n');

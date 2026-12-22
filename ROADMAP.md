@@ -54,7 +54,7 @@ the release build, without Metro.
 
 **An independent reference**
 
-- [ ] Compare the default engine with Metro on a fixed set of apps: which files
+- [x] Compare the default engine with Metro on a fixed set of apps: which files
   resolve, and what the code does when run on Hermes.
 - [x] Fuzz package maps and `exports` against metro-resolver.
 - [x] Fuzz edit sequences, including renames, deletes and `package.json` edits.
