@@ -95,4 +95,14 @@ test('hot server reports a failed save once, with its location', async t => {
   fs.writeFileSync(app,broken);
   await server.change([app]);
   assert.equal(printed.length,2);
+  // The read gets the size of the old file and the text of the new one.
+  const read = fs.promises.readFile;
+  const cut = t.mock.method(fs.promises,'readFile',async (...args)=>{
+    if (cut.mock.callCount()) return read(...args);
+    fs.writeFileSync(app,'/** Saved. */ export const a = 3;');
+    return '/** Sa';
+  });
+  await server.change([app]);
+  assert.equal(cut.mock.callCount(),2);
+  assert.equal(printed.length,2);
 });
