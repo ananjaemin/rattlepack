@@ -44,7 +44,11 @@ The dev server:
 
 - Saving a file outside the bundle, or saving through a temporary file as vim
   and `sed -i` do, no longer reloads the app and loses its state.
-- Build errors are printed in the terminal with their location, not only in the app.
+- Build errors are printed in the terminal, and shown in the app, with their file, line
+  and code. An import that cannot be resolved and broken JSON have a position too.
+  The error disappears when the file is fixed.
+- Errors thrown by the app show the original file and line, also after an edit. See
+  [errors in the app](docs/hot.md#errors-in-the-app).
 - A file read while it is still being written no longer shows a syntax error that
   is not in the file.
 - `/status` names the project, so `run-ios` and `run-android` reuse the server.

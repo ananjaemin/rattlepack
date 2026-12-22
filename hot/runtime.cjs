@@ -3,7 +3,14 @@
 // This function is serialized into a trusted development bundle. Keep it
 // independent of Node, CommonJS and the enclosing scope.
 function install(global) {
-  global.__rattleApply = function apply(update) {
+  // The error handler and the debugger name an update after its address, which
+  // tells the server where to look.
+  function load(code, url) {
+    const evaluate = global.globalEvalWithSourceUrl;
+    const factory = evaluate && evaluate('(function(__d){' + code + '\n})', url);
+    return typeof factory === 'function' ? factory : Function('__d', code);
+  }
+  global.__rattleApply = function apply(update, address) {
     try {
       const prefix = global.__METRO_GLOBAL_PREFIX__ || '';
       const accept = global[prefix + '__accept'];
@@ -25,7 +32,7 @@ function install(global) {
             pending.set(id, {factory, deps});
           }
         };
-        Function('__d', code)(capture);
+        load(code, address + id + '.js')(capture);
         if (calls !== 1 || !pending.has(id)) return false;
       }
       for (const [id, {factory, deps}] of pending) {
@@ -45,4 +52,25 @@ function runtimeSource() {
   return ';(' + install.toString() + ')(globalThis);\n';
 }
 
-module.exports = {runtimeSource};
+// Serialized as well. `ids` holds the module IDs of what React Native provides.
+function connect(global, ids) {
+  const load = id => id == null ? null : global.__r(id).default;
+  global.__rattleReload = () => load(ids.DevSettings).reload();
+  global.__rattleClear = () => {
+    // Only iOS has the first one.
+    const redBox = load(ids.NativeRedBox);
+    if (redBox?.dismiss) redBox.dismiss();
+    else load(ids.NativeExceptionsManager)?.dismissRedbox?.();
+    load(ids.LogBox)?.clearAllLogs();
+  };
+  // Native code calls setup after the bundle ran. Our WebSocket owns updates,
+  // so avoid opening a competing Metro /hot connection.
+  const metro = load(ids.HMRClient);
+  if (metro) metro.setup = metro.enable = metro.disable = metro.registerBundle = () => {};
+}
+
+function hooksSource(ids) {
+  return '(' + connect.toString() + ')(globalThis,' + JSON.stringify(ids) + ');\n';
+}
+
+module.exports = {runtimeSource, hooksSource};

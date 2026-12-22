@@ -8,7 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {WebSocket} = require('ws');
 const {start} = require('../hot/server.cjs');
-const {babelWorker} = require('../hot/babel.cjs');
+const {transformWorker} = require('../hot/worker.cjs');
 
 const worklets = 'node_modules/react-native-worklets';
 
@@ -84,10 +84,10 @@ test('the dev server runs the Babel config on the first build and on every edit'
   const app = path.join(root,'app.js');
   [message] = await save({'app.js':'\nexports.text = ((;'});
   assert.equal(message.type,'error');
-  assert.ok(message.message.startsWith(app+':2:18 '),message.message);
+  assert.ok(message.message.startsWith('SyntaxError: '+app+': invalid expression (2:17)'),message.message);
   // A changed config takes the full build, which reports errors the same way.
   [message] = await save({'babel.config.js':config('.'),'app.js':'\n\nexports.text = ((;'});
-  assert.ok(message.message.startsWith(app+':3:18 '),message.message);
+  assert.ok(message.message.startsWith('SyntaxError: '+app+': invalid expression (3:17)'),message.message);
   [message] = await save({'app.js':'exports.text = "fixed " + TARGET'});
   assert.equal(message.type,'update');
   assert.match(message.modules[0][1],/fixed .*two\./);
@@ -119,20 +119,26 @@ test('in bundle mode an app update cannot reach the code of a worklet, so that r
   assert.equal((await save({'shared.js':'exports.value = 2'}))[0].type,'reload');
 });
 
-test('a Babel worker that stopped is replaced',async t=>{
+test('a transform worker that stopped is replaced',async t=>{
   const {root} = await fixture(t,{'babel.config.js':`module.exports = source => {
     if (source==='stop') process.exit();
     if (source==='later') setTimeout(()=>{ throw Error('late'); });
     return source;
   }`,'index.js':''});
-  const worker = babelWorker({root,dev:true,platform:'ios',babel:true});
+  const worker = transformWorker({root,dev:true,platform:'ios',babel:true});
   t.after(()=>worker.close());
   const run = source => worker.transform(path.join(root,'index.js'),source);
-  await assert.rejects(run('stop'),/The Babel worker stopped/);
+  await assert.rejects(run('stop'),/The transform worker stopped/);
   assert.match((await run('a()')).code,/a\(\)/);
-  await run('later');
+  // The error can arrive before the answer, or during the next request.
+  const late = error=>assert.match(error.message,/late/);
+  await run('later').catch(late);
   await new Promise(resolve=>setTimeout(resolve,100));
-  assert.match((await run('b()')).code,/b\(\)/);
+  const next = await run('b()').catch(error=>{
+    late(error);
+    return run('b()');
+  });
+  assert.match(next.code,/b\(\)/);
 });
 
 test('app components get the React Refresh plugin of React Native in development',async t=>{

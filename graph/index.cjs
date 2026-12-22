@@ -184,7 +184,7 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
           }
         } catch (error) { reject(error); return; }
       }
-      if (!target) return reject(new Error('Cannot resolve ' + JSON.stringify(job.edge.request) + ' from ' + job.file));
+      if (!target) return reject(require('../transform/calls.cjs').unresolved(job.edge.request, job.file));
       job.edge.path = target;
       if (target === EMPTY && !modules.has(EMPTY)) modules.set(EMPTY, emptyModule());
       add(target);

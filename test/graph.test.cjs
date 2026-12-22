@@ -49,5 +49,5 @@ test('rebuild reuses unchanged source, updates resolution and drops stale edges'
 test('unresolved edges fail with the importer and specifier', async t => {
   const {write, entry} = fixture(t);
   write('App.tsx', "require('./missing')");
-  await assert.rejects(buildGraph(entry, {workers: 1}), /missing.*App.tsx/);
+  await assert.rejects(buildGraph(entry, {workers: 1}), /App\.tsx:1:9 Cannot resolve "\.\/missing"/);
 });

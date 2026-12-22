@@ -5,7 +5,7 @@ const {esm}=require('./esm.cjs');
 const {compactDefault} = require('./simple.cjs');
 const {compile,wrap,importModes} = require('../transform/engine.cjs');
 const {quote,separate,untag} = require('./dual.cjs');
-const {check} = require('../transform/calls.cjs');
+const {at,check} = require('../transform/calls.cjs');
 
 const inputs = options.babel && require('./babel-inputs.cjs').track();
 if (!options.dev) options.compact = require('./compact.cjs')[options.minify?'compact':'slots'];
@@ -49,6 +49,13 @@ async function transform(source,file,separated=false) {
   return wrap(code,modes,sourcemap,false,options.compact);
 }
 
+// Babel and Hermes put the position behind the message, and count columns from
+// zero. Every other error starts with it.
+function located({message,loc},file) {
+  if (!loc) return message;
+  return at(file,loc)+message.replace(file+': ','').replace(' ('+loc.line+':'+loc.column+')','');
+}
+
 async function compileFile(path,source) {
   if (options.minify && options.compact && !options.sourcemap && !options.babel && path.includes('/node_modules/') && path.endsWith('.js')) {
     const fast = esm(source);
@@ -63,7 +70,7 @@ async function compileFile(path,source) {
   return output;
 }
 
-parentPort.on('message',async ({path,source,incremental,files})=>{
+parentPort.on('message',async ({path,source,incremental,sourcemap,files})=>{
   try {
     if (path===null) return parentPort.postMessage({inputs:inputs()});
     if (files) {
@@ -75,9 +82,10 @@ parentPort.on('message',async ({path,source,incremental,files})=>{
       }
       return parentPort.postMessage({results});
     }
+    if (sourcemap!==undefined) options.sourcemap = sourcemap;
     const output = await compileFile(path,source);
     parentPort.postMessage({path,output,inputs:incremental && inputs ? inputs() : undefined});
   } catch (error) {
-    parentPort.postMessage({path,error:error.message,inputs:incremental && inputs ? inputs() : undefined});
+    parentPort.postMessage({path,error:located(error,path),inputs:incremental && inputs ? inputs() : undefined});
   }
 });

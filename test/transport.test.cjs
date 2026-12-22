@@ -100,8 +100,11 @@ test('one missed patch is replayed and the client stays subscribed', {timeout:50
   const patch = {...route,type:'update',baseRevision:1,revision:2,modules:[[4,'a']]};
   broadcast(patch);
   broadcast({...route,type:'error',message:'syntax error'});
-  const ws = new WebSocket(url + 1);
-  assert.deepEqual(JSON.parse((await once(ws,'message'))[0]),patch);
+  const ws = new WebSocket(url + 1), received = [];
+  ws.on('message',data=>received.push(JSON.parse(data)));
+  while (received.length < 2) await once(ws,'message');
+  // The build is still broken, so the client hears about that too.
+  assert.deepEqual(received,[patch,{...route,type:'error',message:'syntax error'}]);
   const next = {...patch,baseRevision:2,revision:3};
   const message = once(ws,'message');
   broadcast(next);

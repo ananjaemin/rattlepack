@@ -64,16 +64,34 @@ The event batch window is 2 ms. Edits under node_modules are ignored.
 Use `bundle --engine metro` for custom Metro resolution. It does not change the
 HMR server.
 SWC registers components and emits React hook signatures in development.
-State retention across edits depends on the boundary. The hot path skips
-source map generation. Full bundles still support external maps, including
-relative URLs to maps stored in a different directory.
+State retention across edits depends on the boundary. The dev server makes no
+source maps while building ([why](#errors-in-the-app)). Full bundles still support external
+maps, including relative URLs to maps stored in a different directory.
 
 The development server serves assets from the active platform bundle under
 `/assets/`. Only the density-specific URLs and hashes in the current
 asset manifest are accepted. The URL never becomes a filesystem path.
-Custom public paths, Metro's debugger, symbolication and LAN serving remain
-unsupported. For Xcode and Gradle see
+Custom public paths, React Native DevTools and LAN serving remain unsupported. For Xcode and Gradle see
 [the React Native CLI guide](react-native-cli.md).
+
+## Errors in the app
+
+- A build error is printed in the terminal and shown in the app with its file, line
+  and code. The app keeps running the last build that worked, and the error goes
+  away when the file is fixed.
+- If the first build fails there is no app to keep running. React Native shows its
+  native error screen, and needs a reload after the fix.
+- Errors thrown by the app show the original file and line, in the first bundle and
+  after edits. React Native asks for them through `/symbolicate`.
+
+The [server](../hot/symbolicate.cjs) keeps the code it sent instead of making source
+maps on every edit. When an error points into a file, it compiles that file again with
+a map. If the file changed since the app loaded it, the error shows the file without
+a line, because the line could be wrong. The last 500 updated modules are kept. Only
+the latest bundle of each platform is, so reload the other devices when several of the
+same platform are connected.
+
+Tapping a frame does not open the editor yet.
 
 ## Babel and Worklets
 
@@ -90,7 +108,7 @@ Pass `--worklets` as well when the plugin is set to `bundleMode: true`. Every
 Worklets runtime then loads the whole bundle, including the polyfills, but
 not the app or the update client.
 
-- One [worker](../hot/babel.cjs) per platform stays loaded and transforms edits
+- One [worker](../hot/worker.cjs) per platform stays loaded and transforms edits
   one after another, because loading Babel for each edit would take longer than
   the edit.
 - A change to `babel.config.js`, a plugin, or a file that a plugin reads

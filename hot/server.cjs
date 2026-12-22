@@ -7,15 +7,18 @@ const {setTimeout:delay} = require('node:timers/promises');
 const {createBundler,link} = require('../bundle/index.cjs');
 const {compile} = require('../transform/engine.cjs');
 const {workletFile} = require('../standalone/index.cjs');
-const {babelWorker} = require('./babel.cjs');
+const {transformWorker} = require('./worker.cjs');
 const {listen,clientSource} = require('./transport.cjs');
 const {indexAssets} = require('./assets.cjs');
-const {runtimeSource} = require('./runtime.cjs');
+const {createSymbolicator} = require('./symbolicate.cjs');
+const {logBox,response} = require('./errors.cjs');
+const {runtimeSource,hooksSource} = require('./runtime.cjs');
 const {unwatched,warn} = require('../bundle/warnings.cjs');
 
+const reactNative = /\/react-native\/Libraries\/(?:Utilities|Core|LogBox|NativeModules\/specs)\/(DevSettings|HMRClient|LogBox|NativeRedBox|NativeExceptionsManager)\.js$/;
+
 function snapshot({sections,graph,opts,main,refs}) {
-  const files = new Map(), parents = new Map();
-  let settings, hmr;
+  const files = new Map(), parents = new Map(), paths = new Map(), own = {};
   const slots = new Map(sections.modules.map(([id],i) => [id,i]));
   // In bundle mode every runtime of Worklets has its own copy of a module. An
   // update only reaches the main one, so what a worklet imports needs a reload.
@@ -24,8 +27,9 @@ function snapshot({sections,graph,opts,main,refs}) {
   for (const id of shared) for (const dep of refs.get(id)) shared.add(dep);
   for (const mod of graph.dependencies.values()) {
     const id = opts.createModuleId(mod.path);
-    if (mod.path.endsWith('/react-native/Libraries/Utilities/DevSettings.js')) settings = id;
-    if (mod.path.endsWith('/react-native/Libraries/Utilities/HMRClient.js')) hmr = id;
+    paths.set(id,mod.path);
+    const name = reactNative.exec(mod.path);
+    if (name) own[name[1]] = id;
     if (mod.output.some(output => output.data.rattle) && slots.has(id) && !shared.has(id)) {
       files.set(mod.path, {id, slot:slots.get(id), keys:[...mod.dependencies.keys()], body:mod.output.find(o=>o.data.rattle).data.code});
     }
@@ -34,14 +38,8 @@ function snapshot({sections,graph,opts,main,refs}) {
       parents.get(dep).push(id);
     }
   }
-  // Native RN calls HMRClient.setup after bootstrap. Our WebSocket owns
-  // updates, so avoid opening a competing Metro /hot connection.
-  const hooks = settings == null ? '' :
-    'globalThis.__rattleReload=function(){__r('+settings+').default.reload()};\n';
-  const disableMetro = hmr == null ? '' :
-    '(function(c){c.setup=c.enable=c.disable=c.registerBundle=function(){};})(__r('+hmr+').default);\n';
-  return {sections, refs, files, parents, main, inputs:new Set(graph.dependencies.keys()), entryId:opts.createModuleId(main),
-    hooks:hooks + disableMetro, revision:randomUUID(), dirty:false};
+  return {sections, refs, files, parents, paths, main, inputs:new Set(graph.dependencies.keys()), entryId:opts.createModuleId(main),
+    hooks:hooksSource(own), revision:randomUUID(), dirty:false};
 }
 
 function inverseFor(ids, parents) {
@@ -145,6 +143,12 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
   const states = new Map(), compilers = new Map();
   const outside = unwatched([root,...watchFolders].map(dir=>fs.realpathSync(dir)));
   let work = Promise.resolve(), timer, closing = false;
+  const symbols = createSymbolicator(root);
+  function compiler(platform) {
+    if (!compilers.has(platform)) compilers.set(platform,transformWorker(states.get(platform).options));
+    return compilers.get(platform);
+  }
+  const mapped = platform => (file,source) => compiler(platform).transform(file,source,true);
   const pending = new Set(), watchers = [];
   let queued = false;
   // macOS can delay recursive directory events. Watch a bounded set of
@@ -244,17 +248,15 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
     state.platform = platform;
     state.code = result.code;
     state.assets = indexAssets(result.assets);
-    if (result.babel) {
-      if (!compilers.has(platform)) {
-        const worker = babelWorker(result.babel.options);
-        compilers.set(platform,worker);
-        // Load the plugins now, or the first edit waits for them.
-        worker.transform(state.main,fs.readFileSync(state.main,'utf8')).catch(()=>{});
-      }
-      state.babel = compilers.get(platform);
-      for (const file of result.babel.inputs) state.babel.inputs.add(file);
-    }
+    state.options = result.options;
     states.set(platform,state);
+    if (result.inputs) {
+      const cold = !compilers.has(platform);
+      state.babel = compiler(platform);
+      // Load the plugins now, or the first edit waits for them.
+      if (cold) state.babel.transform(state.main,fs.readFileSync(state.main,'utf8')).catch(()=>{});
+      for (const file of result.inputs) state.babel.inputs.add(file);
+    }
     if (watch) warn(outside(state.inputs));
     refreshPolls();
     // A structural change can orphan watched files. Keep watches that are
@@ -271,14 +273,22 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
     return state;
   }
   const getAsset = route => states.get(route.platform)?.assets.get(route.asset);
-  const transport = await listen({port, root, getAsset, getBundle:route => enqueue(async () => {
+  async function current(platform) {
+    try { return states.get(platform) ?? await fresh(platform); }
+    catch (error) {
+      console.error('[Rattlepack] '+error.message);
+      throw Object.assign(error,{response:response(error.message)});
+    }
+  }
+  const transport = await listen({port, root, getAsset, symbolicate:symbols.symbolicate, getBundle:route => enqueue(async () => {
     if (route.entry !== entry) throw Error('Unexpected entry');
-    const state = states.get(route.platform) ?? await fresh(route.platform);
+    const state = await current(route.platform);
     if (state.dirty) {
       state.code = link(state.entryId,state.sections,state.refs);
       state.dirty = false;
     }
     const revision = state.revision;
+    symbols.served(route.platform,state,mapped(route.platform));
     // Worklets runs the bundle on its own runtimes too, where nothing of React
     // Native is loaded. Only the main runtime, number 1, takes updates.
     return {revision,code:state.code + '\nif((globalThis.__RUNTIME_KIND??1)===1){\n' + runtimeSource() + state.hooks +
@@ -300,17 +310,22 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
           for (const file of changed) track(file);
           return patched;
         });
+        const {error} = state, next = states.get(platform);
         state.failed = state.error = null;
-        if (message?.type === 'unchanged') continue;
-        transport.broadcast({entry,platform,revision:states.get(platform).revision,
-          ...(message ?? {type:'reload'})});
+        if (message?.type === 'unchanged') {
+          // Undoing a mistake leaves nothing to update, but the app still shows it.
+          if (error) transport.broadcast({entry,platform,type:'clear'});
+          continue;
+        }
+        if (message) symbols.updated(next,message.modules,mapped(platform));
+        transport.broadcast({entry,platform,revision:next.revision,...(message ?? {type:'reload'})});
       } catch (error) {
         state.failed = changed;
         // One save can arrive as several events.
         if (state.error === error.message) continue;
         state.error = error.message;
         console.error('[Rattlepack] '+error.message);
-        transport.broadcast({entry,platform,type:'error',message:error.message});
+        transport.broadcast({entry,platform,type:'error',message:logBox(error.message)});
       }
     }
   }
