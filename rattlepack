@@ -23,6 +23,7 @@ Rattlepack · React Native tools for Apple Silicon
   daemon serve|build ENTRY|stop --socket PATH [--changed FILE --since N --explicit]
 
 Use --workers N for bundle, graph, watch and daemon build.
+start and bundle read alias, sourceExts, watchFolders and polyfills from rattlepack.json.
 For react-native start and bundle, see docs/react-native-cli.md.
 HELP
         exit 0 ;;

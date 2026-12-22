@@ -100,8 +100,8 @@ has no unexplained difference.
 - [ ] Launch the template's release build on an iPhone. It builds and installs
   with a personal team, but has not been started there.
 - [x] Support devices over LAN. Loopback stays the default, and `--lan` opens it.
-- [ ] Load common settings from one config file: aliases, extra extensions,
-  watch folders and polyfills.
+- [x] Load common settings from one config file: aliases, extra extensions,
+  watch folders and polyfills. See [rattlepack.json](docs/config.md).
 - [x] Check memory and file handles over a long watch session. Memory in use stays
   level over 1,000 edits and 120 rebuilds, with and without Babel.
 

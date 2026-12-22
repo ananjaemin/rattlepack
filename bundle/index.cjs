@@ -27,13 +27,13 @@ function mapSignature(cache,prepend,graph,opts) {
 
 async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
                        minify = true, sourceMap, sourceMapUrl, assets = false, reference = false,
-                       cache, engine = 'rattle', dev = false, capture, cacheDir, resetCache=false, babel=false, worklets=false, polyfills=[]}) {
+                       cache, engine = 'rattle', dev = false, capture, cacheDir, resetCache=false, babel=false, worklets=false, polyfills=[], alias, sourceExts}) {
   root = fs.realpathSync(root);
   if (!['ios', 'android'].includes(platform)) throw Error('Expected ios or android');
   if (!Number.isInteger(workers) || workers < 1 || workers > 16) throw Error('Expected 1–16 workers');
   if (!reference && (engine === 'rattle' || engine === 'standalone')) {
     return require('../standalone/index.cjs').build({root,entry,platform,workers,minify,dev,
-      sourceMap,sourceMapUrl,capture,cache,cacheDir,resetCache,babel,worklets,polyfills});
+      sourceMap,sourceMapUrl,capture,cache,cacheDir,resetCache,babel,worklets,polyfills,alias,sourceExts});
   }
   const load = createRequire(path.join(packageDir(root,'metro'),'package.json'));
   const version = load('metro/package.json').version;

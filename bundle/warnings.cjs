@@ -41,13 +41,14 @@ function ignoredConfig(root,{babel=false} = {}) {
     const found = find(root,names,'babel');
     if (found) warnings.push(found+' is not used. Pass --babel to run it.');
   }
+  if (fs.existsSync(path.join(root,'rattlepack.json'))) return warnings;
   // Metro takes the nearest configuration up to the home directory.
   const names = [...named('metro.config'),...named('.config/metro')];
   for (let dir=root,previous;dir!==previous && previous!==os.homedir();previous=dir,dir=path.dirname(dir)) {
     const found = find(dir,names,'metro');
     if (found === undefined) continue;
     if (found) warnings.push((dir===root ? found : path.join(dir,found))+
-      ' is not used. Rattlepack does not read Metro settings.');
+      ' is not used. Rattlepack reads its settings from rattlepack.json.');
     break;
   }
   return warnings;
@@ -73,7 +74,7 @@ function unwatched(roots) {
       if (reported.has(dir)) continue;
       reported.add(dir);
       warnings.push(dir+' is outside the watched folders, so changes there can be missed. '+
-        'Add it with --watch-folder, or --watchFolders in react-native start.');
+        'Add it to watchFolders in rattlepack.json.');
     }
     return warnings;
   };

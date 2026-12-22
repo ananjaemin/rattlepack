@@ -218,7 +218,7 @@ fn source(files: &mut FileMap, cache: &mut Cache, base: &Path, platform: &str) -
     };
     if let Some(file) = files.file(base) { return Some(file); }
     let stem = base.to_str()?;
-    for ext in filemap::EXTENSIONS {
+    for ext in files.extensions.clone() {
         for suffix in [platform, "native", ""] {
             let name = if suffix.is_empty() { format!("{}.{}", stem, ext) }
                 else { format!("{}.{}.{}", stem, suffix, ext) };
@@ -406,24 +406,27 @@ fn probe_files(files: &mut FileMap, cache: &mut Cache, probes: &[Probe], platfor
 
 fn main() -> u8 {
     let mut search = Search { origins: HashMap::new(), ids: HashMap::new(), dirs: Vec::new() };
-    let mut files = FileMap::new();
     let cwd = std::env::current_dir().unwrap();
     let mut cache = Cache::new();
     let args: Vec<String> = std::env::args().collect();
+    let stream = args.len() >= 2 && args.len() <= 3 &&
+        (args[1] == "stream" || args[1] == "observe" || args[1] == "watch-stream");
+    let extensions = if stream { args.get(2) } else { None };
+    let mut files = FileMap::new(extensions);
     if args.len() == 2 && args[1] == "link" { return link::main(); }
     if args.len() >= 2 && args[1] == "graph-core" {
         return graph::main(&args);
     }
     // One resolver per graph build. Each input line has one output line,
     // including misses, so callers can pipeline requests in discovery order.
-    if args.len() == 2 && (args[1] == "stream" || args[1] == "observe" || args[1] == "watch-stream") {
+    if stream {
         for line in io::stdin().lock().lines() {
             let text = match line { Ok(value) => value, Err(_) => return 1 };
             // A blank separator starts a new filesystem snapshot. Keep the
             // process alive, but never reuse package or directory observations.
             if text.is_empty() && args[1] == "watch-stream" {
                 search = Search { origins: HashMap::new(), ids: HashMap::new(), dirs: Vec::new() };
-                files = FileMap::new();
+                files = FileMap::new(extensions);
                 cache = Cache::new();
                 continue;
             }

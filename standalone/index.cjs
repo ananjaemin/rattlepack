@@ -119,7 +119,7 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
 }
 
 async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,
-                      babel,worklets,polyfills,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
+                      babel,worklets,polyfills,alias,sourceExts,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
   const start = performance.now();
   const main = fs.realpathSync(path.resolve(root,entry));
   const roots = bootstrap(root);
@@ -137,7 +137,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root,setup,...findCodegen(app)};
   const bypass = babel && process.env.RATTLEPACK_BABEL_CACHE==='0';
   if (bypass) cacheDir = false;
-  const store = openCache(root,{...options,main,roots,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
+  const store = openCache(root,{...options,main,roots,alias,sourceExts,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
     cacheDir,bypass ? null : cache?.transforms,resetCache);
   const session = cache?.watch;
   if (session) session.options = options;
@@ -154,7 +154,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const ready = performance.now();
   if (session) session.observed = observed;
   const found = await discover(main,platform,workers,null,stats,session,{
-    roots,observed,inputs:store.inputs,
+    roots,observed,alias,sourceExts,inputs:store.inputs,
     prepare(file) {
       observed.add(file);
       if (media.test(file) || file.endsWith('.json')) return {result:special(file,root,platform)};
@@ -170,7 +170,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
       }
       const helper = swcHelper(request);
       if (helper) return helper;
-      if (!media.test(request) || !request.startsWith('.')) return null;
+      if (!media.test(request) || !/^[./]/.test(request)) return null;
       // An image can exist only as name@2x.png.
       const file = path.resolve(path.dirname(origin),request);
       return require('./assets.cjs').densities(file,platform).size ? file : null;
@@ -192,4 +192,4 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     timings:{startup:ms(start,ready),graphAndTransforms:ms(ready,graphDone),
       linkAndMap:ms(graphDone,linked),cacheWrite:ms(linked,end),total:ms(start,end)}};
 }
-module.exports = {build,workletFile,assemble,metroDependency,orderedModules,swcHelper};
+module.exports = {build,media,workletFile,assemble,metroDependency,orderedModules,swcHelper};

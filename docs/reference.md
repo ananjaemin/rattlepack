@@ -25,6 +25,8 @@ targets fall back to legacy lookup without reproducing Metro warnings.
 The metro:runtime/ and metro:babel-runtime/ aliases search ancestor node_modules
 and can differ from Metro in projects with multiple runtime installations.
 
+`resolve` and `batch` do not apply the settings of [`rattlepack.json`](config.md).
+
 Use `./rattlepack batch requests.tsv` to reuse parsed manifests for one run.
 Each line has four tab-separated fields (origin file, request, platform,
 import or require). Output has one path per line, blank for a miss. A module

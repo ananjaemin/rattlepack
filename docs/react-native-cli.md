@@ -39,6 +39,9 @@ The commands take the flags that Xcode, Gradle, `run-ios` and `run-android`
 pass. A Metro flag that Rattlepack does not support, such as `--config`,
 `--transformer` or `--https`, stops the command with an error instead of being ignored.
 
+Import aliases, source extensions, watch folders and polyfills belong in
+[`rattlepack.json`](config.md), which both commands read in every build.
+
 Both commands also take `--babel`, `--worklets` and `--polyfill MODULE`.
 Apps with Reanimated need `--babel`, see [Babel and Worklets](hot.md#babel-and-worklets).
 `run-ios` and `run-android` start the server without these flags, so start it
@@ -52,7 +55,7 @@ connect.
 Both commands print a warning when the app has a `babel.config.js` or
 `metro.config.js` they do not use. The files from the React Native template cause
 no warning. In a monorepo, `start` also names workspace packages it does not
-watch. Pass their folders with `--watchFolders`.
+watch. Add their folders to `watchFolders` in `rattlepack.json`.
 
 Hermes compilation and source map composition stay with React Native's own
 scripts, so crash reporting tools that hook into them see the usual files.

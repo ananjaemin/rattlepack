@@ -31,9 +31,21 @@ function named(file, message) {
   return message.startsWith(file) ? message : file + ': ' + message;
 }
 
+// The longest name that is the request, or a directory above it, wins.
+function aliases(map) {
+  const names = Object.keys(map ?? {}).sort((a,b)=>b.length-a.length);
+  return request=>{
+    const name = names.find(name=>request.startsWith(name) && (request.length===name.length || request[name.length]==='/'));
+    return name===undefined ? request : map[name]+request.slice(name.length);
+  };
+}
+
 function emptyModule() {
   return {path:EMPTY,dependencies:[],output:{code:'__d(function(){});',dependencies:[]}};
 }
+
+// The resolver's own list applies without this argument.
+const extensions = list => list ? [list.join(',')] : [];
 
 const binary = path.resolve(__dirname, '../.darwin/rattlepack');
 
@@ -42,7 +54,8 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
   let success = false;
   const modules = new Map();
   const workers = [];
-  const resolver = spawn(binary, [session || pipeline?.observed ? 'observe' : 'stream'], {stdio: ['pipe', 'pipe', 'inherit']});
+  const rename = aliases(pipeline?.alias);
+  const resolver = spawn(binary, [session || pipeline?.observed ? 'observe' : 'stream', ...extensions(pipeline?.sourceExts)], {stdio: ['pipe', 'pipe', 'inherit']});
   const lines = createInterface({input: resolver.stdout, crlfDelay: Infinity});
   const closed = new Promise(resolve => resolver.once('close', resolve));
   return new Promise((resolve, reject) => {
@@ -144,8 +157,9 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
       for (const edge of dependencies) {
         if (!edge.request || /[\0\r\n\t]/.test(file + edge.request))
           return reject(new Error('Unsupported control character in module path'));
-        pending.push({edge, file});
-        rows.push([file, edge.request, platform, edge.mode].join('\t'));
+        const request = rename(edge.request);
+        pending.push({edge, file, request});
+        rows.push([file, request, platform, edge.mode].join('\t'));
       }
       if (rows.length && !resolver.stdin.write(rows.join('\n') + '\n')) paused = true;
     }
@@ -165,7 +179,7 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
       const job = pending.shift();
       if (!job) return reject(new Error('Unexpected resolver output'));
       if (!target && pipeline) {
-        try { target = pipeline.missing(job.file,job.edge.request); }
+        try { target = pipeline.missing(job.file,job.request); }
         catch (error) { reject(error); return; }
       }
       // Consult the original source only for unresolved CommonJS requests.
@@ -260,4 +274,4 @@ function createGraphBuilder() {
   return (entry, options) => buildGraph(entry, options, cache);
 }
 
-module.exports = {buildGraph, createGraphBuilder, discover, named};
+module.exports = {buildGraph, createGraphBuilder, discover, named, aliases, extensions};
