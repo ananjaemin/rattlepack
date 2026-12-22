@@ -1,0 +1,80 @@
+name: Simulator and emulator
+# Not on main: Mac runners are scarce, and a rebased pull request was checked already.
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: devices-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # One job, because getting a Mac runner can take longer than the work.
+  mac:
+    name: iOS, and the Android build
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      apk: ${{ steps.apk.outcome }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run setup
+      - run: npm run build
+      - id: apk
+        run: scripts/device/run.sh android-build app.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: apk
+          path: app.apk
+          retention-days: 7
+      - run: scripts/device/run.sh ios
+        if: ${{ !cancelled() }}
+        env:
+          CHECK_OUT: out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: ios
+          path: out
+          if-no-files-found: ignore
+          retention-days: 7
+  # The Mac runners cannot start an emulator, and Rattlepack only runs on a Mac.
+  # So this covers the release build, not the dev server.
+  android:
+    name: Android release
+    needs: mac
+    if: ${{ !cancelled() && needs.mac.outputs.apk == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: apk
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: CHECK_OUT=out scripts/device/run.sh android-release app.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: android-release
+          path: out
+          if-no-files-found: ignore
+          retention-days: 7
