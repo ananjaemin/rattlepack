@@ -57,7 +57,7 @@ the release build, without Metro.
 - [ ] Compare the default engine with Metro on a fixed set of apps: which files
   resolve, and what the code does when run on Hermes.
 - [x] Fuzz package maps and `exports` against metro-resolver.
-- [ ] Fuzz edit sequences, including renames, deletes and `package.json` edits.
+- [x] Fuzz edit sequences, including renames, deletes and `package.json` edits.
 - [x] Test pnpm and Yarn `node_modules` layouts.
 
 **A real app**
