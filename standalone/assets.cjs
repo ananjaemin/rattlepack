@@ -41,6 +41,7 @@ function assetData(file,root,platform) {
 const density = new Map([[0.75,'ldpi'],[1,'mdpi'],[1.5,'hdpi'],[2,'xhdpi'],[3,'xxhdpi'],[4,'xxxhdpi']]);
 function copyAssets(assets,platform,dest) {
   const seen = new Set();
+  const keep = new Set();
   for (const asset of assets) {
     const {name,type,httpServerLocation,files,scales} = asset;
     const base = httpServerLocation.slice(1);
@@ -55,12 +56,19 @@ function copyAssets(assets,platform,dest) {
         const folder = image ? 'drawable-'+density.get(scale) : 'raw';
         const id = (base+'/'+name).toLowerCase().replace(/\//g,'_').replace(/[^a-z0-9_]/g,'').replace(/^assets_/,'');
         target = path.join(dest,folder,id+'.'+type);
+        keep.add('@'+(image?'drawable':'raw')+'/'+id);
       }
       if (seen.has(target)) throw Error('Asset collision '+target);
       seen.add(target);
       fs.mkdirSync(path.dirname(target),{recursive:true});
       fs.copyFileSync(file,target);
     }
+  }
+  // Only JavaScript names these files, so resource shrinking would drop them.
+  if (keep.size) {
+    fs.mkdirSync(path.join(dest,'raw'),{recursive:true});
+    fs.writeFileSync(path.join(dest,'raw/keep.xml'),
+      '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="'+[...keep].join(',')+'" />\n');
   }
 }
 module.exports = {assetData,copyAssets};

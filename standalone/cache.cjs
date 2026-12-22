@@ -19,11 +19,11 @@ function stamp(file) {
 // Replay only after checking both positive and negative resolver inputs.
 // On any difference repeat resolution, comparing full source digests before
 // deciding which transforms to reuse.
-function openCache(root,options,dir,previous) {
+function openCache(root,options,dir,previous,reset) {
   const started = BigInt(Date.now()) * 1000000n;
   const lock = ['../transform-lock.json','../package-lock.json','../package.json']
     .find(file=>fs.existsSync(path.join(__dirname,file)));
-  const version = [...fs.readdirSync(__dirname).filter(name=>name.endsWith('.cjs')).sort(),'../transform/engine.cjs',
+  const version = [...fs.readdirSync(__dirname).filter(name=>name.endsWith('.cjs')).sort(),'../transform/engine.cjs','../transform/target.cjs',
     '../graph/extract.cjs','../graph/index.cjs','../bundle/link.cjs',lock,
     ...fs.readdirSync(path.join(__dirname,'../src')).filter(f=>f.endsWith('.rt')).sort().map(f=>'../src/'+f)].map(f=>digest(fs.readFileSync(path.join(__dirname,f))));
   // Only a digest is persisted. Never serialize raw environment values.
@@ -33,7 +33,7 @@ function openCache(root,options,dir,previous) {
   const folder = dir || path.join(os.homedir(),'Library','Caches','rattlepack','transforms');
   const file = path.join(folder,key+'.bin');
   let state = previous?.key === key ? previous : null;
-  if (!state && dir !== false) {
+  if (!state && dir !== false && !reset) {
     try {
       const data = fs.readFileSync(file);
       if (data.length > 64 && digest(data.subarray(64)) === data.toString('ascii',0,64)) {

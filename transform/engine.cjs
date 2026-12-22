@@ -4,6 +4,7 @@ const swc = require('@swc/core');
 const {parseSync,Visitor} = require('oxc-parser');
 const {decode} = require('@jridgewell/sourcemap-codec');
 const {extract} = require('../graph/extract.cjs');
+const {es2018} = require('./target.cjs');
 
 // Static module metadata avoids materializing the TypeScript AST for the
 // common ESM case. Keep the scope-aware extractor for handwritten CommonJS.
@@ -49,19 +50,18 @@ function emittedNames(code,handwritten,parsed) {
 
 async function compile(source, filename, {dev = false, minify = false, sourcemap = true, compact} = {}) {
   if (!/\.[jt]sx?$/.test(filename) || /(^|[/\\])node_modules[/\\]/.test(filename) ||
-      /@flow\b|\brequire\s*\.\s*(context|resolve)|\bimport\s*\(|\bimport\s*\.\s*meta/.test(source)) return null;
+      /@flow\b|\bcodegenNativeComponent\b|\brequire\s*\.\s*(context|resolve)|\bimport\s*\(|\bimport\s*\.\s*meta/.test(source)) return null;
   const modes = importModes(source,filename);
   if (!modes) return null;
   const lang = language(filename);
   const result = swc.transformSync(source, {
-    filename, swcrc:false, configFile:false, sourceMaps:sourcemap, inlineSourcesContent:false,
-    minify, module:{type:'commonjs'},
+    filename, swcrc:false, configFile:false, sourceMaps:sourcemap, inputSourceMap:false, inlineSourcesContent:false,
+    minify, module:{type:'commonjs'}, env:es2018,
     jsc:{
       parser:lang === 'jsx' ? {syntax:'ecmascript',jsx:true} : {syntax:'typescript',tsx:lang==='tsx'},
-      target:'es2018',
       transform:{
         react:{runtime:'automatic',development:dev,refresh:dev},
-        optimizer:{globals:{vars:{__DEV__:String(dev),
+        optimizer:{simplify:!dev && !minify,globals:{vars:{__DEV__:String(dev),
           'process.env.NODE_ENV':JSON.stringify(dev ? 'development' : 'production')}}},
       },
       minify:minify ? {compress:true,mangle:true} : undefined,

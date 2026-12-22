@@ -25,4 +25,6 @@ test('asset families resolve missing base density, platform and output names',t=
   copyAssets([android],'android',path.join(root,'android'));
   for (const file of ['ios/assets/Images/Icon@2x.png','android/drawable-xhdpi/images_icon.png',
     'android/drawable-xxhdpi/images_icon.png']) assert.deepEqual(fs.readFileSync(path.join(root,file)),png);
+  assert.match(fs.readFileSync(path.join(root,'android/raw/keep.xml'),'utf8'),/tools:keep="@drawable\/images_icon"/);
+  assert.equal(fs.existsSync(path.join(root,'ios/raw')),false);
 });

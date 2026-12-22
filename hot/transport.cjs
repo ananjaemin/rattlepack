@@ -14,8 +14,9 @@ function target(entry, platform) {
 
 function parse(req, port) {
   const {host, origin} = req.headers;
-  // Android's native WebSocket implementation may set Origin automatically.
-  if (!['localhost', '127.0.0.1'].some(name => host === name + ':' + port) ||
+  // Android emulators reach this machine's loopback through 10.0.2.2. Their
+  // native WebSocket implementation may set Origin automatically.
+  if (!['localhost', '127.0.0.1', '10.0.2.2'].some(name => host === name + ':' + port) ||
       (origin !== undefined && origin !== 'http://' + host) ||
       req.headers['sec-fetch-site'] !== undefined ||
       req.method !== 'GET') return null;
@@ -39,7 +40,7 @@ function parse(req, port) {
   return target(/\.[jt]sx?$/.test(name) ? name : name + '.js', platform);
 }
 
-async function listen({port = 8081, getBundle, getAsset}) {
+async function listen({port = 8081, root = '', getBundle, getAsset}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('Invalid port');
   const revisions = new Map();
   // A client can miss the first edit between the initial GET and WS open.
@@ -52,11 +53,16 @@ async function listen({port = 8081, getBundle, getAsset}) {
     const route = parse(req, port);
     if (!route || route.revision) return res.writeHead(403).end('Forbidden');
     if (route.asset) return serveAsset(getAsset?.(route),route.hash,res);
-    if (route.status) return res.end('packager-status:running');
+    if (route.status) {
+      // run-ios and run-android reuse a server only when this matches the app.
+      // It must be written exactly the way the CLI writes its own side.
+      res.setHeader('X-React-Native-Project-Root', new URL('file:///' + root).pathname.slice(1));
+      return res.end('packager-status:running');
+    }
     const {entry, platform, key} = route;
     const previous = revisions.get(key);
     try {
-      const {code, revision} = await getBundle({entry, platform});
+      const {code, revision} = await getBundle({entry, platform, host:req.headers.host});
       // An edit may have landed while this request was building.
       if (previous === revisions.get(key)) revisions.set(key, revision);
       res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
@@ -129,16 +135,7 @@ function client(global, options) {
   var revision = options.revision;
   var stopped = false;
   var retry = 250;
-  var url;
-  try {
-    var source = global.nativeModuleProxy && global.nativeModuleProxy.SourceCode;
-    url = source && (source.scriptURL || (source.getConstants && source.getConstants().scriptURL));
-  } catch (error) {
-    // Bridgeless RN may have no SourceCode native module proxy.
-  }
-  var host = /^https?:\/\/(localhost|127\.0\.0\.1)(?=[:/])/.exec(url || '');
-  var base = 'ws://' + (host ? host[1] : '127.0.0.1') + ':' + options.port +
-    '/rattle-hot?platform=' + options.platform + '&entry=' + encodeURIComponent(options.entry);
+  var base = 'ws://' + options.host + '/rattle-hot?platform=' + options.platform + '&entry=' + encodeURIComponent(options.entry);
   function reconnect() {
     if (stopped) return;
     setTimeout(connect, retry);
@@ -169,9 +166,9 @@ function client(global, options) {
   connect();
 }
 
-function clientSource({port, platform, entry, revision}) {
+function clientSource({host, platform, entry, revision}) {
   return '\n;(' + client.toString() + ')(globalThis,' +
-    JSON.stringify({port, platform, entry, revision}) + ');\n';
+    JSON.stringify({host, platform, entry, revision}) + ');\n';
 }
 
 module.exports = {listen, clientSource};

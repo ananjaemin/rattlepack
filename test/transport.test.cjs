@@ -32,13 +32,22 @@ test('local packager serves bundles and rejects unsafe requests', async t => {
   assert.deepEqual(await get('/status'), [200, 'packager-status:running']);
   assert.deepEqual(await get('/index.bundle?platform=ios'), [200, 'index.js-ios']);
   assert.deepEqual(await get('/src/app.tsx.bundle?platform=android'), [200, 'src/app.tsx-android']);
+  assert.deepEqual(await get('/index.bundle?platform=android', {Host:'10.0.2.2:' + port}), [200, 'index.js-android']);
   assert.deepEqual(await get('/broken.bundle?platform=ios'), [500, 'transform failed']);
   for (const path of ['/../index', '/%2e%2e/index', '//index', '/a\\b', '/.env']) {
     assert.equal((await get(path + '.bundle?platform=ios'))[0], 403);
   }
-  for (const headers of [{Host:'external.test'}, {Origin:'http://external.test'}, {'Sec-Fetch-Site':'cross-site'}]) {
+  for (const headers of [{Host:'external.test'}, {Host:'10.0.2.2'}, {Origin:'http://external.test'}, {'Sec-Fetch-Site':'cross-site'}]) {
     assert.equal((await get('/status', headers))[0], 403);
   }
+});
+
+test('status names the project the way the React Native CLI compares it', async t => {
+  const root = '/Users/me/my app/앱';
+  const {port,close} = await listen({port:0, root});
+  t.after(close);
+  const {headers} = await fetch('http://127.0.0.1:' + port + '/status');
+  assert.equal(headers.get('x-react-native-project-root'), '/Users/me/my%20app/%EC%95%B1');
 });
 
 test('hot sockets isolate entries and platforms, reload stale clients and reject foreign origins', {timeout:5000}, async t => {
@@ -70,8 +79,8 @@ test('injected client reconnects with last applied revision and reloads on refus
     __rattleApply() { return accepted; },
     __rattleReload() { reloads++; },
   };
-  vm.runInNewContext(clientSource({...route, port:8081, revision:1}), context);
-  assert.match(socket.url, /revision=1$/);
+  vm.runInNewContext(clientSource({...route, host:'10.0.2.2:8081', revision:1}), context);
+  assert.match(socket.url, /^ws:\/\/10\.0\.2\.2:8081\/.*revision=1$/);
   socket.onmessage({data:'{"type":"update","revision":2}'});
   socket.close();
   timer();
@@ -114,7 +123,7 @@ test('client refuses an update built for a different base revision', () => {
     __rattleApply() { calls++; return true; },
     __rattleReload() { reloads++; },
   };
-  vm.runInNewContext(clientSource({...route,port:8081,revision:1}),context);
+  vm.runInNewContext(clientSource({...route,host:'localhost:8081',revision:1}),context);
   socket.onmessage({data:'{"type":"update","baseRevision":2,"revision":3}'});
   assert.equal(calls,0);
   assert.equal(reloads,1);

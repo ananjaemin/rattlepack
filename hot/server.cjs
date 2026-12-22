@@ -77,7 +77,7 @@ async function patch(state, paths) {
   return {type:'update', baseRevision, modules, inverseDependencies:inverseFor(modules.map(m=>m[0]),state.parents)};
 }
 
-async function start({root,port=8081,entry='index.js',workers=4,watch=true,watchFolders=[]}) {
+async function start({root,port=8081,entry='index.js',workers=4,watch=true,watchFolders=[],resetCache=false}) {
   root = fs.realpathSync(root);
   const build = createBundler(root);
   const states = new Map();
@@ -174,7 +174,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
   }
   async function fresh(platform) {
     let state;
-    const result = await build({entry,platform,workers,engine:'rattle',dev:true,minify:false,assets:true,
+    const result = await build({entry,platform,workers,engine:'rattle',dev:true,minify:false,assets:true,resetCache,
       capture:info => { state = snapshot(info); }});
     state.code = result.code;
     state.assets = indexAssets(result.assets);
@@ -194,7 +194,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
     return state;
   }
   const getAsset = route => states.get(route.platform)?.assets.get(route.asset);
-  const transport = await listen({port, getAsset, getBundle:route => enqueue(async () => {
+  const transport = await listen({port, root, getAsset, getBundle:route => enqueue(async () => {
     if (route.entry !== entry) throw Error('Unexpected entry');
     const state = states.get(route.platform) ?? await fresh(route.platform);
     if (state.dirty) {
@@ -203,7 +203,7 @@ async function start({root,port=8081,entry='index.js',workers=4,watch=true,watch
     }
     const revision = state.revision;
     return {revision,code:state.code + '\n' + runtimeSource() + state.hooks +
-      clientSource({...route,revision,port:transport.port})};
+      clientSource({...route,revision})};
   })});
 
   function change(paths) {

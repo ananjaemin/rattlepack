@@ -25,6 +25,14 @@ function bootstrap(root) {
     app.resolve('react-native/setup-env')].map(file=>fs.realpathSync(file));
 }
 
+// The generated view configs depend on the version React Native ships with.
+function findCodegen(app) {
+  try {
+    const file = createRequire(app.resolve('react-native/package.json')).resolve('@react-native/codegen/package.json');
+    return {codegen:path.dirname(file),codegenVersion:JSON.parse(fs.readFileSync(file,'utf8')).version};
+  } catch (error) { if (error.code === 'MODULE_NOT_FOUND') return {}; throw error; }
+}
+
 function special(file,root,platform) {
   if (file.endsWith('.json')) {
     const source = fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'');
@@ -97,7 +105,7 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
 }
 
 async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,
-                      babel,worklets,polyfills,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
+                      babel,worklets,polyfills,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
   const start = performance.now();
   const main = fs.realpathSync(path.resolve(root,entry));
   const roots = bootstrap(root);
@@ -112,11 +120,11 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const extra = (polyfills ?? []).map(file=>fs.realpathSync(app.resolve(file)));
   roots.push(...extra);
   if (setup) roots.push(setup);
-  const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root};
+  const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root,...findCodegen(app)};
   const bypass = babel && process.env.RATTLEPACK_BABEL_CACHE==='0';
   if (bypass) cacheDir = false;
   const store = openCache(root,{...options,main,roots,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
-    cacheDir,bypass ? null : cache?.transforms);
+    cacheDir,bypass ? null : cache?.transforms,resetCache);
   const session = cache?.watch;
   if (session) session.options = options;
   const previous = store.replay();

@@ -54,6 +54,7 @@
     "rattlepack",
     "rattle-darwin",
     "metro.cjs",
+    "commands.cjs",
     "src/*.rt",
     "bundle/*.cjs",
     "graph/*.cjs",
