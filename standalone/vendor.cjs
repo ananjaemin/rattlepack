@@ -38,19 +38,43 @@ function eraseTypeImports(source,filename) {
   return source;
 }
 
-function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform}) {
+// Babel's Flow and TypeScript plugins leave out class fields without a value.
+function dropFields(source,filename) {
   const ts = /\.tsx?$/.test(filename);
-  source = inlinePlatform(joinAttributes(source,filename),filename,platform);
+  const program = ts ? require('oxc-parser').parseSync(filename,source,{lang:filename.endsWith('x') ? 'tsx' : 'ts'}).program :
+    require('hermes-parser').parse(source,{sourceFilename:filename,flow:'all',babel:true}).program;
+  const visit = node=>{
+    if (/^(?:ClassProperty|PropertyDefinition)$/.test(node.type) && !node.value && !node.decorators?.length && node.key.type!=='PrivateIdentifier') {
+      source = source.slice(0,node.start)+';'+source.slice(node.start+1,node.end).replace(/[^\r\n]/g,' ')+source.slice(node.end);
+    }
+    for (const key in node) {
+      const value = key!=='loc' && node[key];
+      if (Array.isArray(value)) { for (const item of value) if (item?.type) visit(item); }
+      else if (value?.type) visit(value);
+    }
+  };
+  visit(program);
+  return source;
+}
+const emptyField = /\b_define_property(?:\._)?\(\w+,[^\n]*, void 0\)/;
+
+// `plain` describes the project's Babel configuration when it has nothing to do
+// in this file.
+function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform,plain,inputMap}) {
+  const ts = !plain?.erased && /\.tsx?$/.test(filename);
+  source = inlinePlatform(joinAttributes(source,filename),filename,platform,plain?.platform);
   const opts = {
     // A map the package ships describes its own sources, not this file.
-    filename,configFile:false,swcrc:false,sourceMaps:sourcemap,inputSourceMap:false,inlineSourcesContent:false,
+    filename,configFile:false,swcrc:false,sourceMaps:sourcemap,inputSourceMap:sourcemap && inputMap ? JSON.stringify(inputMap) : false,inlineSourcesContent:false,
     // A script keeps what strict mode forbids, such as octal numbers. SWC only
     // follows import() in modules.
-    isModule:/\bimport\s*\(/.test(source) || 'unknown',module:commonjs,minify,env:dev ? es2018 : es2020,
+    isModule:/\bimport\s*\(/.test(source) || 'unknown',module:commonjs,minify,env:dev && !plain ? es2018 : es2020,
     jsc:{
-      assumptions,
+      assumptions:plain && !plain.looseFields ? undefined : assumptions,
       parser:ts ? {syntax:'typescript',tsx:filename.endsWith('.tsx')} :
-        {syntax:'flow',all:true,jsx:true},
+        // Babel only reads f<T>(x) as Flow in Expo's files with the pragma. Types
+        // that need none go through the Hermes parser below.
+        plain && !plain.flow ? {syntax:'ecmascript',jsx:true} : {syntax:'flow',all:true,jsx:true},
       externalHelpers:!dev && !filename.includes('/@swc/helpers/'),
       // Flow only erases imports marked as types. An unused value import still
       // runs its module, as it does in Metro. Hermes release builds skip
@@ -58,7 +82,7 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform}
       transform:{react:{runtime:'automatic'},verbatimModuleSyntax:!ts,optimizer:{simplify:!dev && !minify,globals:{vars:{
         __DEV__:String(dev),'process.env.NODE_ENV':JSON.stringify(dev?'development':'production'),
       }}}},
-      minify:minify?{compress,mangle:true}:undefined,
+      minify:minify?{compress:{...compress,toplevel:true},mangle:{toplevel:true}}:undefined,
     },
   };
   let ast = expand(source,filename,codegen);
@@ -79,8 +103,12 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform}
         node.extra = {rawValue:node.value,raw:raw.replaceAll('>','&gt;').replaceAll('}','&#125;')};
       }
     });
-    const lowered = require('@babel/generator').default(ast,{sourceMaps:sourcemap,sourceFileName:filename},source);
+    const lowered = require('@babel/generator').default(ast,{sourceMaps:sourcemap,sourceFileName:filename,inputSourceMap:sourcemap ? inputMap : undefined},source);
     result = swc.transformSync(lowered.code,{...opts,inputSourceMap:sourcemap?JSON.stringify(lowered.map):false});
+  }
+  if (plain && !plain.looseFields && emptyField.test(result.code)) {
+    const rest = dropFields(source,filename);
+    if (rest!==source) return transformVendor(rest,filename,{dev,minify,sourcemap,codegen,platform,plain,inputMap});
   }
   return {code:result.code,sourcemap:result.map ? JSON.parse(result.map):undefined};
 }

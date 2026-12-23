@@ -178,8 +178,8 @@ async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchF
   const outside = unwatched([root,...watchFolders].map(dir=>fs.realpathSync(dir)));
   let work = Promise.resolve(), timer, closing = false;
   const symbols = createSymbolicator(root);
-  function compiler(platform) {
-    if (!compilers.has(platform)) compilers.set(platform,transformWorker(states.get(platform).options));
+  function compiler(platform,worker) {
+    if (!compilers.has(platform)) compilers.set(platform,transformWorker(states.get(platform).options,worker));
     return compilers.get(platform);
   }
   const mapped = platform => (file,source) => compiler(platform).transform(file,source,true);
@@ -274,11 +274,30 @@ async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchF
     work = task.catch(()=>{});
     return task;
   }
+  // Loads the plugins and lets V8 optimize them, or the first edit waits for
+  // that. An edit in between waits for one file at most.
+  function warmUp({babel,files}) {
+    const own = [...files.keys()].filter(file=>/\.[jt]sx?$/.test(file) && !file.includes('/node_modules/'));
+    let left = 8;
+    const next = ()=>{
+      const file = own.pop();
+      if (!file || !left || closing) return;
+      enqueue(async ()=>{
+        const source = await fs.promises.readFile(file,'utf8');
+        if (!/<[A-Za-z>]/.test(source)) return;
+        left--;
+        await babel.transform(file,source);
+      }).catch(()=>{}).then(next);
+    };
+    next();
+  }
   async function fresh(platform) {
-    let state;
+    let state, worker;
+    const cold = !compilers.has(platform);
     const result = await build({entry:source(platform),platform,workers,engine:'rattle',dev:true,minify:false,assets:true,
       babel,worklets,polyfills,alias,sourceExts,inlineRem,expo,ids:numbers[platform],resetCache:resetCache && !states.has(platform),
-      capture:info => { state = snapshot(info); }});
+      keep:cold && (used => { worker = used; }),
+      capture:info => { state = snapshot(info); }}).catch(async error => { await worker?.terminate(); throw error; });
     state.platform = platform;
     state.code = result.code;
     state.assets = indexAssets(result.assets);
@@ -286,10 +305,8 @@ async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchF
     state.styles = result.styles;
     states.set(platform,state);
     if (result.inputs) {
-      const cold = !compilers.has(platform);
-      state.babel = compiler(platform);
-      // Load the plugins now, or the first edit waits for them.
-      if (cold) state.babel.transform(state.main,fs.readFileSync(state.main,'utf8')).catch(()=>{});
+      state.babel = compiler(platform,worker);
+      if (cold && !worker) warmUp(state);
       for (const file of result.inputs) state.babel.inputs.add(file);
     }
     if (watch) warn(outside(state.inputs));

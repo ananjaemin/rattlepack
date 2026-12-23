@@ -124,7 +124,7 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,work
 }
 
 async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,
-                      babel,worklets,polyfills,alias,sourceExts,inlineRem,expo:enabled,ids,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
+                      babel,worklets,polyfills,alias,sourceExts,inlineRem,expo:enabled,ids,keep,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
   const start = performance.now();
   const main = fs.realpathSync(path.resolve(root,entry));
   const roots = bootstrap(root);
@@ -214,6 +214,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
       observed.add(path.dirname(file));
       return null;
     },
+    keep:babel && keep,
     worker:()=>new Worker(require.resolve('./worker.cjs'),{workerData:options}),
   });
   await Promise.all(sheets);

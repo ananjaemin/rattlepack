@@ -191,13 +191,17 @@ const blank = text=>text.replace(/[^\r\n]/g,' ');
 // Puts text at the start of an erased range and takes up its spaces.
 const over = (text,erased)=>text+blank(erased).slice(Math.min(text.length,/^ */.exec(blank(erased))[0].length));
 
-function inlinePlatform(source,filename,platform) {
+// Expo's preset replaces every `Platform` by its name alone.
+const named = node=>node.type==='Identifier' && node.name==='Platform';
+
+function inlinePlatform(source,filename,platform,rules={origin:true}) {
   if (!platform || !mentioned.test(source) || !used.test(source)) return source;
   let program;
   // The compiler reports syntax errors with their place in the file.
   try { program = parse(source,filename); } catch { return source; }
   if (!program) return source;
-  const scopes = bind(program), isPlatform = matcher(scopes,filename);
+  const scopes = bind(program), known = rules.origin && matcher(scopes,filename);
+  const isPlatform = node=>rules.name && named(node) || !!known && known(node);
   const edits = [], kept = new Set();
   const ts = /\.[cm]?tsx?$/.test(filename);
   const edit = (start,end,text)=>edits.push({start,end,text:over(text,source.slice(start,end))});

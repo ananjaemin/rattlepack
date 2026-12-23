@@ -7,6 +7,7 @@ const {es2020,commonjs,compress} = require('../transform/target.cjs');
 const {TAG,references,text} = require('./dual.cjs');
 const {check} = require('../transform/calls.cjs');
 const {inlinePlatform} = require('../transform/platform.cjs');
+const {shortcut} = require('./shortcut.cjs');
 
 // The plugin has to match the runtime that React Native loads.
 function refreshPlugin(app) {
@@ -14,8 +15,7 @@ function refreshPlugin(app) {
   catch (error) { if (error.code === 'MODULE_NOT_FOUND') return null; throw error; }
 }
 
-function transform(source,filename,options) {
-  const {root,dev,platform,minify,sourcemap,compact,expo} = options;
+function configure(filename,{root,dev,platform,sourcemap,expo}) {
   const app = createRequire(path.join(root,'package.json'));
   const babel = expo ? require(expo.babel) : app('@babel/core');
   const dependency = filename.includes('node_modules');
@@ -32,8 +32,49 @@ function transform(source,filename,options) {
     const refresh = dev && !dependency && refreshPlugin(app);
     if (refresh) config.plugins = [refresh];
   }
-  const ast = /\.[cm]?tsx?$/.test(filename) || expo && !source.includes(' @flow') ? babel.parseSync(source,config) :
-    require('hermes-parser').parse(source,{sourceFilename:filename,babel:true,flow:'all'});
+  return {babel,config};
+}
+
+const versions = new Map();
+function workletsVersion(root) {
+  if (!versions.has(root)) {
+    let version;
+    try { version = createRequire(path.join(root,'package.json'))('react-native-worklets/package.json').version; } catch {}
+    versions.set(root,version);
+  }
+  return versions.get(root);
+}
+
+// Runs only the plugins that do something in this file and leaves the rest to
+// SWC, or returns null when the file needs all of them.
+function reduce(source,filename,options) {
+  if (options.expo?.scripts.includes(filename)) return null;
+  const {babel,config} = configure(filename,options);
+  const resolved = babel.loadOptions(config);
+  const plain = shortcut(resolved,source,filename,{dev:options.dev,dependency:/[/\\]node_modules[/\\]/.test(filename),
+    workletsVersion:()=>workletsVersion(options.root)});
+  if (!plain) return null;
+  // As below, where Expo's preset does this itself.
+  if (!options.expo) plain.platform.origin = true;
+  // Printing drops the pragma.
+  plain.flow = !plain.erased && (!options.expo || source.includes(' @flow'));
+  if (!plain.plugins.length) return {source,plain};
+  const ast = parse(babel,source,filename,resolved,options);
+  const output = babel.transformFromAstSync(ast,source,{...resolved,plugins:plain.plugins});
+  if (output.metadata?.expoDomComponentReference) throw Error(DOM);
+  return {source:output.code,map:output.map,plain};
+}
+
+const DOM = "DOM components ('use dom') are not supported";
+function parse(babel,source,filename,config,{expo}) {
+  if (/\.[cm]?tsx?$/.test(filename) || expo && !source.includes(' @flow')) return babel.parseSync(source,config);
+  return require('hermes-parser').parse(source,{sourceFilename:filename,babel:true,flow:'all'});
+}
+
+function transform(source,filename,options) {
+  const {dev,platform,minify,sourcemap,compact,expo} = options;
+  const {babel,config} = configure(filename,options);
+  const ast = parse(babel,source,filename,config,options);
   const modes = new Map();
   const {imports,requires} = references(ast.program);
   for (const node of imports) {
@@ -48,7 +89,7 @@ function transform(source,filename,options) {
   }
   const output = babel.transformFromAstSync(ast,source,config);
   if (!output) throw Error('Babel ignored a required module');
-  if (output.metadata?.expoDomComponentReference) throw Error("DOM components ('use dom') are not supported");
+  if (output.metadata?.expoDomComponentReference) throw Error(DOM);
   // Expo's preset does this itself, and only for production.
   const code = expo ? output.code : inlinePlatform(output.code,filename.replace(/\.[^.]*$/,'.js'),platform);
   const result = swc.transformSync(code,{filename,configFile:false,swcrc:false,
@@ -60,4 +101,4 @@ function transform(source,filename,options) {
   check(result.code,source,filename);
   return wrap(result.code,modes,result.map ? JSON.parse(result.map) : undefined,false,compact);
 }
-module.exports = {transform};
+module.exports = {transform,reduce};
