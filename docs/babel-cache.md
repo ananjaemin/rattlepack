@@ -17,6 +17,29 @@ nested application Babel configuration, and generated Worklets. Missing Worklet
 files force regeneration. Another platform may rewrite a Worklet without
 invalidating the cache if its content is identical.
 
+## Which plugins run
+
+Most plugins of React Native's and Expo's presets lower syntax that SWC lowers as well,
+and the others have nothing to do in most files. For each file, Rattlepack asks Babel for
+the resolved configuration and then [picks the plugins](../standalone/shortcut.cjs) that
+can change this file. React Compiler, for example, needs a component or a hook, and
+`transform-remove-console` needs the word `console`. SWC compiles what they leave. A
+file that no plugin changes skips Babel.
+
+The whole configuration still runs when
+
+- the project uses a plugin, an option or an assumption that this list does not know,
+- a file has decorators, or a module that the configuration loads lazily,
+- the short way fails for any reason. Errors in your code come from Babel, too.
+
+So a plugin of your own costs speed and never gets skipped. The words that mark a worklet
+were checked against `react-native-worklets` up to 0.15. With another version, every file that
+mentions Worklets, Reanimated or Gesture Handler goes through its plugin.
+
+In Rocket.Chat and Expo's default app, the output of both ways was compared file by file. The
+differences that were read do not change what the code does. Imports that only
+types used are gone from TypeScript files, for example. The comparison is not part of the tests.
+
 ## Incremental JS watch builds
 
 Use `./rattlepack bundle index.js --watch --out ../app.js` with the output

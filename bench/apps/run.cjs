@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
 const { once } = require('node:events');
+const http = require('node:http');
 const { setTimeout: delay } = require('node:timers/promises');
 const assert = require('node:assert/strict');
 const { WebSocket } = require('ws');
@@ -73,18 +74,29 @@ function idle() {
   return Number(text.match(/([\d.]+)% idle/g).at(-1).split('%')[0]);
 }
 // Other work on the machine slows every tool, but not equally. Wait for a quiet
-// moment, and measure again if it did not last. The times play no part in that.
+// moment, and measure a part again if it did not last. The times play no part in that.
 const LIMIT = 40;
 async function quiet() {
   while (idle() < 100 - LIMIT) await delay(3000);
 }
 let discarded = 0;
 async function undisturbed(measure, name, tool) {
+  const kept = {};
   for (;;) {
-    const result = await measure(name, tool);
-    if (Object.values(result).every(({ others }) => !(others > LIMIT))) return result;
+    const { edits, ...result } = await measure(name, tool);
+    let missing = false;
+    for (const [part, value] of Object.entries(result)) {
+      if (kept[part]) continue;
+      if (value.others > LIMIT) missing = true;
+      else {
+        kept[part] = value;
+        // Made in the session that the first bundle started.
+        if (edits && part === 'cold') kept.edits = edits;
+      }
+    }
+    if (!missing) return kept;
     discarded++;
-    console.error('disturbed', name, tool, JSON.stringify(result));
+    console.error('disturbed', name, tool, JSON.stringify({ ...result, edits }));
   }
 }
 
@@ -156,10 +168,15 @@ async function release(name, tool) {
   }
 }
 
-async function get(url, options) {
-  const response = await fetch(url, options);
-  const text = await response.text();
-  if (!response.ok) throw Error(url + ' ' + response.status + ' ' + text.slice(0, 2000));
+// Not fetch: in Node 24.22 a connection that breaks while the server starts can throw outside its promise.
+async function get(url, options = {}) {
+  const request = http.get(url, { agent: false, ...options });
+  request.on('error', () => {});
+  const [response] = await once(request, 'response');
+  response.setEncoding('utf8');
+  let text = '';
+  for await (const chunk of response) text += chunk;
+  if (response.statusCode !== 200) throw Error(url + ' ' + response.statusCode + ' ' + text.slice(0, 2000));
   return text;
 }
 
@@ -194,7 +211,8 @@ async function serve(target, step) {
     for (;;) {
       if (child.exitCode !== null) throw Error(fs.readFileSync(logFile, 'utf8').slice(-3000));
       try {
-        if ((await fetch('http://' + host + '/status')).ok) break;
+        await get('http://' + host + '/status');
+        break;
       } catch {}
       if (performance.now() - start > 120000) throw Error('No server: ' + fs.readFileSync(logFile, 'utf8').slice(-3000));
       await delay(10);
@@ -280,17 +298,21 @@ async function dev(name, tool) {
 
 async function main() {
   const version = (name, id) => JSON.parse(fs.readFileSync(path.join(base, name, 'node_modules', id, 'package.json'))).version;
+  const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim();
   const report = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out)) : {
     cpu: os.cpus()[0].model,
     node: process.version,
-    revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim(),
+    revision,
     samples: [],
   };
+  assert.equal(report.revision, revision, 'OUT.json was measured with another revision');
   for (let i = 0; i < Number(rounds); i++)
     for (const name of names) {
       const { tools } = apps[name];
       for (let j = 0; j < tools.length; j++) {
         const tool = tools[(i + j) % tools.length];
+        // Go on where an interrupted run stopped.
+        if (report.samples.filter((sample) => sample.app === name && sample.tool === tool).length > i) continue;
         const sample = { app: name, rn: version(name, 'react-native'), tool, release: await undisturbed(release, name, tool), dev: await undisturbed(dev, name, tool) };
         report.samples.push(sample);
         report.discarded = (report.discarded ?? 0) + discarded;

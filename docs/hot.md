@@ -146,8 +146,8 @@ received. Reload the app if a file is still missing.
 ./rattlepack start index.js --root "$APP" --babel
 ```
 
-`--babel` runs the project's Babel configuration on every module, for builds and
-for edits. Reanimated and other apps with `react-native-worklets/plugin` need it.
+`--babel` follows the project's Babel configuration, for builds and for edits.
+Reanimated and other apps with `react-native-worklets/plugin` need it.
 React Native's React Refresh plugin is added to app code in development, as Metro
 does, so do not add it to the configuration.
 
@@ -155,9 +155,10 @@ Pass `--worklets` as well when the plugin is set to `bundleMode: true`. Every
 Worklets runtime then loads the whole bundle, including the polyfills, but
 not the app or the update client.
 
+- A file only goes through the plugins that change it, and [SWC does the rest](babel-cache.md#which-plugins-run).
 - One [worker](../hot/worker.cjs) per platform stays loaded and transforms edits
   one after another, because loading Babel for each edit would take longer than
-  the edit.
+  the edit. It is one of the workers of the first build, which has the plugins loaded.
 - A change to `babel.config.js`, a plugin, or a file that a plugin reads
   transforms the whole app again. See [what is tracked](babel-cache.md#external-inputs).
 - In bundle mode, an update reaches only the main runtime. An edit to a worklet,
