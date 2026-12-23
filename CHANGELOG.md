@@ -6,7 +6,9 @@
 - `bundle` builds [Expo apps](docs/expo.md) of SDK 58, including Expo Router. It uses
   Expo's Babel preset, `EXPO_PUBLIC_*` variables, app config and `tsconfig.json` paths.
   The default app has the same modules as with Expo's CLI on both platforms, and its
-  iOS release bundle was run on a simulator. The dev server does not support Expo yet.
+  iOS release bundle was run on a simulator.
+- `start` serves Expo apps to debug builds, with Fast Refresh. Saving an `.env` file
+  reloads the app.
 - An app that depends on `expo` is now built as an Expo app. A React Native app that
   only uses packages from Expo needs `"expo": false` in `rattlepack.json`.
 
