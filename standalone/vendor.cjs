@@ -57,7 +57,8 @@ function dropFields(source,filename) {
   visit(program);
   return source;
 }
-const emptyField = /\b_define_property(?:\._)?\(\w+,[^\n]*, void 0\)/;
+// The helper has another name in minified code.
+const emptyField = /\b_define_property(?:\._)?\(\w+,[^\n]*, void 0\)|\([\w$]+,(?:"(?:[^"\\]|\\.)*"|[\w$.]+),void 0\)/;
 
 // `plain` describes the project's Babel configuration when it has nothing to do
 // in this file.
