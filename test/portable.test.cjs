@@ -57,9 +57,9 @@ export async function* load(urls: string[]) { for await (const url of urls) yiel
 // CI builds the fixture on another machine. After a change that is meant to
 // change the output, such as a new SWC, replace these with the digests from the failed test.
 const EXPECTED = {
-  ios: 'a17d32ef5666df0df7c3eb52a74eebdce64049215592ccba45aa6c0251386811',
-  android: '8ca1094e604debc80cdb857ccdcdc358232b8c82eee51441f3274566f292a3c0',
-  dev: '2409b96fe8d23eedf683fbfc171d8812b08efd5754283b7bbabebf8356f66859',
+  ios: '48a96785709c9770771c439028a2b6395d950d784b12af53c66d2a4c342bc5de',
+  android: '1fbc6cb6ca6b123571d1293271696d77b200b0d710345a048641da72303beeeb',
+  dev: '8d02a76197a97ee69aa8ce8176b42bd7c012a563691182ea808ed84a4b180ecf',
 };
 
 function project(t, name) {

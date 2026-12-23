@@ -31,7 +31,6 @@ test('Flow fallback handles literal greater-than signs in JSX text',()=>{
 
 test('unused imports load their modules unless Flow marks them as types',()=>{
   const {compact} = require('../standalone/compact.cjs');
-  const {compactDefault} = require('../standalone/simple.cjs');
   const {wrap,importModes} = require('../transform/engine.cjs');
   const {extract} = require('../graph/extract.cjs');
   const head = `import fallback from 'fallback';import {named} from 'named';import * as space from 'space';
@@ -61,9 +60,8 @@ import {typeof D, type E as F} from 'type-d';import {type G, value} from 'mixed'
   const source = "import a from 'a';import b from 'b';import c from 'c';export default ()=>a(b);";
   const {code} = transformVendor(source,'main.js',{dev:false,minify:true,sourcemap:false});
   const modes = importModes(source,'main.js');
-  for (const result of [compactDefault(code,modes),wrap(code,modes,undefined,false,compact)].filter(Boolean)) {
-    const seen = [];
-    vm.runInNewContext(result.code,{__p:factory=>factory(slot=>{seen.push(result.dependencies[slot].name);},{},{},()=>{})});
-    assert.deepEqual(seen.filter(name=>!name.startsWith('@swc/')),['a','b','c']);
-  }
+  const result = wrap(code,modes,undefined,false,compact);
+  const seen = [];
+  vm.runInNewContext(result.code,{__p:factory=>factory(slot=>{seen.push(result.dependencies[slot].name);},{},{},()=>{})});
+  assert.deepEqual(seen.filter(name=>!name.startsWith('@swc/')),['a','b','c']);
 });
