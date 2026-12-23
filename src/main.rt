@@ -6,6 +6,7 @@ mod graph;
 mod graph_rules;
 mod inputs;
 mod link;
+mod linker;
 use std::io::{self, BufRead, Write};
 use filemap::FileMap;
 mod json;

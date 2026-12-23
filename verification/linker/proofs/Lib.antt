@@ -1,0 +1,43 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+from RattleGenerated.Prelude use inl, inr, ◌<◌, ◌≡◌, ◌⊎◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, has_some
+from Rattle.linker.crate.needs use
+    linked-returns-clause-present-goal, linked-returns-clause-unique-goal,
+    linked-returns-then-references-modules-clause-complete-goal
+
+-- Both loops ran to the end, so their invariants cover the whole lists.
+pub linked-returns-clause-unique {𝓁} : linked-returns-clause-unique-goal {𝓁}
+linked-returns-clause-unique known _ i j a b less at_i at_j =
+    known.loop-i.invariant.1 i j a b less
+      (omega (at_bound _ j at_j, known.len.ensures.value, known.loop-i-test.is)) at_i at_j
+
+pub linked-returns-clause-present {𝓁} : linked-returns-clause-present-goal {𝓁}
+linked-returns-clause-present known _ i id at_i =
+    known.loop-next.invariant.1 i id
+      (omega (at_bound _ i at_i, known.len-2.ensures.value, known.loop-next-test.is)) at_i
+
+-- The second loop refuses a reference below the next module. Had it a module, that
+-- one would be before `at`, where all are smaller, or after it, where all are larger.
+pub linked-returns-then-references-modules-clause-complete {𝓁} :
+    linked-returns-then-references-modules-clause-complete-goal {𝓁}
+linked-returns-then-references-modules-clause-complete known ascending sorted within =
+    let next = known.loop-next.next in
+    let at = known.loop-next.at in
+    let reference = has_some known.args.references.now next
+        (omega (known.len-2.ensures.value, known.loop-next-test.is)) in
+    let found = within next reference.0 reference.1 in
+    let inside = at_bound _ found.0 found.1 in
+    let passed = known.loop-next.invariant.2 sorted in
+    let cases : (found.0 < at) ⊎ (found.0 ≡ at) ⊎ (at < found.0) = omega in
+    elim cases [
+      inl before ↦ absurd (grind_qf (passed found.0 next reference.0 reference.0 before omega found.1 reference.1))
+    | inr rest ↦ elim known.after-if-at-len-2.branch [
+        inl end ↦ absurd (elim rest [
+          inl same ↦ omega (inside, end.if-at-len.is, known.len-3.ensures.value, same)
+        | inr after ↦ omega (inside, end.if-at-len.is, known.len-3.ensures.value, after) ])
+      | inr below ↦ absurd (elim rest [
+          inl same ↦ grind (same, found.1, reference.1, below.element-references.is, below.element-modules.is, below.if-references-modules.is)
+        | inr after ↦ grind (reference.1, below.element-references.is, below.if-references-modules.is,
+            ascending at found.0 below.element-modules.value reference.0 after below.element-modules.is found.1) ]) ] ]

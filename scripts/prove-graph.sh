@@ -1,5 +1,7 @@
 #!/bin/bash
-# Check the actual module compiled into graph-core as a standalone crate.
+# Check the modules with proofs that are compiled into the native binary, each as
+# a crate of its own. An argument selects one of them, graph_rules or linker.
+# PROOF_SOURCES names a changed copy of this checkout, for prove-wrong.cjs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 compiler="$PWD/.darwin/rattle-aarch64-macos"
@@ -23,12 +25,34 @@ if [[ ! -d "$source_dir" && -z ${RATTLE_SOURCE:-} ]]; then
   tar -xzf "$stage/source.tgz" --strip-components=1 -C "$stage/source"
   mv "$stage/source" ".darwin/proof-$revision"
 fi
-bash "$source_dir/tools/prove/rattle-prove" --source "$source_dir" --rattle "$compiler" \
-  --cache "${RATTLE_PROVE_CACHE:-$PWD/.darwin/proof-cache}" --work "$PWD/.darwin/graph-proof" \
-  --threads 3 --prove-only --proof graph_rules/Lib.antt=verification/proofs/Lib.antt \
-  --proof graph_rules/Reach.antt=verification/proofs/Reach.antt \
-  --proof graph_rules/Incremental.antt=verification/proofs/Incremental.antt \
-  --proof graph_rules/Resolution.antt=verification/proofs/Resolution.antt \
-  --proof graph_rules/Stream.antt=verification/proofs/Stream.antt \
-  --proof graph_rules/Reuse.antt=verification/proofs/Reuse.antt \
-  graph_rules=src/graph_rules.rt
+cache=${RATTLE_PROVE_CACHE:-$PWD/.darwin/proof-cache}
+prover="$source_dir/tools/prove/rattle-prove"
+if [[ -z ${PROVE_LIBRARY:-} ]]; then
+  # The linker uses Rattle's core library. Its own proofs come from the same archive.
+  # Checking them again takes about 9 GB of memory, so only read its contracts.
+  mkdir -p "$cache"
+  sed -E 's/^  run "\$name" (theorem|typing) /  [ "$(get "$name" library)" = 1 ] || &/' "$prover" > "$cache/rattle-prove"
+  [[ $(diff "$prover" "$cache/rattle-prove" | grep -c '^>') == 2 ]] || { echo 'Unexpected prover' >&2; exit 1; }
+  prover="$cache/rattle-prove"
+else
+  cache="$cache/library"
+fi
+sources=${PROOF_SOURCES:-$PWD}
+only=${1:-}
+arguments=() crates=()
+if [[ $only != linker ]]; then
+  for file in "$sources"/verification/proofs/*.antt; do
+    arguments+=(--proof "graph_rules/${file##*/}=$file")
+  done
+  crates+=("graph_rules=$sources/src/graph_rules.rt")
+fi
+if [[ $only != graph_rules ]]; then
+  for file in "$sources"/verification/linker/proofs/*.antt; do
+    arguments+=(--proof "linker/${file##*/}=$file")
+  done
+  arguments+=(--spec "linker/Lib.antt=$sources/verification/linker/specs/Lib.antt")
+  crates+=("linker=$sources/src/linker.rt,core")
+fi
+bash "$prover" --source "$source_dir" --rattle "$compiler" --cache "$cache" \
+  --work "${PROOF_WORK:-$PWD/.darwin/graph-proof}" --threads "${PROOF_THREADS:-3}" --prove-only \
+  "${arguments[@]}" "${crates[@]}"

@@ -1,0 +1,13 @@
+from RattleGenerated.Prelude use List, Some, ℕ, ℤ, ◌<◌, ◌<ℤ◌, ◌≡◌, ◌≤ℤ◌
+from native.List use get_elem?
+
+-- Each ID is larger than all before it, so none occurs twice.
+abbrev pub Ascending : List ℤ → Type 0
+Ascending ids = (i j : ℕ) (a b : ℤ) → i < j → get_elem? ids i ≡ Some a → get_elem? ids j ≡ Some b → a <ℤ b
+
+-- IDs may repeat here.
+abbrev pub Sorted : List ℤ → Type 0
+Sorted ids = (i j : ℕ) (a b : ℤ) → i < j → get_elem? ids i ≡ Some a → get_elem? ids j ≡ Some b → a ≤ℤ b
+
+abbrev pub Within : List ℤ → List ℤ → Type 0
+Within some ids = (i : ℕ) (id : ℤ) → get_elem? some i ≡ Some id → (j : ℕ) × (get_elem? ids j ≡ Some id)

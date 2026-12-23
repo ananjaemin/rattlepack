@@ -75,9 +75,27 @@ discharge these obligations for all representable inputs.
 These functions are total under their contracts. The driver runs interface,
 contracts, theorem and typing with `--prove-only`. Inspect `.darwin/graph-proof/graph_rules.theorem`
 and `.darwin/graph-proof/graph_rules.typing` after a successful run.
-As a negative control, changing the `id < count` branch to return `id`
-in a disposable copy breaks coverage and monotonicity for count 1, ID 0,
-limit 1.
+`npm run prove:wrong` breaks these files on purpose, one change at a time,
+and fails if the checker accepts one of the broken copies.
+
+## Rattle proof for the linker
+
+`linked` in [linker.rt](../src/linker.rt) decides whether a bundle is complete.
+It takes the module IDs and the references, both sorted. Its
+[proofs](../verification/linker/proofs/Lib.antt) use loop invariants from
+[Invariants.antt](../verification/linker/proofs/Invariants.antt).
+
+- If it accepts, the IDs are strictly ascending, so none occurs twice, and
+  every reference is one of the IDs. This holds for any two lists, also if the
+  caller did not sort them.
+- If the lists are sorted and nothing is missing or repeated, it accepts.
+
+The caller reads the IDs from JavaScript and sorts them. That part has tests only.
+The proof uses the contracts of Rattle's core library, for example that `len`
+returns the length of a slice. `PROVE_LIBRARY=1 npm run prove:graph` also checks
+the proofs of that library again, which takes about 9 GB of memory.
+
+[What is proved, and what is not](proofs.md) lists every assumption.
 
 The same theorem step checks the [reachability and reverse invalidation
 proof](reach-proof.md) for valid, drained traversal traces and the

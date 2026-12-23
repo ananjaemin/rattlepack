@@ -1,21 +1,22 @@
 // Plan the layout of a bundle. Only numbers cross the pipe, so the time does not
 // depend on how much code the app has. The caller copies the code.
-use std::collections::BTreeSet;
 use std::io::{self, Read, Write};
+use crate::linker::linked;
+
+fn sorted(line: &str) -> Option<Vec<i64>> {
+    let mut ids = Vec::new();
+    for id in line.split(' ') { ids.push(id.parse::<i64>().ok()?); }
+    ids.sort_unstable();
+    Some(ids)
+}
 
 // The first line has every ID that the bundle refers to. The second one has the
 // modules. The answer is every module once, in the order of the bundle.
 fn order(input: &str) -> Option<String> {
     let mut lines = input.lines();
-    let references = lines.next()?;
-    let mut modules = BTreeSet::new();
-    for id in lines.next()?.split(' ') {
-        if !modules.insert(id.parse::<i64>().ok()?) { return None; }
-    }
-    if lines.next().is_some() { return None; }
-    for id in references.split(' ') {
-        if !modules.contains(&id.parse::<i64>().ok()?) { return None; }
-    }
+    let references = sorted(lines.next()?)?;
+    let modules = sorted(lines.next()?)?;
+    if lines.next().is_some() || !linked(&modules, &references) { return None; }
     let mut output = String::new();
     for id in modules {
         output.push_str(&id.to_string());
