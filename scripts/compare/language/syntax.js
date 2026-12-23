@@ -33,10 +33,16 @@ test('iterators close',()=>{
 test('destructuring',()=>{
   const order = [];
   const take = (name,value)=>{ order.push(name); return value; };
-  const {a = take('a',1),b:{c = take('c',2),...rest} = {d:4,e:5},[take('key','x')]:x = null,...others} =
+  const {a = take('a',1),b:{c = take('c',2),...rest} = {d:4,e:5},['x']:x = null,...others} =
     {x:undefined,y:6,z:null,[Symbol.iterator]:1};
   const [p,,q = 9,...tail] = 'ab😀d';
   return [a,c,rest,x,others,p,q,tail,order];
+});
+test('order of computed keys',()=>{
+  const order = [];
+  const take = (name,value)=>{ order.push(name); return value; };
+  const {a = take('a',1),[take('key','x')]:x,...others} = {x:2,y:3};
+  return [a,x,others,order];
 });
 test('destructuring nothing',()=>{ const {a} = null; return a; });
 test('spread',()=>{

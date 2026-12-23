@@ -42,6 +42,8 @@
   [What is proved, and what is not](docs/proofs.md) lists the rest.
 - The npm package contains the native binary. `setup` no longer downloads a compiler, and
   you can leave it out. `setup --from-source` still builds the binary on your Mac.
+- The [supported versions](docs/support.md) are the two newest minors of React Native. A
+  weekly workflow tests them and the nightly version.
 - `--watch` compiles only the edited modules with `--map`, `--assets` and `--hbc` too.
 - Add `--hbc-map FILE`, a source map for the bytecode from `--hbc`. It is the same as
   from React Native's `compose-source-maps.js`.

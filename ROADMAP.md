@@ -143,8 +143,8 @@ iOS and Android.
   compiler download from `setup`.
 - [ ] Drop `setup` from the install steps in the READMEs once a version with the
   binary is on npm.
-- [ ] Test each new React Native minor and publish a support window. CI covers
-  only RN 0.89.1 on Node 24 today.
+- [x] Test each new React Native minor and publish [a support window](docs/support.md).
+  A weekly workflow covers the previous, the latest and the nightly version.
 - [x] Add a [security policy](SECURITY.md).
 - [ ] Have three outside projects use it for a release cycle.
 

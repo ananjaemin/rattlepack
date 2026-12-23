@@ -32,14 +32,15 @@ fi
 app="$work/app"
 
 # React Native publishes the Hermes it ships for macOS too.
-hermes=260318099.0.9
-if [[ $(node -p "require('$app/node_modules/hermes-compiler/package.json').version") != "$hermes" ]]; then
-  echo "React Native ships another Hermes now. Update the version and checksum in $0" >&2
-  exit 1
-fi
+hermes=$(node -p "require('$app/node_modules/hermes-compiler/package.json').version")
+case $hermes in
+  260318099.0.5) checksum=4e137490ffdf5b145bd629c5cabdfe9aee54573308d7c357bc3300ac78d64507 ;;
+  260318099.0.9) checksum=41d2afb0a90a6c2acdf70951323ff95251bfdbfdee2165b5bd907dad2e9b2219 ;;
+  *) echo "React Native ships Hermes $hermes now. Add its checksum to $0" >&2; exit 1 ;;
+esac
 curl -fsSL --retry 3 -o "$work/hermes.tgz" \
   "https://repo1.maven.org/maven2/com/facebook/hermes/hermes-ios/$hermes/hermes-ios-$hermes-hermes-ios-release.tar.gz"
-echo "41d2afb0a90a6c2acdf70951323ff95251bfdbfdee2165b5bd907dad2e9b2219  $work/hermes.tgz" | shasum -a 256 -c - >/dev/null
+echo "$checksum  $work/hermes.tgz" | shasum -a 256 -c - >/dev/null
 tar -xzf "$work/hermes.tgz" -C "$work" ./destroot/include ./destroot/Library/Frameworks/macosx/hermesvm.framework
 frameworks="$work/destroot/Library/Frameworks/macosx"
 jsi="$app/node_modules/react-native/ReactCommon/jsi"

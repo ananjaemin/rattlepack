@@ -210,7 +210,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 | 原生核心 | [CLI、解析器和 FileMap](docs/reference.md) · [依赖图不变量与证明](docs/invariants.md) |
 | 增量构建 | [常驻进程与增量更新](graph/daemon.md) · [多目录监听](docs/watch.md) · [Babel 缓存](docs/babel-cache.md) |
 | 更多基准测试 | [解析器](bench/README.md) · [依赖图](bench/graph.md) · [增量更新](bench/incremental.md) · [10 万节点规模测试](bench/scale.md) |
-| 兼容性 | [代码转换与 HMR](docs/hot.md) · [与 Metro 的差异](docs/metro.md) · [第三方库](docs/compatibility.md) · [打包对比](bench/bundle.md) |
+| 兼容性 | [支持的版本](docs/support.md) · [代码转换与 HMR](docs/hot.md) · [与 Metro 的差异](docs/metro.md) · [第三方库](docs/compatibility.md) · [打包对比](bench/bundle.md) |
 | 项目 | [发行说明](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) |
 
 ## 从源码开发

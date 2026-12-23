@@ -55,7 +55,7 @@ The RN smoke test downloads a disposable community template, installs its
 dependencies with lifecycle scripts disabled, emits iOS and Android assets,
 compiles the JavaScript with Hermes, compares compatibility output with Metro,
 then verifies an edit with a warm cache. It removes its temporary app on exit.
-The template version is pinned. Its transitive dependencies may change.
+The template version is pinned, and [`RN_VERSION`](docs/support.md) selects another. Its transitive dependencies may change.
 
 `scripts/device/run.sh ios` and `scripts/device/run.sh android` run the template
 on a real runtime. They launch a release build, then a development build that is

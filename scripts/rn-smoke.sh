@@ -1,11 +1,16 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Any version or tag of the community template. "previous" is the minor before latest.
+version=${RN_VERSION:-0.89.1}
+if [[ $version == previous ]]; then
+  version=$(npm view @react-native-community/template@latest version | awk -F. '{print $1 "." $2-1}')
+fi
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 (
   cd "$fixture"
-  archive=$(npm pack --silent @react-native-community/template@0.89.1)
+  archive=$(npm pack --silent @react-native-community/template@"$version")
   tar -xzf "$archive"
   cd package/template
   npm install --ignore-scripts --no-audit --no-fund
@@ -21,6 +26,7 @@ for platform in ios android; do
   test -s "$fixture/$platform.hbc"
   test -n "$(find "$fixture/$platform-assets" -type f -print -quit)"
 done
+node -p '"React Native "+require(process.argv[1]).version' "$app/node_modules/react-native/package.json"
 RATTLEPACK_RN_ROOT="$app" node --test test/hot-runtime.test.cjs
 node scripts/check-rn.cjs "$fixture"
 scripts/compare/run.sh --app "$app"

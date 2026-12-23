@@ -25,6 +25,8 @@ Native views, layout and timing are not covered, because nothing is drawn.
 - `process.env.NODE_ENV` is replaced even where `process` is a local variable.
 - A function declared in a block stays in the block. Babel makes it visible in the
   whole function, in development only.
+- With React Native 0.88, Babel evaluates the computed keys of a destructuring that has
+  a rest property before the defaults. Here they run in the order of the code.
 - In minified builds, a constant that is read before its line ran can already have
   its value. Functions and classes have other names, as with any minifier.
 - The module that `require.resolveWeak` names is in the bundle, but does not run.
