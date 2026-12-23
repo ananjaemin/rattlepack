@@ -8,6 +8,7 @@ const {es2018,es2020,assumptions,commonjs,compress} = require('./target.cjs');
 const {check,contexts,weakCall} = require('./calls.cjs');
 const {joinAttributes} = require('./attributes.cjs');
 const {inlinePlatform} = require('./platform.cjs');
+const {called} = require('./erase.cjs');
 
 // Static module metadata avoids materializing the TypeScript AST for the
 // common ESM case. Keep the scope-aware extractor for handwritten CommonJS.
@@ -44,7 +45,12 @@ function language(file) {
 function emittedNames(code,handwritten,parsed) {
   if (!code.includes('require')) return [];
   if (handwritten) return [...new Set(extract(code,'output.js').map(edge=>edge.request))];
-  parsed ??= parseSync('output.js',code);
+  const known = !parsed && called(code);
+  if (known) return [...known];
+  return parsedNames(parsed ?? parseSync('output.js',code));
+}
+
+function parsedNames(parsed) {
   if (parsed.errors.length) throw Error(parsed.errors[0].message);
   const names = new Set();
   new Visitor({CallExpression(node) {
@@ -108,4 +114,4 @@ function wrap(source,modes,sourcemap,handwritten=false,compact) {
   return {code, dependencies, sourcemap};
 }
 
-module.exports = {compile, decode, wrap, importModes};
+module.exports = {compile, decode, wrap, importModes, parsedNames};

@@ -4,14 +4,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {extract} = require('../../graph/extract.cjs');
 const {parseFlow} = require('../../transform/flow.cjs');
-const {eraseTypeImports,required} = require('../../transform/erase.cjs');
+const {parseSync} = require('oxc-parser');
+const {parsedNames} = require('../../transform/engine.cjs');
+const {eraseTypeImports,required,called} = require('../../transform/erase.cjs');
 const {inlinePlatform,inlineText} = require('../../transform/platform.cjs');
 
 // What the compiler reads off the text of a file has to be what the parsers
 // find. Checks that for every file of an installed app's React Native, and the
-// names that a file requires for all of its packages.
+// names that a file requires for all of its packages, most of them compiled.
 const modules = path.resolve(process.argv[2],'node_modules');
-const counts = {required:[0,0],platform:[0,0],types:[0,0]};
+const counts = {required:[0,0],called:[0,0],platform:[0,0],types:[0,0]};
 const parsed = call=>{ try { return call(); } catch { return null; } };
 
 function count(name,known) {
@@ -28,6 +30,10 @@ for (const name of fs.readdirSync(modules,{recursive:true})) {
     const names = required(source);
     const edges = count('required',names) && parsed(()=>extract(source,file));
     for (const {request,mode} of edges ?? []) assert.equal(names.has(request),mode==='require',file+' '+request);
+  } else if (/\brequire\b/.test(source)) {
+    const names = called(source);
+    const known = count('called',names) && parsed(()=>parsedNames(parseSync('output.js',source)));
+    if (known) assert.deepEqual([...names],known,file);
   }
   if (!/^(?:react-native|@react-native\/[^/]+)\//.test(name)) continue;
   for (const platform of ['ios','android']) {

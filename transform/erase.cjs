@@ -105,4 +105,32 @@ function required(source) {
   }
   return names;
 }
-module.exports = {inside,commented,eraseTypeImports,eraseComponentTypes,required};
+
+// The names in the require() calls of compiled code, which has one statement on
+// a line, or null when only the parser can tell. A wrong name would be a module
+// that nobody asked for, so nothing before it on the line may be unclear.
+const call = /\brequire\b(?:\((?:"([^"\\\r\n]*)"|'([^'\\\r\n]*)')\))?/g;
+const closed = /"[^"\\]*"|'[^'\\]*'|\/\*.*?\*\//g;
+const LINE = 1000;
+
+function called(code) {
+  // The start of a comment that looks like all of it, and an escaped letter.
+  if (/\/\*\/|\\u(?:00|\{0*)[67]/.test(code)) return null;
+  const names = new Set();
+  const tick = code.indexOf('`');
+  let last = 0;
+  for (const {index,1:double,2:single} of code.matchAll(call)) {
+    const name = double ?? single;
+    const start = code.lastIndexOf('\n',index-1)+1;
+    const between = code.slice(last,index);
+    last = index;
+    if (tick>=0 && tick<index || between.lastIndexOf('/*')>between.lastIndexOf('*/') ||
+        index-start>LINE || /\\\r?\n$/.test(code.slice(Math.max(0,start-3),start))) return null;
+    const before = code.slice(start,index);
+    if (/^\s*\/\/.*$/.test(before)) continue;
+    if (name===undefined || /["'/]/.test(before.replace(closed,'')) || /(?:[.$\u0080-\uffff]|\bnew)\s*$/.test(before)) return null;
+    names.add(name);
+  }
+  return names;
+}
+module.exports = {inside,commented,eraseTypeImports,eraseComponentTypes,required,called};
