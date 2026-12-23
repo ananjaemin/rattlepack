@@ -5,10 +5,6 @@ const {joinAttributes} = require('../transform/attributes.cjs');
 const {inlinePlatform} = require('../transform/platform.cjs');
 const {es2018,es2020,assumptions,commonjs,compress} = require('../transform/target.cjs');
 
-// The standalone socket owns updates. The native bridge still calls these
-// methods during bootstrap even when the Metro client is not installed.
-const bridge = 'const noop=function(){};module.exports={__esModule:true,default:{setup:noop,enable:noop,disable:noop,registerBundle:noop,log:noop}};';
-
 function lowerEnums(ast) {
   const t = require('@babel/types');
   for (const stmt of ast.program.body) {
@@ -43,7 +39,6 @@ function eraseTypeImports(source,filename) {
 }
 
 function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform}) {
-  if (filename.endsWith('/react-native/Libraries/Utilities/HMRClient.js')) return {code:bridge};
   const ts = /\.tsx?$/.test(filename);
   source = inlinePlatform(joinAttributes(source,filename),filename,platform);
   const opts = {
@@ -89,4 +84,4 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform}
   }
   return {code:result.code,sourcemap:result.map ? JSON.parse(result.map):undefined};
 }
-module.exports = {transformVendor,bridge};
+module.exports = {transformVendor};

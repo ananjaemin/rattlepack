@@ -12,6 +12,7 @@ const {readConfig} = require('../bundle/config.cjs');
 const {bundle} = require('../bundle/index.cjs');
 const {incremental} = require('../bundle/incremental.cjs');
 const {discover} = require('../graph/index.cjs');
+const {router} = require('../standalone/expo.cjs');
 
 function project(t,files) {
   const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'rp-config-')));
@@ -51,7 +52,7 @@ test('a setting that would have no effect is an error',t=>{
     [[],/expects an object/],
     [{aliases:{}},/unknown setting "aliases"\. Expected alias, sourceExts, watchFolders, polyfills, inlineRem, expo/],
     [{alias:['@']},/alias expects an object/],
-    [{alias:{'@':1}},/"@" expects a path or a package/],
+    [{alias:{'@':1}},/"@" expects a path, a package or false/],
     [{alias:{'@/*':'./src/*'}},/"@\/\*" is a name, without/],
     [{alias:{'./a':'./b'}},/Only names can be replaced/],
     [{sourceExts:'js'},/sourceExts expects names/],
@@ -104,6 +105,27 @@ test('aliases replace whole names in every kind of import',async t=>{
   const next = await bundle(settings({'@':'./src','@/deep':'./lib',$env:'./config/dev.js',old:'fresh'}));
   assert.equal(execute(next.code),'a,longest,dev,1,fresh,sub,pkg,image2');
   await assert.rejects(bundle(options),/Cannot resolve "?@\/a/);
+});
+
+test('an alias set to false leaves a package out',async t=>{
+  const {root,write,options} = project(t,{
+    'index.js':'globalThis.answer=0;',
+    'src/a.js':`import fallback, * as all from 'tool'; import {on} from 'tool/deep/part'; import kept from 'toolbox';
+      globalThis.answer=[typeof fallback,Object.keys(all).length,typeof on,JSON.stringify(require('@tool/ui')),kept].join();`,
+    // Building this file would fail.
+    'node_modules/tool/index.js':'require("tty");',
+    'node_modules/toolbox/index.js':'module.exports="kept";',
+    'rattlepack.json':{alias:{tool:false,'@tool':false}}});
+  const settings = {...options,alias:readConfig(root).alias};
+  const watch = incremental(settings);
+  t.after(()=>watch.close());
+  await watch.build();
+  await delay(5);
+  const edited = await watch.build(new Set([write('index.js','import "./src/a";')]));
+  assert.equal(execute(String(edited.code)),'object,1,undefined,{},kept');
+  assert.equal(String(edited.code),String((await bundle({...settings,cacheDir:false})).code));
+  const expo = {linked:{tool:root},fallbacks:[]};
+  assert.deepEqual(router(root,settings.alias,expo,true)(path.join(root,'index.js'),'tool/deep'),[]);
 });
 
 test('extensions are tried in the order Metro tries them',async t=>{

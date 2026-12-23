@@ -91,8 +91,9 @@ for (const dev of [false,true]) {
       'index.js':'import * as hmr from "expo/build/async-require/hmr"; globalThis.log.push("entry"); globalThis.answer=typeof hmr.default.setup;'});
     const {answer,log} = execute(await build({dev}));
     assert.deepEqual(log,['console','guard','streams','setup','winter','runtime','entry']);
-    // Our own client applies the updates.
+    // Our own client applies the updates, also in an app that only uses packages from Expo.
     assert.equal(answer,'function');
+    for (const babel of [false,true]) assert.equal(execute(await build({dev,expo:false,babel})).answer,'function');
   });
 
   test('public variables come from the .env files and secrets stay out with dev '+dev,async t=>{

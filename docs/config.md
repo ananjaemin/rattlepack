@@ -6,7 +6,7 @@ optional, and paths start at the app root.
 
 ```json
 {
-  "alias": {"@": "./src", "$env": "./config/production.ts", "old-package": "new-package"},
+  "alias": {"@": "./src", "$env": "./config/production.ts", "old-package": "new-package", "storybook": false},
   "sourceExts": ["js", "jsx", "json", "ts", "tsx", "mjs"],
   "watchFolders": ["../../packages"],
   "polyfills": ["./polyfills/intl.js"]
@@ -27,6 +27,11 @@ the file, so the `exports` of a package there do not apply.
 Aliases come before `node_modules`, and also apply to imports inside packages. They
 work with `import`, `require()`, `import()` and images. Relative imports are never
 replaced.
+
+`false` replaces a package and everything below it with an empty module, as in the
+`react-native` field of a `package.json`. An app whose Metro configuration has
+Storybook's `onDisabledRemoveStorybook` needs `"storybook": false` and
+`"@storybook": false`.
 
 An app that only runs its Babel configuration for `babel-plugin-module-resolver` can
 move the aliases here and leave out `--babel`. TypeScript and Jest need their own

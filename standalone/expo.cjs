@@ -171,7 +171,7 @@ function defaultEntry(root,platform) {
 // Which places to look for a request, in order. None means an empty module.
 function router(root,alias,expo,dev) {
   const rename = aliases(alias);
-  const direct = (from,request)=>[{from,request}];
+  const direct = (from,request)=>request===undefined ? [] : [{from,request}];
   if (!expo) return (origin,request)=>direct(origin,rename(request));
   const below = (request,name)=>request===name || request.startsWith(name+'/');
   const home = path.join(root,'package.json');
@@ -206,7 +206,6 @@ function router(root,alias,expo,dev) {
 
 // Files whose content Expo generates or leaves out of an app.
 function replace(file,source,{root,dev,platform,expo}) {
-  if (file.endsWith('/expo/build/async-require/hmr.js')) return require('./vendor.cjs').bridge;
   if (/\.(s?css|sass)$/.test(file))
     return /\.module(\.(native|ios|android|web))?\.(css|s[ac]ss)$/.test(file) ? 'module.exports={ unstable_styles: {} };' : '';
   const relative = path.relative(root,file);
