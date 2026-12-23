@@ -48,6 +48,17 @@ test('README watch tables and chart match the recorded benchmark runs',()=>{
   }
 });
 
+test('README and report tables match the recorded builds of real apps',()=>{
+  const {samples} = require('../bench/apps/results.json');
+  const {report,cells} = require('../bench/apps/summary.cjs');
+  assert.ok(fs.readFileSync(path.join(root,'bench/apps/README.md'),'utf8').includes(report(samples)));
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(root,file),'utf8');
+    for (const app of ['template','expo','rocket']) for (const row of ['cold','edited','devWarm','update'])
+      assert.ok(text.includes(`| ${cells(samples,app,row)} |`),file+' '+app+' '+row);
+  }
+});
+
 test('Babel benchmark reports measured medians and unchanged snapshot replays',()=>{
   const {platforms} = require('../bench/babel-speed.json');
   const report = fs.readFileSync(path.join(root,'bench/babel-speed.md'),'utf8');

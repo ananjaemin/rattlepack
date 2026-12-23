@@ -79,19 +79,32 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 测试环境为 M1 Max、React Native 0.88.2 和 Node 24.22.1。Rattlepack 和 Metro 使用 3 个 worker，Re.Pack 使用默认设置。不包括首次构建、HMR、Hermes 和设备刷新。Metro 各次运行的耗时波动较大。 [全部数据与复现方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
 
-### 大型真实应用 Rocket.Chat
+### 真实应用
 
-真实应用需要处理更多代码，差距会缩小。以下是在同一台 Mac 上构建完整 [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) 生产 JS 的结果。
+在 iOS 上测量了 React Native 模板、Expo 默认应用和包含 5,922 个模块的 [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) 的发布构建和开发服务器。Metro + SWC 是使用 [react-native-swc](https://github.com/oblador/react-native-swc) 的 Metro，用来显示仅替换 Babel 的效果。
 
-| 构建 | Rattlepack | Metro | 相比 Metro |
+| 应用和任务 | Rattlepack | Metro | Metro + SWC |
 |---|---:|---:|---:|
-| 无变更重新构建 · iOS | **230 ms** | 9,816 ms | 43× |
-| 无变更重新构建 · Android | **218 ms** | 7,894 ms | 36× |
-| watch 模式下修改代码 · iOS | **12.7 ms** | 83.9 ms | 6.6× |
-| watch 模式下修改代码 · Android | **13.5 ms** | 77.9 ms | 5.8× |
-| 首次导入大型包 | **1,951 ms** | 3,887 ms | 2.0× |
+| 模板 · 发布构建，无缓存 | **1,179 ms** | 3,210 ms | 1,711 ms |
+| 模板 · 修改后的发布构建 | **447 ms** | 1,111 ms | 994 ms |
+| 模板 · 启动开发服务器，有缓存 | **431 ms** | 1,134 ms | 1,177 ms |
+| 模板 · 保存到 HMR 更新 | **4.2 ms** | 111 ms | 105 ms |
+| Expo · 发布构建，无缓存 | 4,197 ms | 9,929 ms | **3,090 ms** |
+| Expo · 修改后的发布构建 | **781 ms** | 1,889 ms | 1,859 ms |
+| Expo · 启动开发服务器，有缓存 | **405 ms** | 1,421 ms | 1,303 ms |
+| Expo · 保存到 HMR 更新 | **25.9 ms** | 102 ms | 92 ms |
+| Rocket.Chat · 发布构建，无缓存 | **18,901 ms** | 20,953 ms | – |
+| Rocket.Chat · 修改后的发布构建 | **1,403 ms** | 3,941 ms | – |
+| Rocket.Chat · 启动开发服务器，有缓存 | **800 ms** | 4,443 ms | – |
+| Rocket.Chat · 保存到 HMR 更新 | **106 ms** | 230 ms | – |
 
-重新构建为有缓存时启动 3 次新进程的中位数，修改代码为 20 次保存的中位数。最后一行是在 iOS 和 Android 上导入 lodash-es、date-fns 和 ramda 共 30 次的平均值。watch 相关项目从检测到变更后开始计时。以上数据均使用 0.5.0-alpha.1 之前的版本，在同时运行其他任务的机器上测得。 [重新构建的测量方法](bench/babel-speed.md) · [watch 的测量方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
+以上为当前 `main` 分支在同时运行其他任务的 M1 Max 上测量 5 次的中位数。发布构建包含 source map 和资源，不包含 Hermes。开发服务器计时到收到第一个包为止，HMR 计时到客户端收到更新为止。
+
+- **首次构建的大部分时间用于 Babel。** Rattlepack 会照常运行 Expo 和 Rocket.Chat 的 Babel 插件，因此无缓存时差距较小。
+- **无缓存构建 Expo 时，Metro + SWC 更快。** 但它不运行该应用启用的 React Compiler，也无法构建 Rocket.Chat。
+- **启动开发服务器后的第一次保存，Rattlepack 更慢。** Expo 为 138 ms（Metro 为 106 ms），Rocket.Chat 为 244 ms（Metro 为 219 ms）。表中是之后各次保存的结果。
+
+[全部结果、内存和测量方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/apps) · 以前的测量：[重新构建](bench/babel-speed.md)、[watch 模式](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
 ### 包大小
 

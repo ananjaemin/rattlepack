@@ -26,8 +26,12 @@
   longer causes any work. [What is reused and why it is safe](docs/reuse-proof.md)
 - Linking and writing the source map take a fifth of the time, because the module code
   is no longer sent to the native linker.
+- The dev server of a large app starts much faster with a warm cache. Rocket.Chat has its
+  first bundle after 0.8 s instead of 4.2 s.
 - Caches of more than 128 MiB are saved too, up to 1 GiB. Large apps used to start from
   nothing every time.
+- Add [benchmarks of three real apps](https://github.com/ananjaemin/rattlepack/tree/main/bench/apps)
+  with Metro and Metro + SWC.
 - Add a [compatibility table](docs/compatibility.md) for 40 packages, from comparing a screen of
   each with Metro on both platforms.
 

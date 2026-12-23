@@ -79,19 +79,32 @@ Time from saving a file to the minified iOS bundle on disk, including file watch
 
 Measured on an M1 Max with React Native 0.88.2 and Node 24.22.1. Rattlepack and Metro used three workers, and Re.Pack used its defaults. Initial builds, HMR, Hermes and device refresh are excluded. Metro times varied widely between runs. [All samples and how to reproduce them](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
 
-### Rocket.Chat, a large production app
+### Real apps
 
-The gap is smaller when a real app has more work to do. These runs build the full [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) production JS on the same Mac.
+Release builds and the dev server on iOS for the React Native template, Expo’s default app and [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) with 5,922 modules. Metro + SWC is Metro with [react-native-swc](https://github.com/oblador/react-native-swc), which shows how much comes from replacing Babel alone.
 
-| Build | Rattlepack | Metro | vs Metro |
+| App and task | Rattlepack | Metro | Metro + SWC |
 |---|---:|---:|---:|
-| Rebuild with no changes · iOS | **230 ms** | 9,816 ms | 43× |
-| Rebuild with no changes · Android | **218 ms** | 7,894 ms | 36× |
-| Edit in watch mode · iOS | **12.7 ms** | 83.9 ms | 6.6× |
-| Edit in watch mode · Android | **13.5 ms** | 77.9 ms | 5.8× |
-| First import of a large package | **1,951 ms** | 3,887 ms | 2.0× |
+| Template · release, empty cache | **1,179 ms** | 3,210 ms | 1,711 ms |
+| Template · release after an edit | **447 ms** | 1,111 ms | 994 ms |
+| Template · dev server start, warm cache | **431 ms** | 1,134 ms | 1,177 ms |
+| Template · save to HMR update | **4.2 ms** | 111 ms | 105 ms |
+| Expo · release, empty cache | 4,197 ms | 9,929 ms | **3,090 ms** |
+| Expo · release after an edit | **781 ms** | 1,889 ms | 1,859 ms |
+| Expo · dev server start, warm cache | **405 ms** | 1,421 ms | 1,303 ms |
+| Expo · save to HMR update | **25.9 ms** | 102 ms | 92 ms |
+| Rocket.Chat · release, empty cache | **18,901 ms** | 20,953 ms | – |
+| Rocket.Chat · release after an edit | **1,403 ms** | 3,941 ms | – |
+| Rocket.Chat · dev server start, warm cache | **800 ms** | 4,443 ms | – |
+| Rocket.Chat · save to HMR update | **106 ms** | 230 ms | – |
 
-Rebuilds are medians of three fresh processes with warm caches. Edits are medians of 20 saves. The package row is the mean of 30 imports of lodash-es, date-fns and ramda across iOS and Android. The two watch rows start timing after the change is detected. All were measured before 0.5.0-alpha.1 on a shared machine. [Rebuild method](bench/babel-speed.md) · [Watch method](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
+Medians of five rounds with the current `main` branch on a shared M1 Max. A release includes the source map and assets, but not Hermes. The dev server row ends with the first bundle, and HMR ends when the client receives the update.
+
+- **Most of a first build is Babel.** Rattlepack runs the Babel plugins of Expo and Rocket.Chat, so an empty cache gains less there.
+- **Metro + SWC is faster for Expo with an empty cache.** It leaves out React Compiler, which the app turns on. It cannot build Rocket.Chat.
+- **The first save in a dev session takes longer** with Rattlepack for Expo (138 ms, Metro 106 ms) and Rocket.Chat (244 ms, Metro 219 ms). The table has the saves after it.
+
+[All results, memory and method](https://github.com/ananjaemin/rattlepack/tree/main/bench/apps) · Older runs: [rebuilds](bench/babel-speed.md), [watch mode](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
 ### Bundle size
 
