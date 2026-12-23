@@ -7,7 +7,14 @@ const { Worker } = require('node:worker_threads');
 const { expand, linkWatch, reindex, createResolver } = require('./relink.cjs');
 const { bundle } = require('./index.cjs');
 const { TransformCache } = require('./cache.cjs');
+const { indexedMap } = require('./sources.cjs');
 const { named } = require('../graph/index.cjs');
+
+// Kept once per module, and copied into every map.
+function bytes(output) {
+  if (output.section) output.section = Buffer.from(output.section);
+  return output;
+}
 
 // Only a serialized watch session with a complete batch of changed paths can
 // skip discovery. The disk snapshot always remains the last fully linked build.
@@ -30,6 +37,16 @@ function incremental(options, { reuseOutput = false } = {}) {
     layout = null;
     const workers = session.pool.splice(0);
     await Promise.all([resolver.close(), ...workers.map((w) => w.terminate())]);
+  }
+
+  // The section of each module is kept, so only their lines are counted again.
+  function mapped({ line, files, found }) {
+    if (!options.sourceMap) return undefined;
+    return indexedMap(
+      session.options.root,
+      line,
+      files.map((file) => found.get(file)),
+    );
   }
 
   async function full() {
@@ -59,7 +76,7 @@ function incremental(options, { reuseOutput = false } = {}) {
   }
 
   async function install(result, capture, found, inputs) {
-    const { sections, opts, refs, main, roots } = capture;
+    const { sections, graph, opts, refs, main, roots } = capture;
     const slots = new Map();
     // Offset zero belongs to the prelude. Each module includes its leading
     // newline. Only accept a layout that matches the native linker's bytes.
@@ -85,6 +102,8 @@ function incremental(options, { reuseOutput = false } = {}) {
     layout = {
       slots,
       offsets,
+      line: sections.pre.split('\n').length,
+      files: [...graph.dependencies.keys()],
       buffer: initial,
       refs,
       id: opts.createModuleId,
@@ -127,7 +146,7 @@ function incremental(options, { reuseOutput = false } = {}) {
         const data = await transform(files[0], sources, worker, false, files);
         return data.results.map(({ path, id, output }) => {
           hashes.set(output, id);
-          return [path, output];
+          return [path, bytes(output)];
         });
       } finally {
         if (waiting.length) waiting.shift()(worker);
@@ -175,11 +194,13 @@ function incremental(options, { reuseOutput = false } = {}) {
     if (!session.options.dev && (!options.capture || options.restoreGraph)) {
       layout = reindex(current, found, inputs, session.options.worklets, bodies);
       options.restoreGraph?.({ dependencies: found });
-      result = { code: layout.buffer, modules: layout.modules, assets: layout.assets };
+      result = { code: layout.buffer, map: mapped(layout), modules: layout.modules, assets: layout.assets };
     } else {
       let capture;
       result = require('../standalone/index.cjs').assemble(found, current.main, current.roots, {
         ...session.options,
+        sourceMap: options.sourceMap,
+        sourceMapUrl: options.sourceMapUrl,
         linker: linkWatch,
         capture(data) {
           capture = data;
@@ -258,7 +279,7 @@ function incremental(options, { reuseOutput = false } = {}) {
         finish();
         if (data.error) reject(Error(named(data.path ?? file, data.error)));
         else {
-          if (data.output) hashes.set(data.output, digest(source));
+          if (data.output) hashes.set(bytes(data.output), digest(source));
           resolve(data);
         }
       }
@@ -418,6 +439,7 @@ function incremental(options, { reuseOutput = false } = {}) {
     current.buffer = code;
     return {
       code,
+      map: mapped(current),
       engine: 'standalone',
       modules: current.modules,
       assets: current.assets,

@@ -76,11 +76,27 @@ The disk cache does not store this extra layout.
 Both paths require a complete batch of edits to known source files.
 New JSON or asset dependencies, unresolved requests, file replacement,
 unknown paths and configuration edits use full discovery. After a failed
-batch, the next edit rebuilds from scratch. Maps, asset copying,
-Hermes compilation, Metro mode and forced verification use the full path.
+batch, the next edit rebuilds from scratch. Development bundles, Metro mode and
+forced verification use the full path.
+
+With `--map` the watcher keeps the map of each module and where it starts in the
+bundle, and writes the map again after each edit. With `--assets` it copies the
+files again only when the list of assets or one of them changed. With `--hbc`
+Hermes compiles the whole bundle, because its bytecode has no part per module.
+
 Recursive watchers cover the configured roots. Up to 256 local source files
 also get direct watchers for lower latency. OS event delivery can vary.
 After a disk replay the first edit may pay worker and compiler startup.
+
+## Hermes bytecode
+
+The cache also holds the last bytecode of each project, platform and set of options.
+It is used again when the bundle, the compiler and its options are the same, and its
+checksum is right. The output reports `hbcCached`. `--reset-cache` compiles again.
+
+`--hbc-map FILE` writes a map from offsets in the bytecode to the sources, which is
+what a crash report of a release needs. It combines the bundle's map with the one from
+Hermes and gives the same result as React Native's `compose-source-maps.js`.
 
 ## External inputs
 

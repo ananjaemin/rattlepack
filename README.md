@@ -172,10 +172,11 @@ npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle 
 
 | Option | Effect |
 |---|---|
-| `--watch` | Rebuild on save. For incremental JS builds, leave out `--map`, `--assets` and `--hbc`. |
+| `--watch` | Rebuild on save. Only the edited modules are compiled, also with `--map` and `--assets`. |
 | `--engine metro` | Use the app’s own Metro 0.87.x or 0.88.x and its configuration. The default engine ignores Metro configuration. |
 | `--babel` | Run the project’s Babel configuration, which is ignored by default. |
 | `--worklets` | Build Worklets in bundle mode. This also enables Babel. |
+| `--hbc-map FILE` | Write a source map for the bytecode. Use it with `--hbc FILE` and `--map FILE`. |
 | `--hbc-compact` | Omit Hermes debug information. Use it with `--hbc FILE`. |
 | `--watch-folder DIR` | Watch a directory outside the app root. |
 | `--workers 1…16` | Set the number of transform workers. |

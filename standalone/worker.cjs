@@ -94,6 +94,16 @@ async function compileFile(path,source) {
   return output;
 }
 
+// A build only copies this into its map. The map of a generated file also holds
+// another file, which can change on its own.
+function describe(path,source,output) {
+  if (output.sourcemap?.sources.length===1) {
+    output.section = section(options.root,path,output.sourcemap,source);
+    delete output.sourcemap;
+  }
+  return output;
+}
+
 parentPort.on('message',async ({path,source,incremental,sourcemap,files})=>{
   try {
     if (path===null) return parentPort.postMessage({inputs:inputs()});
@@ -102,18 +112,13 @@ parentPort.on('message',async ({path,source,incremental,sourcemap,files})=>{
       for (path of files) {
         const text = source[results.length];
         const id = hash('sha256',text);
-        results.push({path,id,output:await compileFile(path,text)});
+        results.push({path,id,output:describe(path,text,await compileFile(path,text))});
       }
       return parentPort.postMessage({results});
     }
     if (sourcemap!==undefined) options.sourcemap = sourcemap;
     const output = await compileFile(path,source);
-    // A build only copies this into its map. The map of a generated file also
-    // holds another file, which can change on its own.
-    if (sourcemap===undefined && output.sourcemap?.sources.length===1) {
-      output.section = section(options.root,path,output.sourcemap,source);
-      delete output.sourcemap;
-    }
+    if (sourcemap===undefined) describe(path,source,output);
     parentPort.postMessage({path,output,inputs:incremental && inputs ? inputs() : undefined});
   } catch (error) {
     parentPort.postMessage({path,error:located(error,path),inputs:incremental && inputs ? inputs() : undefined});

@@ -172,10 +172,11 @@ npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle 
 
 | 选项 | 作用 |
 |---|---|
-| `--watch` | 保存后重新构建。如需 JS 增量构建，请省略 `--map`、`--assets` 和 `--hbc`。 |
+| `--watch` | 保存后重新构建。即使使用 `--map` 和 `--assets`，也只编译修改过的模块。 |
 | `--engine metro` | 使用应用自带的 Metro 0.87.x / 0.88.x 及其配置。默认引擎不读取 Metro 配置。 |
 | `--babel` | 运行项目的 Babel 配置，默认不读取。 |
 | `--worklets` | 以 bundle 模式构建 Worklets，同时启用 Babel。 |
+| `--hbc-map FILE` | 输出字节码的 source map，需与 `--hbc FILE` 和 `--map FILE` 一起使用。 |
 | `--hbc-compact` | 去除 Hermes 调试信息，需与 `--hbc FILE` 一起使用。 |
 | `--watch-folder DIR` | 监听应用根目录之外的目录。 |
 | `--workers 1…16` | 设置转换 worker 的数量。 |

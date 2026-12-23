@@ -169,15 +169,16 @@ function editor(root,{below,pick,chance}) {
 
 async function outcome(build) {
   try {
-    const {code,timings} = await build();
-    return {code:Buffer.from(code).toString(),fast:!!(timings.incremental || timings.replay)};
+    const {code,map,timings} = await build();
+    return {code:Buffer.from(code).toString(),map:map?.toString(),fast:!!(timings.incremental || timings.replay)};
   }
   catch (error) { return {error:error.message}; }
 }
 
 // The first lines that differ.
-function excerpt({code,error},other) {
+function excerpt({code,map,error},other) {
   if (error) return error;
+  if (code===other.code) return 'map '+map?.slice(0,2000);
   const lines = code.split('\n'), others = (other.code ?? '').split('\n');
   const at = lines.findIndex((line,i)=>line!==others[i]);
   return lines.slice(at,at+3).join('\n').slice(0,600);
@@ -190,7 +191,7 @@ for (let seed=first;seed<first+seeds;seed++) test('edits agree with a build from
   fs.mkdirSync(root);
   const {files,batch} = editor(root,random);
   const dev = random.chance(30);
-  const options = {root,entry:'index.js',dev,minify:!dev && random.chance(50),workers:1+random.below(2),
+  const options = {root,entry:'index.js',dev,sourceMap:random.chance(50) ? 'out.map' : undefined,minify:!dev && random.chance(50),workers:1+random.below(2),
     platform:random.pick(['ios','android']),cacheDir:path.join(base,'cache')};
   // The dev server keeps one bundler. Only release builds relink edits.
   const session = {...options,cacheDir:path.join(base,'watch')};
@@ -207,7 +208,7 @@ for (let seed=first;seed<first+seeds;seed++) test('edits agree with a build from
     const actual = {watch:await outcome(()=>watch.build(saved && new Set(saved))),
       cached:await outcome(()=>createBundler(root)(options))};
     for (const [name,result] of Object.entries(actual)) {
-      if (result.code===expected.code) continue;
+      if (result.code===expected.code && result.map===expected.map) continue;
       assert.fail(`${name} differs at step ${step} after ${saved ? 'saving '+[...saved].join(', ') : 'a rename'}\n`+
         `expected ${excerpt(expected,result)}\nactual ${excerpt(result,expected)}\n`+
         [...files].map(([file,text])=>`--- ${file}\n${text}`).join('\n'));

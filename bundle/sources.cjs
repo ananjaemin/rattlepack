@@ -24,4 +24,27 @@ function section(root,file,map,source) {
     sourcesContent:files.map((name,i)=>i===0 && source!==undefined ? (envFile.test(name) ? null : source) : contents(name))});
 }
 
-module.exports = {sourceFiles, contents, section};
+const lengths = new WeakMap();
+function lineCount(output) {
+  let count = lengths.get(output);
+  if (!count) {
+    count = output.code.split('\n').length;
+    lengths.set(output,count);
+  }
+  return count;
+}
+
+// The indexed map of a bundle, with one section per module. `line` is the first
+// one after the prelude.
+function indexedMap(root,line,modules) {
+  const parts = [];
+  for (const {path:file,output} of modules) {
+    const map = output.section ?? (output.sourcemap && Buffer.from(section(root,file,output.sourcemap)));
+    // Every factory that is not compact starts with a line of its own.
+    if (map) parts.push(Buffer.from((parts.length ? '},' : '')+'{"offset":{"line":'+(line+(output.compact?0:1))+',"column":0},"map":'),map);
+    line += lineCount(output);
+  }
+  return Buffer.concat([Buffer.from('{"version":3,"sections":['),...parts,Buffer.from(parts.length ? '}]}' : ']}')]);
+}
+
+module.exports = {sourceFiles, contents, section, indexedMap};
