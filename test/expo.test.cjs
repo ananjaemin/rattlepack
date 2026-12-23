@@ -5,7 +5,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
+const {once} = require('node:events');
+const {WebSocket} = require('ws');
 const {bundle} = require('../bundle/index.cjs');
+const {start} = require('../hot/server.cjs');
 const {readPaths,expandPaths} = require('../standalone/tsconfig.cjs');
 
 // scripts/expo-smoke.sh compares a real app with Expo's own bundles. These are
@@ -220,4 +223,42 @@ test('what an Expo build cannot do stops it',async t=>{
   const missing = project(t,{'index.js':''});
   fs.rmSync(path.join(missing.root,'node_modules/expo'),{recursive:true});
   await assert.rejects(missing.build(),/Cannot find expo\. Install the dependencies/);
+});
+
+test('the dev server answers what a debug build asks for and follows edits and .env files',async t=>{
+  const {root,write} = project(t,{'src/main.js':'globalThis.answer=[require("./text").text,process.env.EXPO_PUBLIC_A];',
+    'src/text.js':'exports.text="one"; module.hot.accept();','.env':'EXPO_PUBLIC_A=first\n'});
+  const server = await start({root,port:0,watch:false,workers:1});
+  t.after(()=>server.close());
+  const host = '127.0.0.1:'+server.port;
+  const load = async()=>(await fetch('http://'+host+'/.expo/.virtual-metro-entry.bundle?platform=ios&dev=true')).text();
+  const connect = async code=>{
+    const [,revision] = code.match(/"revision":"([^"]+)"/);
+    const socket = new WebSocket('ws://'+host+'/rattle-hot?platform=ios&entry=index.js&revision='+revision);
+    t.after(()=>socket.terminate());
+    await once(socket,'open');
+    return async(name,text)=>{
+      const [[data]] = await Promise.all([once(socket,'message'),server.change([write(name,text)])]);
+      return JSON.parse(data);
+    };
+  };
+  const code = await load();
+  assert.match(code,/"src\/main\.js"/);
+  assert.equal(code,await (await fetch('http://'+host+'/index.bundle?platform=ios')).text());
+  const save = await connect(code);
+  const {type,modules} = await save('src/text.js','exports.text="two"; module.hot.accept();');
+  assert.equal(type,'update');
+  assert.match(modules[0][1],/two/);
+  assert.equal((await save('.env','EXPO_PUBLIC_A=second\n')).type,'reload');
+  const next = await load();
+  assert.match(next,/"EXPO_PUBLIC_A":"second"/);
+  assert.equal((await (await connect(next))('.env.local','EXPO_PUBLIC_A=third\n')).type,'reload');
+  assert.match(await load(),/"EXPO_PUBLIC_A":"third"/);
+});
+
+test('only an Expo app has the virtual entry',async t=>{
+  const {root} = project(t,{'index.js':'globalThis.answer=1;'});
+  const server = await start({root,port:0,watch:false,workers:1,expo:false});
+  t.after(()=>server.close());
+  assert.equal((await fetch('http://127.0.0.1:'+server.port+'/.expo/.virtual-metro-entry.bundle?platform=ios')).status,403);
 });

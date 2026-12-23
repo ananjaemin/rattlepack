@@ -115,7 +115,7 @@ breakpoints and readable errors, without a fallback to Metro.
 - [x] Support `require.context`, which Expo Router finds its routes with.
 - [x] Support what else Expo projects need in `bundle`: `EXPO_PUBLIC_*` variables,
   Expo's Babel preset and its virtual modules. See [Expo apps](docs/expo.md).
-- [ ] Support the same in the dev server, with Fast Refresh and changes to `.env`.
+- [x] Support the same in the dev server, with Fast Refresh and changes to `.env`.
 - [ ] Start with prebuild projects: our server plus `expo run:* --no-bundler`.
 - [ ] Add React Compiler and NativeWind fixtures.
 - [ ] Publish a compatibility table generated from tests.
@@ -223,7 +223,7 @@ its test is missing.
 | React Native CLI, Xcode, Gradle | Partial | Checked with the 0.89.1 template only |
 | React Native DevTools | Partial | Checked by hand with 0.89.1 on a simulator and an emulator |
 | LAN | Partial | A development build on a physical device |
-| Expo | Missing | |
+| Expo | Partial | The default app of SDK 58. Release bundle on an iOS simulator, by hand |
 | Proofs | Partial | Not in CI, mostly models |
 | License, contributing guide | Done | MIT |
 | Security policy, provenance, release pipeline | Missing | |

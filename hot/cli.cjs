@@ -14,8 +14,8 @@ async function main() {
     'reset-cache':{type:'boolean'},babel:{type:'boolean'},worklets:{type:'boolean'},
     polyfill:{type:'string',multiple:true},'no-interactive':{type:'boolean'},lan:{type:'boolean'},
   }});
-  const entry = positionals[0] ?? 'index.js';
-  if (positionals.length > 1 || !/^[\w-][\w.-]*\.[jt]sx?$/.test(entry))
+  const [entry] = positionals;
+  if (positionals.length > 1 || entry !== undefined && !/^[\w-][\w.-]*\.[jt]sx?$/.test(entry))
     throw Error('Expected a single entry filename in the app root');
   const root = fs.realpathSync(values.root);
   const {alias,sourceExts,expo=usesExpo(root),...config} = readConfig(root);
@@ -25,7 +25,7 @@ async function main() {
   const server = await start({entry,root,watchFolders,port:Number(values.port),lan:values.lan,workers:Number(values.workers),
     resetCache:values['reset-cache'],babel:values.babel,worklets:values.worklets,alias,sourceExts,expo,
     polyfills:[...config.polyfills,...(values.polyfill ?? [])]});
-  console.log('Rattlepack HMR http://127.0.0.1:' + server.port + '/' + entry + '.bundle?platform=ios');
+  console.log('Rattlepack HMR http://127.0.0.1:' + server.port + '/' + server.entry + '.bundle?platform=ios');
   if (values.lan) {
     // Wi-Fi and Ethernet. The other interfaces belong to VPNs and virtual machines.
     const addresses = Object.entries(os.networkInterfaces()).filter(([name])=>/^en\d/.test(name)).flatMap(([,list])=>list)

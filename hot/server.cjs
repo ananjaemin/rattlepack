@@ -7,6 +7,7 @@ const {setTimeout:delay} = require('node:timers/promises');
 const {bundle,createBundler,link} = require('../bundle/index.cjs');
 const {compile} = require('../transform/engine.cjs');
 const {workletFile} = require('../standalone/index.cjs');
+const {usesExpo,defaultEntry} = require('../standalone/expo.cjs');
 const {transformWorker} = require('./worker.cjs');
 const {listen,clientSource} = require('./transport.cjs');
 const {indexAssets} = require('./assets.cjs');
@@ -147,9 +148,14 @@ async function settled(files, action) {
   }
 }
 
-async function start({root,port=8081,lan=false,entry='index.js',workers=4,watch=true,watchFolders=[],resetCache=false,
+async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchFolders=[],resetCache=false,
                       babel=false,worklets=false,polyfills=[],alias,sourceExts,expo}) {
   root = fs.realpathSync(root);
+  expo ??= usesExpo(root);
+  // The entry of an Expo app can be in a package and differ per platform. The
+  // address of the bundle stays the same.
+  const source = entry || !expo ? ()=>entry : platform=>defaultEntry(root,platform);
+  entry ??= 'index.js';
   const build = createBundler(root);
   const states = new Map(), compilers = new Map();
   const outside = unwatched([root,...watchFolders].map(dir=>fs.realpathSync(dir)));
@@ -253,7 +259,7 @@ async function start({root,port=8081,lan=false,entry='index.js',workers=4,watch=
   }
   async function fresh(platform) {
     let state;
-    const result = await build({entry,platform,workers,engine:'rattle',dev:true,minify:false,assets:true,
+    const result = await build({entry:source(platform),platform,workers,engine:'rattle',dev:true,minify:false,assets:true,
       babel,worklets,polyfills,alias,sourceExts,expo,resetCache:resetCache && !states.has(platform),
       capture:info => { state = snapshot(info); }});
     state.platform = platform;
@@ -287,7 +293,7 @@ async function start({root,port=8081,lan=false,entry='index.js',workers=4,watch=
     if (update) return symbols.updateMap(update);
     const build = async platform => {
       let captured;
-      const {map} = await bundle({root,entry,platform,workers,engine:'rattle',dev:true,minify:false,
+      const {map} = await bundle({root,entry:source(platform),platform,workers,engine:'rattle',dev:true,minify:false,
         babel,worklets,polyfills,alias,sourceExts,expo,sourceMap:'index.map',capture:info => { captured = info; }});
       const {sections,graph,opts} = captured;
       return {sections,map,paths:new Map([...graph.dependencies.keys()].map(file=>[opts.createModuleId(file),file]))};
@@ -304,7 +310,7 @@ async function start({root,port=8081,lan=false,entry='index.js',workers=4,watch=
       throw Object.assign(error,{response:response(error.message)});
     }
   }
-  const transport = await listen({port, lan, root, getAsset, getMap, getScript:symbols.script, getDevTools:createDevTools(root),
+  const transport = await listen({port, lan, root, main:expo && entry, getAsset, getMap, getScript:symbols.script, getDevTools:createDevTools(root),
     symbolicate:symbols.symbolicate, getBundle:route => enqueue(async () => {
     if (route.entry !== entry) throw Error('Unexpected entry');
     const state = await current(route.platform);
@@ -404,7 +410,7 @@ async function start({root,port=8081,lan=false,entry='index.js',workers=4,watch=
         }
       }
     }
-    return {port:transport.port,send:transport.send,change,close};
+    return {entry,port:transport.port,send:transport.send,change,close};
   } catch (error) { await close(); throw error; }
 }
 module.exports = {start,patch,inverseFor};

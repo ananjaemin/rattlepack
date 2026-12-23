@@ -13,7 +13,7 @@ function target(entry, platform) {
   return {entry, platform, key: platform + ':' + entry};
 }
 
-function parse(req, port) {
+function parse(req, port, main) {
   const {host, origin} = req.headers;
   // Android emulators reach this machine's loopback through 10.0.2.2. Their
   // native WebSocket implementation may set Origin automatically. A device on
@@ -51,8 +51,10 @@ function parse(req, port) {
     const route = target(params.get('entry'), platform);
     return route && revision ? {...route, revision} : null;
   }
-  const [, name, type] = /^\/(.+)\.(bundle|map)$/.exec(path) ?? [];
+  let [, name, type] = /^\/(.+)\.(bundle|map)$/.exec(path) ?? [];
   if (!name) return null;
+  // What a debug build of an Expo app asks for, whatever its entry is.
+  if (main && name === '.expo/.virtual-metro-entry') name = main;
   const route = target(/\.[jt]sx?$/.test(name) ? name : name + '.js', platform);
   const revision = params.get('revision');
   if (!route || type === 'bundle' && !revision) return route;
@@ -77,7 +79,7 @@ async function answer(req, res, symbolicate) {
   res.end(result);
 }
 
-async function listen({port = 8081, lan = false, heartbeat = 5000, root = '', getBundle, getAsset, getScript, getMap, symbolicate, getDevTools}) {
+async function listen({port = 8081, lan = false, heartbeat = 5000, root = '', main, getBundle, getAsset, getScript, getMap, symbolicate, getDevTools}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('Invalid port');
   const revisions = new Map();
   // A client can miss the first edit between the initial GET and WS open.
@@ -87,7 +89,7 @@ async function listen({port = 8081, lan = false, heartbeat = 5000, root = '', ge
   const errors = new Map();
   const server = http.createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    const route = parse(req, port);
+    const route = parse(req, port, main);
     const tools = route?.devTools && getDevTools?.(port);
     if (tools) {
       return tools.middleware(req, res, error => {
