@@ -47,6 +47,8 @@
 - `--watch` compiles only the edited modules with `--map`, `--assets` and `--hbc` too.
 - Add `--hbc-map FILE`, a source map for the bytecode from `--hbc`. It is the same as
   from React Native's `compose-source-maps.js`.
+- Add a guide to [crash reports](docs/crash-reports.md). Errors in release builds of a React
+  Native and an Expo app led to the right source lines, also with Sentry's command line tool.
 - `--hbc` does not run Hermes again when the bundle is the same.
 - Add [benchmarks of three real apps](https://github.com/ananjaemin/rattlepack/tree/main/bench/apps)
   with Metro and Metro + SWC.

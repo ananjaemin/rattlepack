@@ -58,7 +58,8 @@ no warning. In a monorepo, `start` also names workspace packages it does not
 watch. Add their folders to `watchFolders` in `rattlepack.json`.
 
 Hermes compilation and source map composition stay with React Native's own
-scripts, so crash reporting tools that hook into them see the usual files.
+scripts, so crash reporting tools that hook into them see the usual files. See
+[crash reports](crash-reports.md).
 
 ## Switch back to Metro
 
