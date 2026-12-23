@@ -22,6 +22,7 @@ function folder(t,files) {
 }
 
 // Discovers modules named special and plain, and returns what each worker got.
+// The first worker is slower than the others.
 async function share(t,special,plain) {
   const names = [...Array.from({length:special},(_,i)=>'special'+i),...Array.from({length:plain},(_,i)=>'plain'+i)];
   const root = folder(t,{'index.js':'',...Object.fromEntries(names.map(name=>[name+'.js','']))});
@@ -33,14 +34,14 @@ async function share(t,special,plain) {
     tool:file=>file.includes('special') ? 'babel' : undefined,
     keep(worker) { kept = worker; },
     worker() {
-      const worker = new EventEmitter(), files = [];
+      const worker = new EventEmitter(), files = [], delay = workers.length ? 2 : 10;
       got.set(worker,files);
       workers.push(files);
       worker.terminate = async()=>{};
       worker.postMessage = ({path:file})=>{
         files.push(path.basename(file,'.js'));
         const requests = file.endsWith('index.js') ? names : [];
-        setTimeout(()=>worker.emit('message',{path:file,output:{dependencies:requests.map(name=>({request:'./'+name,mode:'require'}))}}),2);
+        setTimeout(()=>worker.emit('message',{path:file,output:{dependencies:requests.map(name=>({request:'./'+name,mode:'require'}))}}),delay);
       };
       return worker;
     },
@@ -48,7 +49,7 @@ async function share(t,special,plain) {
   assert.equal(found.size,names.length+1);
   assert.deepEqual(workers.flat().sort(),['index',...names].sort());
   const loaded = workers.filter(files=>files.some(name=>name.startsWith('special')));
-  return {loaded:loaded.length,kept:got.get(kept)};
+  return {loaded:loaded.length,workers,kept:got.get(kept)};
 }
 
 test('few files for Babel stay on one worker, and many use every worker',async t=>{
@@ -56,7 +57,11 @@ test('few files for Babel stay on one worker, and many use every worker',async t
   assert.equal(few.loaded,1);
   // Edits continue on the worker that has Babel loaded.
   assert.ok(few.kept.some(name=>name.startsWith('special')));
-  assert.equal((await share(t,80,0)).loaded,4);
+  const many = await share(t,80,0);
+  assert.equal(many.loaded,4);
+  // And not on a slow one.
+  assert.ok(many.workers[0].length>1);
+  assert.equal(many.kept.length,Math.max(...many.workers.map(files=>files.length)));
   assert.equal((await share(t,0,10)).loaded,0);
 });
 
