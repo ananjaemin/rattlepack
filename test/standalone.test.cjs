@@ -178,27 +178,6 @@ test('nested Object implementations keep their own property descriptor calls',()
   assert.equal(exports.f({defineProperty:()=>42}),42);
 });
 
-test('default-export shortcut preserves the full AST compactor output',()=>{
-  const {compactDefault}=require('../standalone/simple.cjs');
-  const {compact}=require('../standalone/compact.cjs');
-  const {wrap,importModes}=require('../transform/engine.cjs');
-  const {transformVendor}=require('../standalone/vendor.cjs');
-  const file='/node_modules/fixture/main.js';
-  for (const source of [
-    'const names={a:1}; export default names;',
-    "import a from './a.js';import b from './b.js';export default function sum(x){return a(x)+b(x)}",
-  ]) {
-    const modes=importModes(source,file);
-    const {code}=transformVendor(source,file,{minify:true,dev:false,sourcemap:false});
-    const fast=compactDefault(code,modes);
-    assert.ok(fast);
-    assert.deepEqual(fast,wrap(code,modes,undefined,false,compact));
-    for (const tail of [';eval("x")',';require(x)',';globalThis.x="require()"',';Object.freeze(exports)']) {
-      assert.equal(compactDefault(code+tail,modes),null);
-    }
-  }
-});
-
 test('modules keep the semantics of the React Native Babel preset',async t=>{
   const {opts,write,root} = fixture(t);
   // The base constructor sets a field that the subclass declares without a value.

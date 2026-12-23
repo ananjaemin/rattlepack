@@ -17,6 +17,11 @@ function boot(g, installHot) {
     records.set(id, {factory, id, deps, name, instance:null});
   };
   function define(exports,key,get) {
+    // An object holds several getters.
+    if (typeof key==='object') {
+      for (const name in key) define(exports,name,Object.getOwnPropertyDescriptor(key,name).get);
+      return;
+    }
     return get ? Object.defineProperty(exports,key,{enumerable:true,get}) :
       Object.defineProperty(exports,'__esModule',{value:true});
   }

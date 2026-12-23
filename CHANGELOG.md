@@ -33,6 +33,8 @@
 - With a Babel configuration, as in Expo apps, a file only goes through the plugins that
   change it. SWC does the rest. A first build and the first save in a dev session take
   less time, and `--minify` gives smaller bundles. [Which plugins run](docs/babel-cache.md#which-plugins-run)
+- Exports that never change are plain values in release bundles, as with Babel. Each used to
+  have a getter. The Hermes bytecode of Rocket.Chat is 3.3% smaller with `-g0`.
 - Flow code is read by Flow's own parser. It is faster, and it reads newer syntax than the
   parser before, such as `-readonly` in the mapped types of React Native's nightly builds.
 - A first build takes less memory and CPU time. Workers clean up earlier, files for Babel go

@@ -34,7 +34,7 @@ function esm(source) {
   if (!m || /\$[remd]/.test(code)) return;
   let cursor = m[0].length;
   const dependencies = [];
-  let prefix = '__p(function($r,$m,$e,$d){' + (m[1] ?? '') + '$d($e,"default",function(){return ' + m[2] + '});';
+  let prefix = '';
   load.lastIndex = cursor;
   const helper = load.exec(code);
   if (helper) {
@@ -58,7 +58,20 @@ function esm(source) {
     )
   )
     return;
-  return { code: prefix + rest + '},1);', dependencies, compact: true };
+  // The export is the last statement. Before it, only a circular import can look.
+  return {
+    code:
+      '__p(function($r,$m,$e){' +
+      (m[1] ?? '') +
+      (dependencies.length ? '$e.default=void 0;' : '') +
+      prefix +
+      rest +
+      ';$e.default=' +
+      m[2] +
+      '},1);',
+    dependencies,
+    compact: true,
+  };
 }
 
 const reexport =

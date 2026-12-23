@@ -2,7 +2,6 @@
 const {hash} = require('node:crypto');
 const {parentPort,workerData:options} = require('node:worker_threads');
 const {esm}=require('./esm.cjs');
-const {compactDefault} = require('./simple.cjs');
 const {compile,wrap} = require('../transform/engine.cjs');
 const {quote,separate,untag} = require('./dual.cjs');
 const {at,check} = require('../transform/calls.cjs');
@@ -50,10 +49,7 @@ function vendor(source,file,options,separated=false) {
   check(code,source,file);
   const modes = new Map();
   if (/\b(import|export)\b/.test(source)) {
-    if (!unclear.test(source)) {
-      const simple = options.minify && options.compact && !sourcemap && compactDefault(code,imported);
-      return simple || wrap(code,imported,sourcemap,false,options.compact);
-    }
+    if (!unclear.test(source)) return wrap(code,imported,sourcemap,false,options.compact);
     // Flow declarations may not be representable in the TypeScript AST.
     const {extract} = require('../graph/extract.cjs');
     for (const {request,mode} of extract(source,file)) {
