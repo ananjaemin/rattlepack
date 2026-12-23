@@ -53,7 +53,7 @@ import {typeof D, type E as F} from 'type-d';import {type G, value} from 'mixed'
   };
   for (const options of [{dev:true,minify:false},{dev:false,minify:false},{dev:false,minify:true}]) {
     run('/* 한😃 */'+types+head+'used;','plain.js',options,['mixed',...loaded]);
-    // Component syntax goes through the Hermes parser instead of SWC.
+    // Component syntax goes through the Flow parser instead of SWC.
     run(types+head+'used;component Empty(){return null}','component.js',options,['mixed',...loaded]);
     // TypeScript drops every import without a value use.
     run(head+'used;','plain.ts',options,['effect','used']);

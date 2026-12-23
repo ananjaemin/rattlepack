@@ -17,7 +17,7 @@ Both commands use the standalone engine by default. The optional
   JSX, environment flags and minification, then emits a CommonJS factory
   mapping literal requests to numeric dependency slots.
 - [Workers](../standalone/worker.cjs) transform app and vendor code during
-  graph discovery. SWC handles Flow with a Hermes parser and Babel generator
+  graph discovery. SWC handles Flow with Flow's own parser and Babel's generator as
   fallback for component syntax. The [builder](../standalone/index.cjs)
   handles JSON, asset families, React Native polyfills, setup-env and indexed
   source maps. The [linker](../src/link.rt) checks module IDs and references.

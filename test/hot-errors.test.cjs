@@ -60,7 +60,7 @@ test('every build error starts with the file and, when it is known, the position
   const {root,put} = project(t,{'node_modules/lib/package.json':'{}'});
   const cases = [
     ['a.ts','export const a = 1;\nexport const b: = 2;','2:17 Unexpected token'],
-    ['a.js','// hi\nexport default () => {\n  return (<View>;\n}',"4:2 'JSX text' expected"],
+    ['a.js','// hi\nexport default () => {\n  return (<View>;\n}','4:2 Unexpected token'],
     ['a.js','// import x from "./nope";\nimport x from "./nope";\nexport default x','2:15 Cannot resolve "./nope"\n2 | import x'],
     ['a.js','\nmodule.exports = {image: require("./x.png")};','2:34 Cannot resolve "./x.png"'],
     ['a.json','{\n  "a": 1,\n  "b":}','3:7 '],

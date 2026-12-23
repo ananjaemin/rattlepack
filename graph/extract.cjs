@@ -1,4 +1,5 @@
 'use strict';
+const {parseFlow} = require('../transform/flow.cjs');
 
 function literal(node) {
   if (node?.type === 'StringLiteral' || node?.type === 'Literal') {
@@ -77,45 +78,21 @@ function bindsRequire(node) {
   }
 }
 
-// The pinned Hermes parser exposes its Flow AST before ESTree conversion.
-// Its generated child-key table matches raw fields (including Flow nodes).
-let parserKeys;
-function hermesKeys() {
-  if (!parserKeys) {
-    const {HERMES_AST_VISITOR_KEYS} = require('hermes-parser/dist/generated/ParserVisitorKeys');
-    // Raw visitor keys can reverse lexical order (for example, alternate
-    // before consequent). Keep ESTree traversal order and append raw-only keys.
-    const estree = require('hermes-parser/dist/generated/ESTreeVisitorKeys');
-    parserKeys = Object.fromEntries(Object.entries(HERMES_AST_VISITOR_KEYS)
-      .map(([type, fields]) => [type, [...new Set([...(estree[type] ?? []), ...Object.keys(fields)])]]));
-  }
-  return parserKeys;
-}
-
 // Calls whose module is unknown until they run are added to `computed`, and the
 // position of every other request to `positions`. Valid require.context calls go
 // to `contexts`.
 function extract(source, filename, computed, positions, contexts) {
   if (/\.json$/i.test(filename)) return [];
-  let root, keys;
+  let root;
   if (/\.[cm]?tsx?$/i.test(filename)) {
     const plugins = ['typescript', 'decorators-legacy'];
     if (/x$/i.test(filename)) plugins.push('jsx');
     root = require('@babel/parser').parse(source, {
-      sourceFilename: filename, sourceType: 'unambiguous', plugins,
-      createImportExpressions: true, attachComment: false,
+      sourceFilename: filename, sourceType: 'unambiguous', plugins, attachComment: false,
     }).program;
-  } else {
-    keys = hermesKeys();
-    root = require('hermes-parser/dist/HermesParser').parse(source, {
-      flow: 'all', sourceFilename: filename, allowReturnOutsideFunction: true,
-      enableExperimentalComponentSyntax: true, enableExperimentalFlowMatchSyntax: true,
-      enableExperimentalFlowRecordSyntax: true, tokens: false,
-    });
-  }
+  } else root = parseFlow(source, filename, {allowReturnOutsideFunction: true}).program;
 
   const edges = [];
-  const scopes = [];
   const free = scope => {
     for (; scope; scope = scope.parent) if (scope.bound) return false;
     return true;
@@ -129,8 +106,7 @@ function extract(source, filename, computed, positions, contexts) {
       return;
     }
     positions?.push({request, ...node.loc.start});
-    edges.push(weak ? {request, mode, async, weak} : {request, mode, async});
-    scopes.push(scope);
+    edges.push({scope, start: node.start, edge: weak ? {request, mode, async, weak} : {request, mode, async}});
   }
 
   function walk(node, scope) {
@@ -153,11 +129,9 @@ function extract(source, filename, computed, positions, contexts) {
           add(node.moduleReference.expression, 'require', false);
         }
         return;
-      case 'ImportExpression':
-        add(node.source, 'import', true, undefined, node);
-        break;
       case 'CallExpression':
-        if (node.callee.type === 'Identifier' && node.callee.name === 'require') {
+        if (node.callee.type === 'Import') add(node.arguments[0], 'import', true, undefined, node);
+        else if (node.callee.type === 'Identifier' && node.callee.name === 'require') {
           add(node.arguments.length === 1 ? node.arguments[0] : null, 'require', false, scope, node);
         } else if (node.callee.type === 'MemberExpression' && !node.callee.computed &&
             node.callee.object.name === 'require' &&
@@ -167,7 +141,7 @@ function extract(source, filename, computed, positions, contexts) {
           } else if (node.callee.property.name === 'context') {
             const {context, problem} = contextOf(node.arguments);
             if (problem) unknown.push({scope, kind: 'require.context', problem, ...node.loc.start});
-            else known.push({scope, context, start: node.start ?? node.loc.rangeStart, end: node.end ?? node.loc.rangeEnd});
+            else known.push({scope, context, start: node.start, end: node.end});
           } else unknown.push({scope, kind: 'require.' + node.callee.property.name, ...node.loc.start});
         }
         break;
@@ -199,7 +173,7 @@ function extract(source, filename, computed, positions, contexts) {
         if (!node.declare && bindsRequire(node.id)) scope.bound = true;
         break;
     }
-    for (const key of keys?.[node.type] ?? Object.keys(node)) {
+    for (const key in node) {
       const value = node[key];
       if (Array.isArray(value)) {
         for (const item of value) if (item?.type) walk(item, scope);
@@ -211,7 +185,8 @@ function extract(source, filename, computed, positions, contexts) {
   // Delay filtering so declarations later in the same lexical scope count.
   computed?.push(...unknown.filter(call => free(call.scope)));
   contexts?.push(...known.filter(call => free(call.scope)));
-  return edges.filter((_, i) => free(scopes[i]));
+  // The fields of a node are not always in the order of the source.
+  return edges.filter(({scope}) => free(scope)).sort((a, b) => a.start - b.start).map(({edge}) => edge);
 }
 
 module.exports = {extract};

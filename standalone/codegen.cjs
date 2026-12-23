@@ -1,5 +1,6 @@
 'use strict';
 const path = require('node:path');
+const {parseFlow} = require('../transform/flow.cjs');
 
 // Bridgeless React Native has no view managers to ask at run time, so native
 // events and props only work when view configs are generated at build time.
@@ -29,7 +30,7 @@ function expand(source,filename,codegen) {
   const babel = require('@babel/parser');
   const ast = /\.[cm]?tsx?$/.test(filename) ?
     babel.parse(source,{sourceType:'module',plugins:filename.endsWith('x') ? ['typescript','jsx'] : ['typescript']}) :
-    require('hermes-parser').parse(source,{sourceFilename:filename,flow:'all',babel:true});
+    parseFlow(source,filename);
   const {body} = ast.program;
   const target = body.find(node=>node.type==='ExportDefaultDeclaration' &&
     calls(node.declaration,'codegenNativeComponent'));

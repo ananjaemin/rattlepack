@@ -1,4 +1,5 @@
 'use strict';
+const {parseFlow} = require('./flow.cjs');
 
 // Only a JSX attribute can hold a string that runs past the end of its line.
 // Parsing is slow, so leave out strings that end in an equals sign and files
@@ -8,7 +9,7 @@ const closed = /\/\s*>|<\s*\//;
 
 function parse(source,filename) {
   if (/\.tsx?$/.test(filename)) return require('oxc-parser').parseSync(filename,source).program;
-  return require('hermes-parser').parse(source,{sourceFilename:filename,flow:'all',babel:true}).program;
+  return parseFlow(source,filename).program;
 }
 
 // Babel joins the lines of an attribute with one space. SWC keeps the line

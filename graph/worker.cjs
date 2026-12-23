@@ -2,7 +2,7 @@ const { parentPort } = require('node:worker_threads');
 const fs = require('node:fs');
 const { extract } = require('./extract.cjs');
 
-// Initialise the Hermes WASM parser while waiting for the first module.
+// Load the parser while waiting for the first module.
 extract('', 'warmup.js');
 
 parentPort.on('message', ({path, retain}) => {

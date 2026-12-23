@@ -33,6 +33,8 @@
 - With a Babel configuration, as in Expo apps, a file only goes through the plugins that
   change it. SWC does the rest. A first build and the first save in a dev session take
   less time, and `--minify` gives smaller bundles. [Which plugins run](docs/babel-cache.md#which-plugins-run)
+- Flow code is read by Flow's own parser. It is faster, and it reads newer syntax than the
+  parser before, such as `-readonly` in the mapped types of React Native's nightly builds.
 - The check that a bundle is complete is now [proved](docs/invariants.md#rattle-proof-for-the-linker):
   if it accepts, no module ID occurs twice and every reference has its module.
   [What is proved, and what is not](docs/proofs.md) lists the rest.

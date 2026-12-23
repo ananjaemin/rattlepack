@@ -2,6 +2,7 @@
 const path = require('node:path').posix;
 const {parseSync} = require('oxc-parser');
 const {untag} = require('../standalone/dual.cjs');
+const {parseFlow} = require('./flow.cjs');
 
 // Metro replaces Platform.OS and Platform.select() before it collects imports,
 // so it never looks for a file that only the other platform requires. This
@@ -17,7 +18,7 @@ function parse(source,filename) {
     if (!errors.length) return program;
     if (ts) return null;
   }
-  return require('hermes-parser').parse(source,{sourceFilename:filename,flow:'all',babel:true}).program;
+  return parseFlow(source,filename).program;
 }
 
 const wrappers = new Set(['ParenthesizedExpression','TSAsExpression','TSSatisfiesExpression',
