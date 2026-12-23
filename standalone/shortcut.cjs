@@ -60,7 +60,8 @@ const plugins = {
   'transform-parameters':never,
   'transform-unicode-regex':mentions(/\\p\{/i),
   'transform-named-capturing-groups-regex':mentions(/\(\?<[^=!]/),
-  'transform-runtime':never,
+  // Packages compiled for older engines name a global that this imports.
+  'transform-runtime':({corejs,regenerator=true})=>corejs ? all : regenerator && words(['regeneratorRuntime']),
   'transform-export-namespace-from':never,
   'proposal-export-default-from':never,
   'transform-modules-commonjs':({lazy})=>lazy===true ? all : typeof lazy==='function' && ((source,file)=>{

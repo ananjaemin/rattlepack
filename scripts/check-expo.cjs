@@ -20,10 +20,12 @@ const allowed = [
   /^node_modules\/expo\/virtual\/streams\.js$/,
   // The module of require.context('./app') has a generated name.
   /^src\/app\?ctx=/,
+  // SWC compiles what Babel's plugins have no part in, with its own helpers.
+  /^node_modules\/@swc\/helpers\//,
 ];
 // Only in the names of source maps: files without code of their own, and packages
 // whose maps lead to the sources they were built from.
-const unmapped = [/\.(png|xml|ttf|json)$/,/[./]types\.js$/,/^node_modules\/(whatwg-url-minimum|@radix-ui)\//];
+const unmapped = [/\.(png|xml|ttf|json)$/,/[./]types\.[jt]s$/,/^node_modules\/(whatwg-url-minimum|@radix-ui)\//];
 
 // A development bundle names every module at the end of its definition.
 function modules(code) {

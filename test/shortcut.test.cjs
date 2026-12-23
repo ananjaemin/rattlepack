@@ -34,6 +34,17 @@ test('anything unknown takes the whole configuration',()=>{
   assert.equal(shortcut({plugins:[],assumptions:{noDocumentAll:true}},'a()','/app/a.js',project),null);
 });
 
+test('code compiled with regenerator gets its runtime, if the preset asks for that',()=>{
+  const compiled = 'regeneratorRuntime.mark(a)';
+  const runtime = options=>[{key:'transform-runtime',options}];
+  assert.deepEqual(run(runtime({helpers:true,regenerator:true}),compiled),['transform-runtime']);
+  assert.deepEqual(run(runtime({}),compiled),['transform-runtime']);
+  assert.deepEqual(run(runtime({regenerator:true}),'function* a() {}'),[]);
+  // React Native's preset.
+  assert.deepEqual(run(runtime({helpers:true,regenerator:false}),compiled),[]);
+  assert.equal(run(runtime({corejs:3}),'a()'),null);
+});
+
 test('worklets of a version that was not checked are found by the package too',()=>{
   const source = "import {newHook} from 'react-native-reanimated'; newHook(() => {})";
   assert.deepEqual(run(['worklets'],source),[]);
