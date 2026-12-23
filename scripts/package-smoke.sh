@@ -16,14 +16,15 @@ node -e 'const p = require("./node_modules/rattlepack/package.json"); if (p.lice
 cmp "$root/LICENSE" "$pkg/LICENSE"
 cmp "$root/package-lock.json" "$pkg/transform-lock.json"
 [[ $(cd "$pkg" && echo README*) == README.md ]]
-for file in .darwin .github test bench package-lock.json .env; do
+[[ $(ls -A "$pkg/.darwin") == rattlepack ]]
+cmp "$root/.darwin/rattlepack" "$pkg/.darwin/rattlepack"
+for file in .github test bench package-lock.json .env; do
   [[ ! -e "$pkg/$file" ]] || { echo "Unexpected package file $file" >&2; exit 1; }
 done
-# Exercise setup's checksum verification without downloading the compiler twice.
-mkdir "$pkg/.darwin"
-cp "$root/.darwin/rattle-aarch64-macos" "$root/.darwin/rattle-lib-aarch64-macos.tar.gz" "$pkg/.darwin/"
+# The package works as it is, and setup has nothing to do.
 "$cli" setup
 "$cli" doctor
+[[ $(ls -A "$pkg/.darwin") == rattlepack ]]
 mkdir app
 echo 'globalThis.probe = require("./answer")' > app/index.js
 echo 'module.exports = 42' > app/answer.js
@@ -33,4 +34,11 @@ for run in first second; do
 done
 cmp first.js second.js
 node -e 'require("./second.js"); if (globalThis.probe !== 42 || !require("./second.json").timings.replay) process.exit(1)'
-echo "Installed rattlepack@$version, verified native bundle and cache replay"
+# Exercise setup's checksum verification without downloading the compiler twice.
+# Built in another directory, the binary has the same bytes.
+cp "$root/.darwin/rattle-aarch64-macos" "$root/.darwin/rattle-lib-aarch64-macos.tar.gz" "$pkg/.darwin/"
+rm "$pkg/.darwin/rattlepack"
+"$cli" setup --from-source
+"$cli" doctor
+cmp "$root/.darwin/rattlepack" "$pkg/.darwin/rattlepack"
+echo "Installed rattlepack@$version, verified native bundle, cache replay and a build from source"

@@ -22,6 +22,7 @@
       "test/incremental-proof.test.cjs",
       "test/watch-worker.test.cjs",
       "test/edit-build.test.cjs",
+      "test/portable.test.cjs",
       "scripts/prove-wrong.cjs",
       "bench/edit-speed.cjs"
     ],

@@ -8,6 +8,14 @@ out=$(cd "$out" && pwd)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 
+# The package contains the native binary. The release workflow builds it on a Mac
+# and packs on Linux, where the compiler does not run.
+if [[ $(uname -sm) == 'Darwin arm64' && -x .darwin/rattle-aarch64-macos ]]; then
+  ./rattle-darwin build src/main.rt -o .darwin/rattlepack
+fi
+[[ -x .darwin/rattlepack && $(file .darwin/rattlepack) == *Mach-O*arm64* ]] ||
+  { echo 'Build .darwin/rattlepack on Apple Silicon first' >&2; exit 1; }
+
 # Let npm select the package.json allowlist. npm excludes package-lock.json,
 # so stage a copy under the name read by the transform cache.
 archive=$(npm pack --silent --ignore-scripts --pack-destination "$stage")

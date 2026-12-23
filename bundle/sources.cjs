@@ -16,11 +16,15 @@ function contents(file) {
   catch { return null; }
 }
 
+// These come with Rattlepack. Where that is installed must not change the map.
+const helpers = path.dirname(require.resolve('@swc/helpers/package.json'))+path.sep;
+const label = (root,file)=>file.startsWith(helpers) ? 'node_modules/@swc/helpers/'+file.slice(helpers.length) : path.relative(root,file);
+
 // One section of an indexed map. `source` is the text that was compiled, if the
 // map only names that file.
 function section(root,file,map,source) {
   const files = sourceFiles(file,map);
-  return JSON.stringify({...map,sources:files.map(name=>path.relative(root,name)),
+  return JSON.stringify({...map,sources:files.map(name=>label(root,name)),
     sourcesContent:files.map((name,i)=>i===0 && source!==undefined ? (envFile.test(name) ? null : source) : contents(name))});
 }
 

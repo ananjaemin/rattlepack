@@ -137,9 +137,12 @@ iOS and Android.
 
 - [ ] Verify that a release crash resolves to the right source line in Sentry.
 - [x] Compose maps for our own `--hbc` output, with `--hbc-map`.
-- [ ] Prove clean and cached builds are byte-identical across machines.
-- [ ] Ship the prebuilt native binary in the npm package. This removes the
+- [x] Check that clean and cached builds are byte-identical in another folder,
+  language and time zone, and with [the same digests](test/portable.test.cjs) in CI.
+- [x] Ship the prebuilt native binary in the npm package. This removes the
   compiler download from `setup`.
+- [ ] Drop `setup` from the install steps in the READMEs once a version with the
+  binary is on npm.
 - [ ] Test each new React Native minor and publish a support window. CI covers
   only RN 0.89.1 on Node 24 today.
 - [x] Add a [security policy](SECURITY.md).
