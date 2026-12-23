@@ -5,6 +5,8 @@ const {esm}=require('./esm.cjs');
 const {compile,wrap} = require('../transform/engine.cjs');
 const {quote,separate,untag} = require('./dual.cjs');
 const {at,check} = require('../transform/calls.cjs');
+const {required} = require('../transform/erase.cjs');
+const {spec} = require('./codegen.cjs');
 const {section} = require('../bundle/sources.cjs');
 
 const inputs = options.babel && require('./babel-inputs.cjs').track();
@@ -36,11 +38,10 @@ function reduced(babel,source,file) {
   } catch { return null; }
 }
 
-// A file that never says `require` imports every module it asks for, apart from
-// the ones that the compiler adds. Neither parser has to look at it then.
-const unclear = /\brequire\b|\\[ux]|\bcodegenNative|@swc\/helpers|\/jsx-(?:dev-)?runtime|flow-enums-runtime/;
+// What a file does not require it imports, apart from the modules that the
+// compiler adds. Mostly the text shows which is which, and no parser has to look.
+const unclear = /@swc\/helpers|\/jsx-(?:dev-)?runtime|flow-enums-runtime/;
 const added = /^@swc\/helpers\/|\/jsx-(?:dev-)?runtime$|^flow-enums-runtime$/;
-const imported = {get:name=>added.test(name) ? undefined : 'import'};
 
 function vendor(source,file,options,separated=false) {
   if (/\bimport\s*\([^)]*[`+]/.test(source)) source = quote(source,file);
@@ -49,7 +50,8 @@ function vendor(source,file,options,separated=false) {
   check(code,source,file);
   const modes = new Map();
   if (/\b(import|export)\b/.test(source)) {
-    if (!unclear.test(source)) return wrap(code,imported,sourcemap,false,options.compact);
+    const names = unclear.test(source) || spec.test(source) ? null : required(source);
+    if (names) return wrap(code,{get:name=>names.has(name) || added.test(name) ? 'require' : 'import'},sourcemap,false,options.compact);
     // Flow declarations may not be representable in the TypeScript AST.
     const {extract} = require('../graph/extract.cjs');
     for (const {request,mode} of extract(source,file)) {

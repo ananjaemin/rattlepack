@@ -11,6 +11,7 @@ const {contextModule} = require('./context.cjs');
 const nativewind = require('./nativewind.cjs');
 const {likely} = require('./shortcut.cjs');
 const workersFor = require('./workers.cjs');
+const {spec} = require('./codegen.cjs');
 const {link} = require('../bundle/link.cjs');
 const {packageDir} = require('../bundle/packages.cjs');
 const {indexedMap} = require('../bundle/sources.cjs');
@@ -18,6 +19,10 @@ const {at} = require('../transform/calls.cjs');
 
 const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
 const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|psd|ttf|otf|woff2?|m4v|mov|mpe?g|webm|mp[34]|aac|aiff|caf|m4a|wav|xml|html|pdf|ya?ml|zip|db)$/i;
+// React Native's code generator and Flow's parser take a while to load. This finds
+// most of the files that need them.
+const lowered = /^[ \t]*(?:export\s+(?:default\s+)?)?(?:component|hook|enum)\s+\w+\s*[({<]|^[ \t]+[\w$]+\??:\s*(?:\?\s*)?component\s*[(<]|\bmatch\s*\(.*\)\s*\{\s*$/m;
+const flow = source=>spec.test(source) || source.includes('@flow') && (lowered.test(source) || source.includes('Platform.select'));
 const workletFile = /\/react-native-worklets\/\.worklets\/(\d+)\.js$/;
 function swcHelper(request) {
   return /^@swc\/helpers\/_\/_[a-z0-9_]+$/.test(request) ? require.resolve(request) : null;
@@ -226,7 +231,7 @@ async function run({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUr
       return null;
     },
     tool(file,source) {
-      if (source.includes('codegenNativeComponent')) return 'codegen';
+      if (flow(source)) return 'flow';
       if (babel && likely(source,file)) return 'babel';
     },
     keep:babel && keep,

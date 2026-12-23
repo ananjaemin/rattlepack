@@ -3,6 +3,7 @@ const path = require('node:path').posix;
 const {parseSync} = require('oxc-parser');
 const {untag} = require('../standalone/dual.cjs');
 const {parseFlow} = require('./flow.cjs');
+const {commented,inside} = require('./erase.cjs');
 
 // Metro replaces Platform.OS and Platform.select() before it collects imports,
 // so it never looks for a file that only the other platform requires. This
@@ -192,11 +193,44 @@ const blank = text=>text.replace(/[^\r\n]/g,' ');
 // Puts text at the start of an erased range and takes up its spaces.
 const over = (text,erased)=>text+blank(erased).slice(Math.min(text.length,/^ */.exec(blank(erased))[0].length));
 
+// React Native's own files mostly import the module at the top and then compare
+// Platform.OS, which takes no parser. Returns null for everything else.
+const reactNative = /\/node_modules\/(?:react-native|@react-native\/[\w-]+)\//;
+const imports = /^(?:import\s+Platform\s+from\s*'([^'\n]+)';|const\s+Platform\s*=\s*require\('([^'\n]+)'\)\.default;|import\s*\{[\w$\s,]*?(?<=[{,]\s*)Platform\s*,?[\w$\s,]*\}\s*from\s*'react-native';)/gm;
+const reads = /^Platform\.[\w$]+(?![\w$]|\s*(?:=(?!=)|[-+*/%&|^?<>]+=|\+\+|--))/;
+// What comes before a value, apart from comments on their own lines.
+const operand = /(?:[(=?:!{,&|]|(?<!\+)\+|=>|\breturn)$/;
+const comments = /(?:\n\s*(?:\/\/|\*|\/\*).*)+$/;
+const quoted = /'[^'\\\n]*'/g;
+
+function inlineText(source,filename,platform) {
+  if (!reactNative.test(filename) || /\.[cm]?tsx?$/.test(filename) || /\.\s*select\b/.test(source)) return null;
+  const found = [...source.matchAll(imports)];
+  if (found.length>1) return null;
+  const file = found[0]?.[1] ?? found[0]?.[2];
+  if (file && !own(file,filename)) return null;
+  let output = '', cursor = 0;
+  for (const {index} of source.matchAll(/\bPlatform\b/g)) {
+    if (index<cursor) continue;
+    if (index>=found[0]?.index && index<found[0].index+found[0][0].length) continue;
+    const before = source.slice(source.lastIndexOf('\n',index)+1,index);
+    if (commented(source,index)) continue;
+    if (!found.length || !reads.test(source.slice(index,index+80)) || /['"`]/.test(before.replace(quoted,'')) ||
+      !operand.test(source.slice(Math.max(0,index-500),index).trimEnd().replace(comments,'').trimEnd()) || inside(source,index)) return null;
+    if (!/^Platform\.OS\b/.test(source.slice(index,index+12))) continue;
+    output += source.slice(cursor,index)+over(JSON.stringify(platform),'Platform.OS');
+    cursor = index+11;
+  }
+  return output+source.slice(cursor);
+}
+
 // Expo's preset replaces every `Platform` by its name alone.
 const named = node=>node.type==='Identifier' && node.name==='Platform';
 
 function inlinePlatform(source,filename,platform,rules={origin:true}) {
   if (!platform || !mentioned.test(source) || !used.test(source)) return source;
+  const text = (rules.origin || rules.name) && inlineText(source,filename,platform);
+  if (typeof text==='string') return text;
   let program;
   // The compiler reports syntax errors with their place in the file.
   try { program = parse(source,filename); } catch { return source; }
@@ -273,4 +307,4 @@ function target(node,child,written) {
     default: return written && wrappers.has(node.type);
   }
 }
-module.exports = {inlinePlatform};
+module.exports = {inlinePlatform,inlineText};
