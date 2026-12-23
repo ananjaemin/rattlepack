@@ -126,6 +126,24 @@
     'ImageLoader.prefetchImage':()=>Promise.resolve(true),
     'AccessibilityManager.getCurrentBoldTextState':success=>success(false),
   };
+  // Worklets and Reanimated install these from C++. No second runtime runs what
+  // they schedule, but the worklets and values they pass are part of the record.
+  const jsi = (name,own = {})=>new Proxy(own,{get:(target,key)=>target[key] ?? ((...args)=>{
+    if (/^create.*Serializable/.test(key)) return {[key.replace(/^create/,'')]:args};
+    record('call',name+'.'+String(key)+'('+args.map(item=>text(item)).join(',')+')');
+  })});
+  answers['WorkletsModule.installTurboModule'] = ()=>{
+    global.__workletsModuleProxy = jsi('worklets',{runOnUISync:()=>undefined,getStaticFeatureFlag:()=>false,
+      createShareable:(...args)=>({shareable:args}),createSynchronizable:value=>({synchronizable:value})});
+    return true;
+  };
+  answers['ReanimatedModule.installTurboModule'] = ()=>{
+    global.__reanimatedModuleProxy = jsi('reanimated',{getStaticFeatureFlag:()=>false,registerEventHandler:()=>1});
+    return true;
+  };
+  for (const name of ['WORKLETS','REANIMATED']) {
+    Object.defineProperty(global,'_'+name+'_VERSION_CPP',{get:()=>global['_'+name+'_VERSION_JS']});
+  }
   const silent = /^(NativeMicrotasksCxx|NativePerformanceCxx)$/;
   const modules = new Map();
   function nativeModule(name) {

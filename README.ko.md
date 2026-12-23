@@ -187,7 +187,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 | 네이티브 코어 | [CLI, 리졸버, FileMap](docs/reference.md) · [그래프 불변식과 증명](docs/invariants.md) |
 | 증분 빌드 | [데몬과 변경분 전송](graph/daemon.md) · [여러 디렉터리 감시](docs/watch.md) · [Babel 캐시](docs/babel-cache.md) |
 | 추가 벤치마크 | [리졸버](bench/README.md) · [그래프](bench/graph.md) · [증분 갱신](bench/incremental.md) · [10만 노드 테스트](bench/scale.md) |
-| 호환성 | [변환과 HMR](docs/hot.md) · [Metro와의 차이](docs/metro.md) · [번들 비교](bench/bundle.md) |
+| 호환성 | [변환과 HMR](docs/hot.md) · [Metro와의 차이](docs/metro.md) · [라이브러리](docs/compatibility.md) · [번들 비교](bench/bundle.md) |
 | 프로젝트 | [릴리즈 노트](CHANGELOG.md) · [기여 가이드](CONTRIBUTING.md) |
 
 ## 소스에서 개발하기

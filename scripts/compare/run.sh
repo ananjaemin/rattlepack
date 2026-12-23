@@ -1,16 +1,21 @@
 #!/bin/bash
 # Compares the default engine with Metro: which files resolve, and what the code
 # does on Hermes. Pass --rntester to add React Native's own test app, which takes
-# about ten minutes, and --app to start from an installed template.
+# about ten minutes, and --app to start from an installed template. --libraries
+# compares screens of popular packages instead, all or the named ones. All of them
+# also update docs/compatibility.md.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-app= rntester= out=
+app= rntester= libraries= out=
 while (($#)); do
   case $1 in
     --app) app=$(cd "$2" && pwd); shift ;;
     --out) mkdir -p "$2"; out=$(cd "$2" && pwd); shift ;;
     --rntester) rntester=1 ;;
-    *) echo "Usage: scripts/compare/run.sh [--app DIR] [--out DIR] [--rntester]" >&2; exit 1 ;;
+    --libraries)
+      libraries=all
+      if [[ ${2-} && $2 != --* ]]; then libraries=$2; shift; fi ;;
+    *) echo "Usage: scripts/compare/run.sh [--app DIR] [--out DIR] [--rntester] [--libraries [NAME,...]]" >&2; exit 1 ;;
   esac
   shift
 done
@@ -42,6 +47,12 @@ xcrun --sdk macosx clang++ -std=c++20 -O1 -I"$jsi" -I"$work/destroot/include" sc
   "$jsi/jsi/jsi.cpp" -F"$frameworks" -framework hermesvm -Wl,-rpath,"$frameworks" -o "$work/host"
 
 cp -R scripts/compare/language "$app/language"
+if [[ $libraries ]]; then
+  cp -R scripts/compare/libraries "$app/libraries"
+  # shellcheck disable=SC2046
+  (cd "$app" && npm install --ignore-scripts --no-audit --no-fund --save-exact \
+    $(node -p 'Object.entries(require("./libraries/versions.json")).map(item=>item.join("@")).join(" ")'))
+fi
 if [[ $rntester ]]; then
   git clone -q --depth 1 --branch v0.89.1 --filter=blob:none --sparse \
     https://github.com/facebook/react-native.git "$work/rn"
@@ -58,4 +69,4 @@ if [[ $rntester ]]; then
   done
   cp -R "$packages/react-native-popup-menu-android" "$app/node_modules/@react-native/popup-menu-android"
 fi
-RATTLEPACK_CACHE_DIR="$work/cache" node scripts/compare/run.cjs "$app" "$work/host" "${out:-$work/out}"
+RATTLEPACK_CACHE_DIR="$work/cache" node scripts/compare/run.cjs "$app" "$work/host" "${out:-$work/out}" ${libraries:+"$libraries"}
