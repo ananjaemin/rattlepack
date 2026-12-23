@@ -5,7 +5,7 @@ const {parseSync,Visitor} = require('oxc-parser');
 const {decode} = require('@jridgewell/sourcemap-codec');
 const {extract} = require('../graph/extract.cjs');
 const {es2018,es2020,assumptions,commonjs,compress} = require('./target.cjs');
-const {check,weakCall} = require('./calls.cjs');
+const {check,contexts,weakCall} = require('./calls.cjs');
 const {joinAttributes} = require('./attributes.cjs');
 const {inlinePlatform} = require('./platform.cjs');
 
@@ -56,7 +56,7 @@ function emittedNames(code,handwritten,parsed) {
 
 async function compile(source, filename, {dev = false, minify = false, sourcemap = true, compact, platform} = {}) {
   if (!/\.[jt]sx?$/.test(filename) || /(^|[/\\])node_modules[/\\]/.test(filename) ||
-      /@flow\b|\bcodegenNativeComponent\b|\brequire\s*\.\s*(context|resolve)|\bimport\s*\(|\bimport\s*\.\s*meta/.test(source)) return null;
+      /@flow\b|\bcodegenNativeComponent\b|\brequire\s*\.\s*resolve|\bimport\s*\(|\bimport\s*\.\s*meta/.test(source)) return null;
   const modes = importModes(source,filename);
   if (!modes) return null;
   const lang = language(filename);
@@ -78,11 +78,14 @@ async function compile(source, filename, {dev = false, minify = false, sourcemap
   return wrap(result.code, modes, result.map ? JSON.parse(result.map) : undefined,/\brequire\b|\\u/.test(source),compact);
 }
 
-function wrap(body,modes,sourcemap,handwritten=false,compact) {
+function wrap(source,modes,sourcemap,handwritten=false,compact) {
+  const {code:body,found} = contexts(source);
   // Dependency collection and slot rewriting walk the same emitted JS.
   const parsed = compact && !handwritten && body.includes('require') ? parseSync('output.js',body) : null;
   const names = emittedNames(body,handwritten,parsed);
   const dependencies = names.map(name => {
+    const context = found.get(name);
+    if (context) return {name, data:{key:JSON.stringify([context.directory,false,context]), context}};
     const isESMImport = modes.get(name) === 'import';
     return {name, data:{key:JSON.stringify([name,isESMImport]), asyncType:null, isESMImport, locs:[]}};
   });

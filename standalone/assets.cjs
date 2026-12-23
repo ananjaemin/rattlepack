@@ -9,6 +9,12 @@ function parts(file) {
     name:path.basename(file,ext).replace(/\.(ios|android|native)$/,'').replace(/@[\d.]+x$/,'')};
 }
 
+// One name for every density and platform variant of an image.
+function variant(file) {
+  const {dir,ext,name} = parts(file);
+  return path.join(dir,name+ext);
+}
+
 function densities(file,platform) {
   const {dir,ext,name} = parts(file);
   const variants = new Map();
@@ -91,4 +97,4 @@ function copyAssets(assets,platform,dest) {
       '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="'+[...keep].join(',')+'" />\n');
   }
 }
-module.exports = {assetData,copyAssets,densities};
+module.exports = {assetData,copyAssets,densities,variant};

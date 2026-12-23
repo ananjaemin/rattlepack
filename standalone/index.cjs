@@ -7,6 +7,7 @@ const {Worker} = require('node:worker_threads');
 const {discover} = require('../graph/index.cjs');
 const {openCache} = require('./cache.cjs');
 const {prelude} = require('./runtime.cjs');
+const {contextModule} = require('./context.cjs');
 const {link} = require('../bundle/link.cjs');
 const {packageDir} = require('../bundle/packages.cjs');
 const {sourceFiles,contents} = require('../bundle/sources.cjs');
@@ -163,6 +164,11 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
       return store.read(file);
     },
     save:store.save,
+    context(origin,context) {
+      const source = new RegExp('\\.(?:'+[...(sourceExts ?? ['js','jsx','json','ts','tsx']),'cjs','mjs'].join('|')+')$');
+      return contextModule(path.resolve(path.dirname(origin),context.directory),context,
+        file=>source.test(file),file=>media.test(file),dir=>observed.add(dir));
+    },
     missing(origin,request) {
       // Babel writes new modules after the resolver has indexed this directory.
       if (worklets && /^react-native-worklets\/\.worklets\/\d+\.js$/.test(request)) {

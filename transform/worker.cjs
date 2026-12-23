@@ -15,7 +15,10 @@ exports.getCacheKey = (config, opts) => {
 exports.transform = async (config, root, file, data, options, assetPath) => {
   const fallback = () => require(config.rattleFallback).transform(config,root,file,data,options,assetPath);
   if (options.type !== 'module' || config.globalPrefix) return fallback();
-  const result = await compile(data.toString('utf8'), path.resolve(root,file),
+  const source = data.toString('utf8');
+  // Metro reads the directory itself.
+  if (/\brequire\s*\.\s*context\b/.test(source)) return fallback();
+  const result = await compile(source, path.resolve(root,file),
     {...options,platform:options.inlinePlatform ? options.platform : undefined});
   if (!result) return fallback();
   const {code,dependencies,sourcemap} = result;
