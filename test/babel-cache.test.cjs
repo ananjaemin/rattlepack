@@ -26,9 +26,9 @@ function fixture(t) {
     };
   `);
   // Each build is a separate CLI process, so no in-memory cache can mask a miss.
-  function build(flag='--babel',flavor='one') {
+  function build(flag='--babel',flavor='one',workers='1') {
     const log = execFileSync(process.execPath,[require.resolve('../bundle/cli.cjs'),
-      'index.js','--root',root,'--workers','1',flag,'--out',out],{
+      'index.js','--root',root,'--workers',workers,flag,'--out',out],{
       encoding:'utf8',env:{...process.env,RATTLEPACK_CACHE_DIR:path.join(dir,'cache'),APP_FLAVOR:flavor},
     });
     const code = fs.readFileSync(out,'utf8');
@@ -88,6 +88,36 @@ test('Worklets reuse the disk cache and recover after a generated file is remove
   assert.equal(recovered.answer,42);
   assert.equal(recovered.code,cold.code);
   assert.ok(fs.existsSync(path.join(root,generated)));
+});
+
+test('A build can replay although it added worklets while resolvers listed their directory',t=>{
+  const {put,build} = fixture(t);
+  const pkg = 'node_modules/react-native-worklets', worklet = id=>'require("react-native-worklets/.worklets/'+id+'.js")';
+  put(pkg+'/package.json','{}');
+  put(pkg+'/bundleMode/polyfills/prepareBundleMode.js','');
+  // The resolver for `a` lists the directory before 222 exists, the other one after.
+  put('index.js','globalThis.answer=require("./a/early")+require("./a/late")+require("./b/last")');
+  put('a/early.js','module.exports='+worklet(111));
+  put('a/late.js','module.exports='+worklet(222));
+  put('b/last.js','module.exports='+worklet(222));
+  put('babel.config.js',`
+    const fs=require('node:fs'), path=require('node:path');
+    const dir=path.join(__dirname,'${pkg}/.worklets');
+    const pause=ms=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,ms);
+    const write=(id,value)=>fs.writeFileSync(path.join(dir,id+'.js'),'module.exports='+value);
+    module.exports=(source,filename)=>{
+      const name=path.basename(filename);
+      if (name==='early.js') { fs.mkdirSync(dir,{recursive:true}); write(111,1); }
+      if (name==='late.js') { pause(700); write(222,20); }
+      if (name==='last.js') { while (!fs.existsSync(dir+'/222.js')) pause(20); pause(200); }
+      return source;
+    };
+  `);
+  const cold = build('--worklets','one','2');
+  assert.equal(cold.answer,41);
+  const warm = build('--worklets','one','2');
+  assert.equal(warm.code,cold.code);
+  assert.equal(warm.timings.replay,true);
 });
 
 test('Metro #1902: plugin data files and source changes invalidate the right transforms',t=>{

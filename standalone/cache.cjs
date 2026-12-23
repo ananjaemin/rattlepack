@@ -133,8 +133,9 @@ async function openCache(root,options,dir,previous,reset) {
     },
     observe(type,file,names) {
       const before = seen.get(file);
-      // Several resolvers can look for different names in one directory.
-      if (type==='L' && before?.type==='L') {
+      // Several resolvers can look for different names in one directory. The build
+      // itself adds worklets while they look, under names that follow the content.
+      if (type==='L' && before?.type==='L' && !generated(file+'/')) {
         names = merge(before.names,names);
         if (names===null) unsure = true;
       }
