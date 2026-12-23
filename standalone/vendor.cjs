@@ -89,4 +89,4 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform}
   }
   return {code:result.code,sourcemap:result.map ? JSON.parse(result.map):undefined};
 }
-module.exports = {transformVendor};
+module.exports = {transformVendor,bridge};

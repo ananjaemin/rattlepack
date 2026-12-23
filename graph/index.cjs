@@ -44,8 +44,8 @@ function emptyModule() {
   return {path:EMPTY,dependencies:[],output:{code:'__d(function(){});',dependencies:[]}};
 }
 
-// The resolver's own list applies without this argument.
-const extensions = list => list ? [list.join(',')] : [];
+// The resolver's own list applies without the first argument. Expo needs both.
+const extensions = (list,closest) => list ? [list.join(','),...(closest ? ['closest'] : [])] : [];
 
 const binary = path.resolve(__dirname, '../.darwin/rattlepack');
 
@@ -54,8 +54,8 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
   let success = false;
   const modules = new Map();
   const workers = [];
-  const rename = aliases(pipeline?.alias);
-  const resolver = spawn(binary, [session || pipeline?.observed ? 'observe' : 'stream', ...extensions(pipeline?.sourceExts)], {stdio: ['pipe', 'pipe', 'inherit']});
+  const route = pipeline?.route ?? ((from,request)=>[{from,request}]);
+  const resolver = spawn(binary, [session || pipeline?.observed ? 'observe' : 'stream', ...extensions(pipeline?.sourceExts,pipeline?.closest)], {stdio: ['pipe', 'pipe', 'inherit']});
   const lines = createInterface({input: resolver.stdout, crlfDelay: Infinity});
   const closed = new Promise(resolve => resolver.once('close', resolve));
   return new Promise((resolve, reject) => {
@@ -164,10 +164,22 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
         }
         if (!edge.request || /[\0\r\n\t]/.test(file + edge.request))
           return reject(new Error('Unsupported control character in module path'));
-        const request = rename(edge.request);
-        pending.push({edge, file, request});
-        rows.push([file, request, platform, edge.mode].join('\t'));
+        const places = route(file, edge.request);
+        if (!places.length) {
+          edge.path = EMPTY;
+          if (!modules.has(EMPTY)) modules.set(EMPTY, emptyModule());
+        } else rows.push(ask({edge, file, places}));
       }
+      send(rows);
+    }
+
+    function ask(job) {
+      job.place = job.places.shift();
+      pending.push(job);
+      return [job.place.from, job.place.request, platform, job.edge.mode].join('\t');
+    }
+
+    function send(rows) {
       if (rows.length && !resolver.stdin.write(rows.join('\n') + '\n')) paused = true;
     }
 
@@ -186,9 +198,10 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
       const job = pending.shift();
       if (!job) return reject(new Error('Unexpected resolver output'));
       if (!target && pipeline) {
-        try { target = pipeline.missing(job.file,job.request); }
+        try { target = pipeline.missing(job.place.from,job.place.request); }
         catch (error) { reject(error); return; }
       }
+      if (!target && job.places.length) return send([ask(job)]);
       // Consult the original source only for unresolved CommonJS requests.
       // This keeps successful resolution and cached transform replay cheap.
       if (!target && pipeline && job.edge.mode==='require') {

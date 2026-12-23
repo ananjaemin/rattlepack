@@ -25,6 +25,7 @@ const checks = {
   },
   watchFolders:value => strings(value) ? undefined : 'expects a list of directories',
   polyfills:value => strings(value) ? undefined : 'expects a list of modules',
+  expo:value => typeof value==='boolean' ? undefined : 'expects true or false',
 };
 
 // Settings that every command of an app shares. Paths start at the app root.
@@ -43,11 +44,11 @@ function readConfig(root) {
     const problem = checks[key](value);
     if (problem) throw Error(name+': '+key+' '+problem);
   }
-  const {alias,sourceExts,watchFolders=[],polyfills=[]} = config;
+  const {alias,sourceExts,watchFolders=[],polyfills=[],expo} = config;
   return {
     alias:alias && Object.fromEntries(Object.entries(alias)
       .map(([key,target])=>[key,/^[./]/.test(target) ? path.resolve(root,target) : target])),
-    sourceExts,polyfills,
+    sourceExts,polyfills,expo,
     watchFolders:watchFolders.map(dir=>{
       try { return fs.realpathSync(path.resolve(root,dir)); }
       catch { throw Error(name+': watchFolders names '+dir+', which does not exist'); }

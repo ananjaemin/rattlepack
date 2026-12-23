@@ -7,6 +7,7 @@ const {Worker} = require('node:worker_threads');
 const {discover} = require('../graph/index.cjs');
 const {openCache} = require('./cache.cjs');
 const {prelude} = require('./runtime.cjs');
+const expoApp = require('./expo.cjs');
 const {contextModule} = require('./context.cjs');
 const {link} = require('../bundle/link.cjs');
 const {packageDir} = require('../bundle/packages.cjs');
@@ -14,7 +15,7 @@ const {sourceFiles,contents} = require('../bundle/sources.cjs');
 const {at} = require('../transform/calls.cjs');
 
 const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
-const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|ttf|otf|woff2?|mp[34]|m4a|wav|xml|pdf)$/i;
+const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|psd|ttf|otf|woff2?|m4v|mov|mpe?g|webm|mp[34]|aac|aiff|caf|m4a|wav|xml|html|pdf|ya?ml|zip|db)$/i;
 const workletFile = /\/react-native-worklets\/\.worklets\/(\d+)\.js$/;
 function swcHelper(request) {
   return /^@swc\/helpers\/_\/_[a-z0-9_]+$/.test(request) ? require.resolve(request) : null;
@@ -45,7 +46,7 @@ function position(source,file) {
   return at(file,{line:lines.length,column:lines.at(-1).length});
 }
 
-function special(file,root,platform) {
+function special(file,root,platform,expo) {
   if (file.endsWith('.json')) {
     const source = fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'');
     // Preserve numeric spelling (including -0), quoted whitespace and escapes.
@@ -59,7 +60,7 @@ function special(file,root,platform) {
     return {code:'__d(function(g,r,d,a,m){m.exports=JSON.parse('+JSON.stringify(source)+')});',dependencies:[]};
   }
   const {assetData} = require('./assets.cjs');
-  const asset = assetData(file,root,platform);
+  const asset = assetData(file,root,platform,expo);
   const {files,fileSystemLocation,...descriptor} = asset;
   return {asset,dependencies:[{request:'react-native/asset-registry',mode:'require',key:'registry'}],
     code:'__d(function(g,r,d,a,m,e,ids){m.exports=r(ids[0]).registerAsset('+JSON.stringify(descriptor)+')});'};
@@ -84,12 +85,12 @@ function orderedModules(found,roots,worklets) {
   return {ids,ordered};
 }
 
-function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,setup,replay,linker=link}) {
+function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late=[],expo,replay,linker=link}) {
   const {ids,ordered} = orderedModules(found,[main,...roots],worklets);
   if (worklets) ordered.sort((a,b)=>ids.get(a.path)-ids.get(b.path));
   const refs = new Map(), deps = new Map(), assets = [], maps = [];
-  const sections = {pre:prelude(dev),modules:[],
-    post:[...roots,main].map(file=>(worklets && file!==main && file!==setup ? '__s(' : '__r(')+ids.get(file)+');').join('\n')};
+  const sections = {pre:prelude(dev,expo && expoApp.prelude(expo)),modules:[],
+    post:[...roots,main].map(file=>(worklets && file!==main && !late.includes(file) ? '__s(' : '__r(')+ids.get(file)+');').join('\n')};
   let line = sections.pre.split('\n').length;
   for (const mod of ordered) {
     const {output,path:file} = mod;
@@ -120,11 +121,12 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
 }
 
 async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,
-                      babel,worklets,polyfills,alias,sourceExts,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
+                      babel,worklets,polyfills,alias,sourceExts,expo:enabled,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
   const start = performance.now();
   const main = fs.realpathSync(path.resolve(root,entry));
   const roots = bootstrap(root);
-  const setup = roots.pop();
+  // These run on the main runtime only.
+  const late = roots.splice(2);
   const app = createRequire(path.join(root,'package.json'));
   let workletsDir;
   if (worklets) {
@@ -132,21 +134,33 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     roots.unshift(path.join(workletsDir,'bundleMode/polyfills/prepareBundleMode.js'));
     babel = true;
   }
-  const extra = (polyfills ?? []).map(file=>fs.realpathSync(app.resolve(file)));
-  roots.push(...extra);
-  if (setup) roots.push(setup);
-  const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root,setup,...findCodegen(app)};
+  const inputs = new Set();
+  let expo;
+  if (enabled ?? expoApp.usesExpo(root)) {
+    expo = await expoApp.settings({root,dev,platform,inputs});
+    const around = expoApp.bootstrap(root);
+    roots.push(...around.before);
+    late.push(...around.after);
+    babel = true;
+    sourceExts ??= expoApp.sourceExts;
+  }
+  roots.push(...(polyfills ?? []).map(file=>fs.realpathSync(app.resolve(file))));
+  if (expo) expo.scripts = [...roots];
+  roots.push(...late);
+  const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root,late,expo,...findCodegen(app)};
   const bypass = babel && process.env.RATTLEPACK_BABEL_CACHE==='0';
   if (bypass) cacheDir = false;
   const store = openCache(root,{...options,main,roots,alias,sourceExts,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
     cacheDir,bypass ? null : cache?.transforms,resetCache);
   const session = cache?.watch;
-  if (session) session.options = options;
+  for (const file of inputs) store.inputs.add(file);
+  const route = expoApp.router(root,alias,expo,dev);
+  if (session) Object.assign(session,{options,route,sourceExts});
   const previous = store.replay();
   if (previous) {
     if (cache) cache.transforms = previous;
     const {found,result} = previous.snapshot;
-    if (capture) assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,setup,replay:result});
+    if (capture) assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late,expo,replay:result});
     return {...result,options,inputs:babel && store.inputs,engine:'standalone',transformed:0,hits:previous.entries.size,mapHit:!!sourceMap,
       timings:{replay:true,total:+(performance.now()-start).toFixed(2)}};
   }
@@ -155,10 +169,10 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const ready = performance.now();
   if (session) session.observed = observed;
   const found = await discover(main,platform,workers,null,stats,session,{
-    roots,observed,alias,sourceExts,inputs:store.inputs,
+    roots,observed,route,sourceExts,closest:!!expo,inputs:store.inputs,
     prepare(file) {
       observed.add(file);
-      if (media.test(file) || file.endsWith('.json')) return {result:special(file,root,platform)};
+      if (media.test(file) || file.endsWith('.json')) return {result:special(file,root,platform,!!expo)};
       if (metroDependency.test(file))
         throw Error('Unsupported Metro-specific dependency: '+file);
       return store.read(file);
@@ -167,7 +181,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     context(origin,context) {
       const source = new RegExp('\\.(?:'+[...(sourceExts ?? ['js','jsx','json','ts','tsx']),'cjs','mjs'].join('|')+')$');
       return contextModule(path.resolve(path.dirname(origin),context.directory),context,
-        file=>source.test(file),file=>media.test(file),dir=>observed.add(dir));
+        file=>source.test(file) || expo && expoApp.envFile.test(file),file=>media.test(file),dir=>observed.add(dir));
     },
     missing(origin,request) {
       // Babel writes new modules after the resolver has indexed this directory.
@@ -184,7 +198,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     worker:()=>new Worker(require.resolve('./worker.cjs'),{workerData:options}),
   });
   const graphDone = performance.now();
-  const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,setup});
+  const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late,expo});
   const linked = performance.now();
   for (const asset of result.assets) {
     observed.add(asset.fileSystemLocation);

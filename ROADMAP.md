@@ -113,8 +113,9 @@ breakpoints and readable errors, without a fallback to Metro.
 - [ ] Run Rocket.Chat on both platforms: login, navigation, gestures,
   notifications. We already build its bundles.
 - [x] Support `require.context`, which Expo Router finds its routes with.
-- [ ] Support what else Expo projects need: `EXPO_PUBLIC_*` variables, Expo's
-  Babel preset and its virtual modules.
+- [x] Support what else Expo projects need in `bundle`: `EXPO_PUBLIC_*` variables,
+  Expo's Babel preset and its virtual modules. See [Expo apps](docs/expo.md).
+- [ ] Support the same in the dev server, with Fast Refresh and changes to `.env`.
 - [ ] Start with prebuild projects: our server plus `expo run:* --no-bundler`.
 - [ ] Add React Compiler and NativeWind fixtures.
 - [ ] Publish a compatibility table generated from tests.

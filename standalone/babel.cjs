@@ -15,16 +15,24 @@ function refreshPlugin(app) {
 }
 
 function transform(source,filename,options) {
-  const {root,dev,platform,minify,sourcemap,compact} = options;
+  const {root,dev,platform,minify,sourcemap,compact,expo} = options;
   const app = createRequire(path.join(root,'package.json'));
-  const babel = app('@babel/core');
+  const babel = expo ? require(expo.babel) : app('@babel/core');
+  const dependency = filename.includes('node_modules');
   const config = {filename,cwd:root,root,envName:dev?'development':'production',
     caller:{name:'metro',bundler:'metro',platform,inlinePlatform:true},
     sourceType:'unambiguous',sourceMaps:sourcemap,compact:true,comments:false,cloneInputAst:false};
-  // As Metro does. The project's own plugins and presets come from its config.
-  const refresh = dev && !filename.includes('node_modules') && refreshPlugin(app);
-  if (refresh) config.plugins = [refresh];
-  const ast = /\.[cm]?tsx?$/.test(filename) ? babel.parseSync(source,config) :
+  if (expo) {
+    // Expo's preset decides from this what to apply, also React Refresh.
+    config.caller = {...expo.caller,isNodeModule:dependency,metroSourceType:expo.scripts.includes(filename) ? 'script' : 'module'};
+    Object.assign(config,{babelrcRoots:root,babelrc:!dependency},
+      expo.extend ? {extends:expo.extend} : {presets:[expo.preset]});
+  } else {
+    // As Metro does. The project's own plugins and presets come from its config.
+    const refresh = dev && !dependency && refreshPlugin(app);
+    if (refresh) config.plugins = [refresh];
+  }
+  const ast = /\.[cm]?tsx?$/.test(filename) || expo && !source.includes(' @flow') ? babel.parseSync(source,config) :
     require('hermes-parser').parse(source,{sourceFilename:filename,babel:true,flow:'all'});
   const modes = new Map();
   const {imports,requires} = references(ast.program);
@@ -40,7 +48,10 @@ function transform(source,filename,options) {
   }
   const output = babel.transformFromAstSync(ast,source,config);
   if (!output) throw Error('Babel ignored a required module');
-  const result = swc.transformSync(inlinePlatform(output.code,filename.replace(/\.[^.]*$/,'.js'),platform),{filename,configFile:false,swcrc:false,
+  if (output.metadata?.expoDomComponentReference) throw Error("DOM components ('use dom') are not supported");
+  // Expo's preset does this itself, and only for production.
+  const code = expo ? output.code : inlinePlatform(output.code,filename.replace(/\.[^.]*$/,'.js'),platform);
+  const result = swc.transformSync(code,{filename,configFile:false,swcrc:false,
     sourceMaps:sourcemap,inputSourceMap:output.map ? JSON.stringify(output.map) : false,
     module:commonjs,minify,env:es2020,jsc:{parser:{syntax:'ecmascript',jsx:true},
       transform:{optimizer:{simplify:!dev && !minify,globals:{vars:{__DEV__:String(dev),
