@@ -10,9 +10,10 @@ const checks = {
   alias(value) {
     if (!value || typeof value!=='object' || Array.isArray(value)) return 'expects an object';
     for (const [key,target] of Object.entries(value)) {
-      if (typeof target!=='string' || !target) return JSON.stringify(key)+' expects a path or a package';
+      if (target!==false && (typeof target!=='string' || !target))
+        return JSON.stringify(key)+' expects a path, a package or false';
       // One name covers itself and everything below it, so "@/*" is just "@".
-      if (key.includes('*') || target.includes('*') || key.endsWith('/'))
+      if (key.includes('*') || target && target.includes('*') || key.endsWith('/'))
         return JSON.stringify(key)+' is a name, without "*" or "/" at its end';
       if (!key || /^[./]/.test(key)) return JSON.stringify(key)+' is a path. Only names can be replaced';
     }
@@ -48,7 +49,7 @@ function readConfig(root) {
   const {alias,sourceExts,watchFolders=[],polyfills=[],inlineRem,expo} = config;
   return {
     alias:alias && Object.fromEntries(Object.entries(alias)
-      .map(([key,target])=>[key,/^[./]/.test(target) ? path.resolve(root,target) : target])),
+      .map(([key,target])=>[key,target && /^[./]/.test(target) ? path.resolve(root,target) : target])),
     sourceExts,polyfills,inlineRem,expo,
     watchFolders:watchFolders.map(dir=>{
       try { return fs.realpathSync(path.resolve(root,dir)); }

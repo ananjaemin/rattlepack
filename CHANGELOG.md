@@ -13,6 +13,9 @@
   release builds made by Xcode and Gradle use Rattlepack.
 - [NativeWind 4](docs/nativewind.md) works without its Metro configuration. The styles are
   the same as from NativeWind's, and saving a class or the stylesheet updates the app.
+- `alias` in `rattlepack.json` takes `false`, which leaves a package out of the app.
+- `start` works for a React Native app that uses packages from Expo. It used to stop at
+  Expo's hot reload client.
 - An app that depends on `expo` is now built as an Expo app. A React Native app that
   only uses packages from Expo needs `"expo": false` in `rattlepack.json`.
 - Add a [compatibility table](docs/compatibility.md) for 40 packages, from comparing a screen of

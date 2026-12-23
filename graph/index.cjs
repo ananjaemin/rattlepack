@@ -31,12 +31,14 @@ function named(file, message) {
   return message.startsWith(file) ? message : file + ': ' + message;
 }
 
-// The longest name that is the request, or a directory above it, wins.
+// The longest name that is the request, or a directory above it, wins. A name set
+// to false has no replacement.
 function aliases(map) {
   const names = Object.keys(map ?? {}).sort((a,b)=>b.length-a.length);
   return request=>{
     const name = names.find(name=>request.startsWith(name) && (request.length===name.length || request[name.length]==='/'));
-    return name===undefined ? request : map[name]+request.slice(name.length);
+    if (name===undefined) return request;
+    return map[name]===false ? undefined : map[name]+request.slice(name.length);
   };
 }
 

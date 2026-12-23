@@ -13,8 +13,14 @@ const inputs = options.babel && require('./babel-inputs.cjs').track();
 if (options.expo) Object.assign(process.env,options.expo.env);
 if (!options.dev) options.compact = require('./compact.cjs')[options.minify?'compact':'slots'];
 
+// The standalone socket owns updates. The native bridge still calls these
+// methods during bootstrap even when the Metro client is not installed. An app
+// that only uses a few packages from Expo can load Expo's client too.
+const client = /\/(react-native\/Libraries\/Utilities\/HMRClient|expo\/build\/async-require\/hmr)\.js$/;
+const bridge = 'const noop=function(){};module.exports={__esModule:true,default:{setup:noop,enable:noop,disable:noop,registerBundle:noop,log:noop}};';
+
 async function transform(source,file,separated=false) {
-  if (options.babel && !file.endsWith('/react-native/Libraries/Utilities/HMRClient.js')) {
+  if (options.babel) {
     const output = require('./babel.cjs').transform(source,file,options);
     return {...output,local:!/(^|[/\\])node_modules[/\\]/.test(file)};
   }
@@ -60,6 +66,7 @@ function located({message,loc},file) {
 }
 
 async function compileFile(path,source) {
+  if (client.test(path)) source = bridge;
   if (options.expo) source = require('./expo.cjs').replace(path,source,options);
   if (options.minify && options.compact && !options.sourcemap && !options.babel && path.includes('/node_modules/') && path.endsWith('.js')) {
     const fast = esm(source);
