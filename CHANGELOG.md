@@ -1,6 +1,6 @@
 # Rattlepack release notes
 
-## Unreleased
+## 0.7.0-alpha.0 · React Native CLI, Reanimated and DevTools
 
 **React Native CLI.** `rattlepack/commands.cjs` provides `start` and `bundle`
 for `react-native.config.js`, so `run-ios`, `run-android` and native release
@@ -38,7 +38,6 @@ turned up more. The [remaining differences](docs/metro.md) are listed.
 - On Android, assets use the resource folders React Native expects: `raw` for
   anything that is not an image, and `drawable-NNNdpi` for unusual scales. On iOS
   only the scales 1, 2 and 3 are copied.
-
 - Unminified release bundles, which Xcode and Gradle hand to Hermes, share helpers
   and refer to modules by number, as minified ones already did. The template's
   bytecode was 12% larger than Metro's and is now 1% smaller.
