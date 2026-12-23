@@ -2,7 +2,7 @@
 // Print the medians of a run as Markdown: node bench/apps/summary.cjs results.json
 const fs = require('node:fs');
 
-const tools = { rattlepack: 'Rattlepack', metro: 'Metro', 'metro-swc': 'Metro + SWC' };
+const tools = { rattlepack: 'Rattlepack', metro: 'Metro', 'metro-swc': 'Metro + SWC', rollipop: 'Rollipop' };
 const apps = { template: 'Template', expo: 'Expo', rocket: 'Rocket.Chat' };
 const rows = {
   cold: ['Release, empty cache', 'ms', (s) => s.release.cold.ms],
@@ -45,9 +45,12 @@ function report(samples) {
   return lines.join('\n').trim();
 }
 
-// The median of each tool, or null where it cannot build the app.
+// The tools that the READMEs and charts show.
+const shown = ['rattlepack', 'metro', 'metro-swc'];
+
+// The median of each of them, or null where it cannot build the app.
 function medians(samples, app, row) {
-  return Object.keys(tools).map((tool) => {
+  return shown.map((tool) => {
     const all = values(samples, app, tool, row);
     return all.length ? median(all) : null;
   });
@@ -62,5 +65,5 @@ function cells(samples, app, row) {
     .join(' | ');
 }
 
-module.exports = { report, cells, medians, format, tools, apps };
+module.exports = { report, cells, medians, format, tools, shown, apps };
 if (require.main === module) console.log(report(JSON.parse(fs.readFileSync(process.argv[2])).samples));
