@@ -98,7 +98,8 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
     function give(worker, {file, job, tool}) {
       active++;
       stats.parsed++;
-      if (tool) ready.get(worker).add(tool);
+      const tools = ready.get(worker);
+      if (tool) tools.set(tool, (tools.get(tool) ?? 0) + 1);
       worker.postMessage({path: file, ...job});
     }
 
@@ -351,7 +352,7 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
     function startWorker() {
       const worker = session?.pool.pop() ?? (pipeline ? pipeline.worker() : new Worker(require.resolve('./worker.cjs')));
       workers.push(worker);
-      ready.set(worker, new Set());
+      ready.set(worker, new Map());
       idle.push(worker);
       worker.on('message', result => parsed(worker, result));
       worker.on('error', reject);
@@ -377,7 +378,11 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
       await Promise.all(closed);
     } else {
       if (success && workers.length && pipeline?.keep) {
-        const [worker] = workers.splice(Math.max(0, workers.findIndex(worker => ready.get(worker).has('babel'))), 1);
+        // V8 can leave some workers a third slower than others, for as long as they
+        // run. The one that got through the most files is not one of them.
+        const files = worker => ready.get(worker).get('babel') ?? 0;
+        const worker = workers.reduce((best, worker) => files(worker) > files(best) ? worker : best);
+        workers.splice(workers.indexOf(worker), 1);
         for (const event of ['message', 'error', 'exit']) worker.removeAllListeners(event);
         pipeline.keep(worker);
       }
