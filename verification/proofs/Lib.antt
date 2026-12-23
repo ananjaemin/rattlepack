@@ -4,6 +4,7 @@ pub mod Reach
 pub mod Incremental
 pub mod Resolution
 pub mod Stream
+pub mod Reuse
 
 use Rattle.graph_rules.crate.needs as needs
 from std.Logic use inl, inr
@@ -63,4 +64,13 @@ try_suffixes = record {
     inl found ↦ found.value-is | inr missing ↦ grind_qf ];
   returns-clause-fallback = λ known miss. elim known.if-exact_hit.branch [
     inl found ↦ grind_qf | inr missing ↦ missing.value-is ];
+}
+
+pub same_answers {𝓁} : needs.same_answers-needs {𝓁}
+same_answers = record {
+  returns-clause-edited = λ known a b. grind_qf;
+  returns-clause-file = λ known a b. grind_qf;
+  returns-clause-directory = λ known a b. grind_qf;
+  returns-clause-names = λ known a b c. grind_qf;
+  returns-clause-known = λ known a b c. grind_qf;
 }

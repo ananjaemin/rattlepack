@@ -6,6 +6,7 @@ const {compactDefault} = require('./simple.cjs');
 const {compile,wrap,importModes} = require('../transform/engine.cjs');
 const {quote,separate,untag} = require('./dual.cjs');
 const {at,check} = require('../transform/calls.cjs');
+const {section} = require('../bundle/sources.cjs');
 
 const inputs = options.babel && require('./babel-inputs.cjs').track();
 // Expo's preset and the project's plugins read variables of the .env files. A
@@ -96,6 +97,12 @@ parentPort.on('message',async ({path,source,incremental,sourcemap,files})=>{
     }
     if (sourcemap!==undefined) options.sourcemap = sourcemap;
     const output = await compileFile(path,source);
+    // A build only copies this into its map. The map of a generated file also
+    // holds another file, which can change on its own.
+    if (sourcemap===undefined && output.sourcemap?.sources.length===1) {
+      output.section = section(options.root,path,output.sourcemap,source);
+      delete output.sourcemap;
+    }
     parentPort.postMessage({path,output,inputs:incremental && inputs ? inputs() : undefined});
   } catch (error) {
     parentPort.postMessage({path,error:located(error,path),inputs:incremental && inputs ? inputs() : undefined});

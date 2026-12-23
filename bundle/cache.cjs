@@ -30,7 +30,7 @@ class TransformCache {
   clear() {
     this.entries.clear();
     this.outputKeys = new WeakMap();
-    this.linked = this.mapped = undefined;
+    this.mapped = undefined;
   }
 }
 

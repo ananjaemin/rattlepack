@@ -77,7 +77,7 @@ async function bundle({root, entry = 'index.js', platform = 'ios', workers = 4,
       }
       count = sections.modules.length;
       capture?.({sections, graph, opts, main, refs});
-      const code = link(opts.createModuleId(main), sections, refs, cache);
+      const code = link(opts.createModuleId(main), sections, refs);
       if (sourceMap && cache) {
         signature = mapSignature(cache,prepend,graph,opts);
         if (signature && signature === cache.mapped?.signature) {

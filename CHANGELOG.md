@@ -20,6 +20,14 @@
   only uses packages from Expo needs `"expo": false` in `rattlepack.json`.
 - Adding or removing an import updates the running app. It used to reload, also when an edit
   used a syntax or hook that needs a helper from Babel for the first time.
+- A build after an edit compiles the edited files and leaves the rest of the graph alone.
+  It used to resolve every import again. For Rocket.Chat, with 5,922 modules, a release
+  build after an edit takes 1.0 s instead of 3.8 s. A new file that nothing imports no
+  longer causes any work. [What is reused and why it is safe](docs/reuse-proof.md)
+- Linking and writing the source map take a fifth of the time, because the module code
+  is no longer sent to the native linker.
+- Caches of more than 128 MiB are saved too, up to 1 GiB. Large apps used to start from
+  nothing every time.
 - Add a [compatibility table](docs/compatibility.md) for 40 packages, from comparing a screen of
   each with Metro on both platforms.
 

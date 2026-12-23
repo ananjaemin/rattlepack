@@ -69,8 +69,10 @@ discharge these obligations for all representable inputs.
   It returns the exact sum when it fits, or zero if it exceeds the limit.
   Both arithmetic operations are overflow-safe. The production graph
   cursors and resized watch edit planner use this function.
+- `same_answers` accepts a changed path only if every question that the resolver
+  asked about it has [the same answer](reuse-proof.md). The cache check uses it.
 
-All four functions are total under their contracts. The driver runs interface,
+These functions are total under their contracts. The driver runs interface,
 contracts, theorem and typing with `--prove-only`. Inspect `.darwin/graph-proof/graph_rules.theorem`
 and `.darwin/graph-proof/graph_rules.typing` after a successful run.
 As a negative control, changing the `id < count` branch to return `id`
@@ -87,4 +89,5 @@ or ARM64 code generation. The executable still builds with `--unproved`.
 ## Watch optimizations
 
 - [Exact filenames and package-local resolution](optimization-proof.md)
+- [Reusing the last build](reuse-proof.md)
 - [Shared resolutions, ordered batches and indexed slots](stream-proof.md)

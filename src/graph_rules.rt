@@ -57,3 +57,17 @@ pub fn try_suffixes(exact_hit: bool) -> bool
 {
     if exact_hit { false } else { true }
 }
+
+// Whether every question that the resolver asked about a changed path still has
+// the same answer. A file only has to remain one. A directory has to be the same
+// one, where the resolver finds the same names. Nothing else may change.
+#[total]
+pub fn same_answers(file: bool, listing: bool, probe: bool, is_file: bool, same_directory: bool, same_names: bool) -> bool
+    ensures edited { file ≡ true → is_file ≡ true → result ≡ true }
+    ensures file { result ≡ true → file ≡ true → is_file ≡ true }
+    ensures directory { result ≡ true → file ≡ false → same_directory ≡ true }
+    ensures names { result ≡ true → file ≡ false → listing ≡ true → same_names ≡ true }
+    ensures known { file ≡ false → listing ≡ false → probe ≡ false → result ≡ false }
+{
+    if file { is_file } else if listing { same_directory && same_names } else { probe && same_directory }
+}

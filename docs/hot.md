@@ -28,8 +28,9 @@ Both commands use the standalone engine by default. The optional
   line numbers kept. The compact runtime is disabled for HMR. Release output
   targets ES2020 and uses shared SWC helpers. Validate older engines
   separately. See [measured sizes and timings](../bench/production.md).
-- A disk snapshot stores transforms, graph and checked output. File metadata
-  changes trigger fresh resolution and per-source content checks. Set
+- A disk snapshot stores transforms and the graph. A build compiles the files whose
+  content changed, and resolves everything again only if [an answer can
+  differ](reuse-proof.md). Set
   `RATTLEPACK_CACHE_DIR` to relocate the cache or `RATTLEPACK_VERIFY_CONTENT=1`
   to always resolve and hash sources. Treat cache contents as executable code.
 - [Server](../hot/server.cjs) tracks separate snapshots per platform. The

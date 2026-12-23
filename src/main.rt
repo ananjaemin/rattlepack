@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 mod filemap;
 mod graph;
 mod graph_rules;
+mod inputs;
 mod link;
 use std::io::{self, BufRead, Write};
 use filemap::FileMap;
@@ -443,6 +444,7 @@ fn main() -> u8 {
         (args[1] == "stream" || args[1] == "observe" || args[1] == "watch-stream");
     let extensions = if stream { args.get(2) } else { None };
     let mut files = FileMap::new(extensions);
+    if args.len() == 2 && args[1] == "check" { return inputs::main(); }
     if args.len() == 2 && args[1] == "link" { return link::main(); }
     if args.len() >= 2 && args[1] == "graph-core" {
         return graph::main(&args);
@@ -478,6 +480,13 @@ fn main() -> u8 {
                 if io::stdout().flush().is_err() { return 1; }
                 continue;
             }
+            // The caller listed this directory itself. Report it with the others.
+            if args[1] == "observe" && row.len() == 2 && row[0] == "names" {
+                files.index(Path::new(row[1]), "");
+                println!("");
+                if io::stdout().flush().is_err() { return 1; }
+                continue;
+            }
             if row.len() != 4 || (row[3] != "import" && row[3] != "require") { return 2; }
             match run(&mut search, &mut files, &cwd, &mut cache, row[0], row[1], row[2], row[3]) {
                 Some(path) => {
@@ -490,7 +499,9 @@ fn main() -> u8 {
         }
         if args[1] == "observe" {
             files.observations();
-            for root in cache.packages.keys() { println!("F\t{}/package.json", root); }
+            for (root, package) in &cache.packages {
+                println!("{}\t{}/package.json", if package.is_some() { "F" } else { "N" }, root);
+            }
         }
         return 0;
     }

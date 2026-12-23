@@ -1,0 +1,107 @@
+-- Functional model of the answers that standalone/cache.cjs takes from an earlier build.
+-- Numbers stand for questions about the disk and for the replies to them.
+from Prim.Native.Nat use ℕ
+from std.Bool use Bool, false, true
+from std.List use List, [], ◌∷◌, ◌++◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+abbrev pub Disk : Type 0
+Disk = ℕ → ℕ
+
+-- The next question can depend on every reply so far, as in a resolver that tries
+-- one file extension after another.
+pub data Program : Type 0 where
+  done : ℕ → Program
+  ask : ℕ → (ℕ → Program) → Program
+
+abbrev pub run : Program → Disk → ℕ
+run (done answer) disk = answer
+run (ask question next) disk = run (next (disk question)) disk
+
+-- What the build writes down: the questions that it asked, and no others.
+abbrev pub asked : Program → Disk → List ℕ
+asked (done answer) disk = []
+asked (ask question next) disk = question ∷ asked (next (disk question)) disk
+
+abbrev pub Same : Disk → Disk → List ℕ → Type 0
+Same old new [] = Unit
+Same old new (question ∷ rest) = (new question ≡ old question) × Same old new rest
+
+-- Equal replies to the questions of the earlier run are enough. Nothing has to be
+-- known about a question that it did not ask.
+pub replay : (program : Program) (old new : Disk) →
+    Same old new (asked program old) → run program new ≡ run program old
+replay (done answer) old new same = refl
+replay (ask question next) old new same =
+    ap (λ reply. run (next reply) new) same.0 ∙ replay (next (old question)) old new same.1
+
+-- The later run asks the same questions, so the old list stays right for the next build.
+pub replay_asks : (program : Program) (old new : Disk) →
+    Same old new (asked program old) → asked program new ≡ asked program old
+replay_asks (done answer) old new same = refl
+replay_asks (ask question next) old new same =
+    ap (λ reply. question ∷ asked (next reply) new) same.0
+    ∙ ap (λ rest. question ∷ rest) (replay_asks (next (old question)) old new same.1)
+
+-- The cache compares digests. Two replies with one digest are the assumption that a
+-- collision would break.
+abbrev pub SameDigests : (ℕ → ℕ) → Disk → Disk → List ℕ → Type 0
+SameDigests digest old new [] = Unit
+SameDigests digest old new (question ∷ rest) =
+    (digest (new question) ≡ digest (old question)) × SameDigests digest old new rest
+
+pub by_digest : (digest : ℕ → ℕ) → ((a b : ℕ) → digest a ≡ digest b → a ≡ b) →
+    (old new : Disk) (questions : List ℕ) →
+    SameDigests digest old new questions → Same old new questions
+by_digest digest distinct old new [] same = same
+by_digest digest distinct old new (question ∷ rest) same =
+    (distinct (new question) (old question) same.0, by_digest digest distinct old new rest same.1)
+
+-- Several resolvers each write down their own questions. The merged list answers for
+-- all of them, so none may be left out.
+pub merged : (old new : Disk) (xs ys : List ℕ) →
+    Same old new (xs ++ ys) → Same old new xs × Same old new ys
+merged old new [] ys same = (tt, same)
+merged old new (x ∷ xs) ys same =
+    ((same.0, (merged old new xs ys same.1).0), (merged old new xs ys same.1).1)
+
+-- A build keeps the result of a step whose questions have the same replies, and runs
+-- every other step again. The kept result is the one of the earlier build.
+pub data Steps (old new : Disk) : Type 0 where
+  end : Steps old new
+  keep : (program : Program) → Same old new (asked program old) → Steps old new → Steps old new
+  again : Program → Steps old new → Steps old new
+
+abbrev pub rebuild : {old new : Disk} → Steps old new → List ℕ
+rebuild end = []
+rebuild {old} {new} (keep program same rest) = run program old ∷ rebuild rest
+rebuild {old} {new} (again program rest) = run program new ∷ rebuild rest
+
+abbrev pub clean : {old new : Disk} → Steps old new → List ℕ
+clean end = []
+clean {old} {new} (keep program same rest) = run program new ∷ clean rest
+clean {old} {new} (again program rest) = run program new ∷ clean rest
+
+pub rebuild_eq_clean : {old new : Disk} (steps : Steps old new) → rebuild steps ≡ clean steps
+rebuild_eq_clean end = refl
+rebuild_eq_clean {old} {new} (keep program same rest) =
+    ap (λ answer. answer ∷ rebuild rest) (sym (replay program old new same))
+    ∙ ap (λ others. run program new ∷ others) (rebuild_eq_clean rest)
+rebuild_eq_clean {old} {new} (again program rest) =
+    ap (λ others. run program new ∷ others) (rebuild_eq_clean rest)
+
+-- The reply about a stem has the names in the directory that belong to it. A name that
+-- belongs to no stem that was looked for changes no reply, wherever it appears.
+abbrev pub keep_if : Bool → ℕ → List ℕ → List ℕ
+keep_if true name rest = name ∷ rest
+keep_if false name rest = rest
+
+abbrev pub names : (ℕ → Bool) → List ℕ → List ℕ
+names belongs [] = []
+names belongs (name ∷ rest) = keep_if (belongs name) name (names belongs rest)
+
+pub unasked : (belongs : ℕ → Bool) (before after : List ℕ) (name : ℕ) →
+    belongs name ≡ false → names belongs (before ++ (name ∷ after)) ≡ names belongs (before ++ after)
+unasked belongs [] after name other = ap (λ b. keep_if b name (names belongs after)) other
+unasked belongs (first ∷ before) after name other =
+    ap (λ rest. keep_if (belongs first) first rest) (unasked belongs before after name other)

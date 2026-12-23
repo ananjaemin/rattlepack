@@ -97,7 +97,7 @@ test('the source map stays right behind a call over several lines',async()=>{
   const {code,map} = await bundle({root,cacheDir:false,workers:1,dev:true,minify:false,sourceMap:'o.map'});
   const {FlattenMap,originalPositionFor} = require('@jridgewell/trace-mapping');
   const lines = code.split('\n'), line = lines.findIndex(text=>text.includes('Error("here")'));
-  const found = originalPositionFor(new FlattenMap(map),{line:line+1,column:lines[line].indexOf('Error("here")')});
+  const found = originalPositionFor(new FlattenMap(String(map)),{line:line+1,column:lines[line].indexOf('Error("here")')});
   assert.deepEqual([found.source,found.line],['index.js',4]);
 });
 

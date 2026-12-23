@@ -27,4 +27,4 @@ function run(args, input, maxBuffer) {
   }
 }
 
-module.exports = {run};
+module.exports = {run, binary};

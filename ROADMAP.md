@@ -168,7 +168,8 @@ so it is not a useful baseline for current apps.
 
 ### Proofs
 
-The proofs cover the graph, incremental patching, search order and batching.
+The proofs cover the graph, incremental patching, search order, batching and reuse
+of the last build.
 Most are about models. `graph_rules.rt` is the part that also runs in production.
 
 - [ ] Run `prove:graph` in CI, including deliberately wrong variants that must
@@ -188,8 +189,10 @@ native core small enough to replace.
 
 ### Incremental builds
 
-- [ ] Allow incremental builds with `--map` and `--assets`. Both force a full
-  build today.
+- [x] Resolve again only what an edit can change, also in a new process and with
+  `--map` and `--assets`. See [how](docs/reuse-proof.md).
+- [ ] Patch the bundle in watch mode with `--map` and `--assets`. Both still link
+  the whole bundle after each edit.
 - [ ] Cache Hermes bytecode for `--hbc`.
 
 More first-import tuning waits until a real app shows a problem.
@@ -221,7 +224,7 @@ its test is missing.
 | JS source maps | Partial | Bytecode |
 | Polyfills and app registration | Partial | Run with the template and one small Reanimated app, and not on an iPhone |
 | Fast Refresh | Partial | Physical devices |
-| Incremental JS equals clean build | Partial | Maps and assets are not covered |
+| Incremental JS equals clean build | Done | |
 | Transform cache | Partial | Some Babel plugin inputs are not tracked, see [the limits](docs/babel-cache.md) |
 | Cache corruption and atomic writes | Done | |
 | Metro comparison | Partial | The template, RNTester, small cases and popular libraries, without drawing anything |

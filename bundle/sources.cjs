@@ -16,4 +16,12 @@ function contents(file) {
   catch { return null; }
 }
 
-module.exports = {sourceFiles, contents};
+// One section of an indexed map. `source` is the text that was compiled, if the
+// map only names that file.
+function section(root,file,map,source) {
+  const files = sourceFiles(file,map);
+  return JSON.stringify({...map,sources:files.map(name=>path.relative(root,name)),
+    sourcesContent:files.map((name,i)=>i===0 && source!==undefined ? (envFile.test(name) ? null : source) : contents(name))});
+}
+
+module.exports = {sourceFiles, contents, section};
