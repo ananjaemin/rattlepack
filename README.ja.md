@@ -79,19 +79,32 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 M1 Max、React Native 0.88.2、Node 24.22.1 で測定しました。Rattlepack と Metro はワーカー 3 個、Re.Pack は既定の設定です。初回ビルド、HMR、Hermes、実機の更新は含みません。Metro の時間は実行ごとのばらつきが大きくなりました。 [全測定値と再現方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
 
-### 大規模な実アプリ Rocket.Chat
+### 実際のアプリ
 
-処理するコードが多い実アプリでは差が縮まります。同じ Mac で [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) 全体の本番用 JS をビルドした結果です。
+React Native テンプレート、Expo の標準アプリ、5,922 モジュールの [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) で、iOS のリリースビルドと開発サーバーを測定しました。Metro + SWC は [react-native-swc](https://github.com/oblador/react-native-swc) を使う Metro で、Babel だけを置き換えた場合の効果を示します。
 
-| ビルド | Rattlepack | Metro | Metro 比 |
+| アプリと作業 | Rattlepack | Metro | Metro + SWC |
 |---|---:|---:|---:|
-| 変更なしの再ビルド · iOS | **230 ms** | 9,816 ms | 43× |
-| 変更なしの再ビルド · Android | **218 ms** | 7,894 ms | 36× |
-| watch 中のコード編集 · iOS | **12.7 ms** | 83.9 ms | 6.6× |
-| watch 中のコード編集 · Android | **13.5 ms** | 77.9 ms | 5.8× |
-| 大きなパッケージの初回インポート | **1,951 ms** | 3,887 ms | 2.0× |
+| テンプレート · リリース、キャッシュなし | **1,179 ms** | 3,210 ms | 1,711 ms |
+| テンプレート · 編集後のリリース | **447 ms** | 1,111 ms | 994 ms |
+| テンプレート · 開発サーバーの起動、キャッシュあり | **431 ms** | 1,134 ms | 1,177 ms |
+| テンプレート · 保存から HMR 更新まで | **4.2 ms** | 111 ms | 105 ms |
+| Expo · リリース、キャッシュなし | 4,197 ms | 9,929 ms | **3,090 ms** |
+| Expo · 編集後のリリース | **781 ms** | 1,889 ms | 1,859 ms |
+| Expo · 開発サーバーの起動、キャッシュあり | **405 ms** | 1,421 ms | 1,303 ms |
+| Expo · 保存から HMR 更新まで | **25.9 ms** | 102 ms | 92 ms |
+| Rocket.Chat · リリース、キャッシュなし | **18,901 ms** | 20,953 ms | – |
+| Rocket.Chat · 編集後のリリース | **1,403 ms** | 3,941 ms | – |
+| Rocket.Chat · 開発サーバーの起動、キャッシュあり | **800 ms** | 4,443 ms | – |
+| Rocket.Chat · 保存から HMR 更新まで | **106 ms** | 230 ms | – |
 
-再ビルドはキャッシュがある状態で新しいプロセスを 3 回起動した中央値、コード編集は 20 回の保存の中央値です。パッケージの行は、iOS と Android で lodash-es、date-fns、ramda を計 30 回インポートした平均です。watch の項目は変更を検知した時点から測定しました。いずれも 0.5.0-alpha.1 より前のバージョンを、他の処理も動いているマシンで測定した値です。 [再ビルドの測定方法](bench/babel-speed.md) · [watch の測定方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
+現在の `main` ブランチを、他の処理も動いている M1 Max で 5 回測定した中央値です。リリースにはソースマップとアセットを含み、Hermes は含みません。開発サーバーは最初のバンドルを受け取るまで、HMR はクライアントが更新を受け取るまでの時間です。
+
+- **初回ビルドの大半は Babel の処理です。** Rattlepack は Expo と Rocket.Chat の Babel プラグインをそのまま実行するため、キャッシュがない場合の差は小さくなります。
+- **キャッシュのない Expo のビルドは Metro + SWC の方が高速です。** ただし、アプリで有効な React Compiler を実行しません。Rocket.Chat はビルドできません。
+- **開発サーバー起動後の最初の保存は Rattlepack の方が遅くなります。** Expo は 138 ms（Metro は 106 ms）、Rocket.Chat は 244 ms（Metro は 219 ms）です。表の値は 2 回目以降の保存です。
+
+[すべての結果、メモリ、測定方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/apps) · 以前の測定：[再ビルド](bench/babel-speed.md)、[watch モード](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
 
 ### バンドルサイズ
 

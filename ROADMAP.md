@@ -153,11 +153,13 @@ These run in parallel and do not block a release unless noted.
 
 ### Benchmarks
 
-- [ ] Add Metro with [react-native-swc](https://github.com/oblador/react-native-swc)
-  as a baseline. It separates our gain from simply replacing Babel. **Needed before
-  the next speed claim in the README.**
-- [ ] Record peak memory, CPU time and cache size.
-- [ ] Repeat the Rocket.Chat cold build. The published result is a single sample.
+- [x] Add Metro with [react-native-swc](https://github.com/oblador/react-native-swc)
+  as a baseline, record peak memory, CPU time and cache size, and repeat the
+  Rocket.Chat cold build. See [real apps](bench/apps/README.md).
+- [ ] Beat Metro + SWC on a cold build of the Expo app. Most of that time is Babel,
+  which also runs React Compiler.
+- [ ] Shorten the first save of a dev session. In Expo and Rocket.Chat it is slower
+  than with Metro.
 - [ ] Remeasure HMR up to the pixels changing on a device, once 0.6 allows it.
   The published HMR numbers are from the old 0.2 series.
 - [ ] Add [Rollipop](https://github.com/rollipop-dev/rollipop). Re.Pack is already included.
