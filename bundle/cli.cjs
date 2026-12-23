@@ -6,6 +6,7 @@ const {checkOutputs,mapUrl,protectSources} = require('./paths.cjs');
 const {createBundler} = require('./index.cjs');
 const {ignoredConfig,unwatched,warn} = require('./warnings.cjs');
 const {readConfig} = require('./config.cjs');
+const {ahead} = require('./ahead.cjs');
 const {packageDir} = require('./packages.cjs');
 const {usesExpo,defaultEntry} = require('../standalone/expo.cjs');
 
@@ -233,4 +234,4 @@ async function main() {
   process.once('SIGTERM', stop);
   await rebuild();
 }
-main().catch(error => {console.error(error.stack); process.exitCode = 1;});
+ahead(()=>main().catch(error => {console.error(error.stack); process.exitCode = 1;}));

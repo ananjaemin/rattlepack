@@ -9,10 +9,41 @@ const {once} = require('node:events');
 const list = value => value.split(',');
 const several = (value,previous=[]) => [...previous,value];
 
-async function run(command,args) {
+function launch(command,args,stdio) {
   // Xcode starts Node by its full path, often without node in PATH.
   const env = {...process.env,PATH:path.dirname(process.execPath)+path.delimiter+process.env.PATH};
-  const child = spawn(path.join(__dirname,'rattlepack'),[command,...args],{stdio:'inherit',env});
+  return spawn(path.join(__dirname,'rattlepack'),[command,...args],{stdio,env});
+}
+
+// The CLI loads this file long before it runs the command. The process of the
+// command starts right away and waits for its arguments, see bundle/ahead.cjs.
+function begin([command,...args]) {
+  if (command!=='bundle' && command!=='start' || args.includes('--help') || args.includes('-h')) return;
+  const [,count='4'] = /--max-workers[= ](\d+)/.exec(args.join(' ')) ?? [];
+  const child = launch(command,['--ahead',count],['inherit','inherit','inherit','ipc']);
+  child.on('error',()=>{});
+  // The CLI can also end without running the command.
+  child.unref();
+  child.channel?.unref();
+  return {command,child,around:surroundings()};
+}
+const surroundings = ()=>JSON.stringify([process.cwd(),process.env]);
+let early = begin(process.argv.slice(2));
+
+function take(command,args) {
+  const {child,around,...started} = early ?? {};
+  early = undefined;
+  if (started.command===command && child.connected && around===surroundings()) {
+    child.ref();
+    child.send(args,()=>{});
+    return child;
+  }
+  child?.kill();
+  return launch(command,args,'inherit');
+}
+
+async function run(command,args) {
+  const child = take(command,args);
   // The terminal sends Ctrl+C to the child too. Stay until it has stopped.
   const interrupt = () => {};
   const terminate = () => child.kill();

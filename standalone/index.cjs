@@ -3,14 +3,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {createRequire} = require('node:module');
-const {Worker} = require('node:worker_threads');
 const {discover} = require('../graph/index.cjs');
-const {openCache} = require('./cache.cjs');
+const {openCache,cached} = require('./cache.cjs');
 const {prelude} = require('./runtime.cjs');
 const expoApp = require('./expo.cjs');
 const {contextModule} = require('./context.cjs');
 const nativewind = require('./nativewind.cjs');
 const {likely} = require('./shortcut.cjs');
+const workersFor = require('./workers.cjs');
 const {link} = require('../bundle/link.cjs');
 const {packageDir} = require('../bundle/packages.cjs');
 const {indexedMap} = require('../bundle/sources.cjs');
@@ -19,9 +19,6 @@ const {at} = require('../transform/calls.cjs');
 const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
 const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|psd|ttf|otf|woff2?|m4v|mov|mpe?g|webm|mp[34]|aac|aiff|caf|m4a|wav|xml|html|pdf|ya?ml|zip|db)$/i;
 const workletFile = /\/react-native-worklets\/\.worklets\/(\d+)\.js$/;
-// Workers mostly make objects that they drop after a file. V8 would let each of
-// them collect over 100 MB of these before it cleans up, without being faster.
-const memory = {maxYoungGenerationSizeMb:48};
 function swcHelper(request) {
   return /^@swc\/helpers\/_\/_[a-z0-9_]+$/.test(request) ? require.resolve(request) : null;
 }
@@ -121,8 +118,15 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,work
   return {code,assets,usual,modules:ordered.length,map:sourceMap ? indexedMap(root,sections.pre.split('\n').length,ordered) : undefined};
 }
 
-async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,
-                      babel,worklets,polyfills,alias,sourceExts,inlineRem,expo:enabled,ids,keep,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
+async function build(options) {
+  const ahead = [];
+  try { return await run(options,ahead); }
+  finally { workersFor.stop(ahead); workersFor.drop(); }
+}
+
+// `ahead` takes the workers that start before there is a file for them.
+async function run({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,
+                      babel,worklets,polyfills,alias,sourceExts,inlineRem,expo:enabled,ids,keep,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR},ahead) {
   const start = performance.now();
   const main = fs.realpathSync(path.resolve(root,entry));
   const roots = bootstrap(root);
@@ -136,9 +140,11 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     babel = true;
   }
   const inputs = new Set();
-  let expo;
+  let expo, packages;
   if (enabled ?? expoApp.usesExpo(root)) {
-    expo = await expoApp.settings({root,dev,platform,inputs});
+    expo = expoApp.settings({root,dev,platform,inputs});
+    packages = expoApp.linked(root,platform);
+    packages.catch(()=>{});
     const around = expoApp.bootstrap(root);
     roots.push(...around.before);
     late.push(...around.after);
@@ -151,6 +157,13 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root,late,expo,inlineRem,...findCodegen(app)};
   const bypass = babel && process.env.RATTLEPACK_BABEL_CACHE==='0';
   if (bypass) cacheDir = false;
+  if (expo) {
+    // The scan takes about as long as loading Babel with Expo's preset. The first
+    // build of an app is large enough for all workers.
+    const cold = !cache?.transforms && (resetCache || cacheDir===false || !cached(root,options,cacheDir));
+    if (cold) for (let i = 0; i < workers; i++) ahead.push(workersFor.start({...options,warm:main}));
+    expo.linked = await packages;
+  }
   const store = await openCache(root,{...options,main,roots,alias,sourceExts,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
     cacheDir,bypass ? null : cache?.transforms,resetCache);
   const session = cache?.watch;
@@ -217,7 +230,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
       if (babel && likely(source,file)) return 'babel';
     },
     keep:babel && keep,
-    worker:()=>new Worker(require.resolve('./worker.cjs'),{workerData:options,resourceLimits:memory}),
+    worker:()=>ahead.pop() ?? workersFor.start(options),
   });
   await Promise.all(sheets);
   const graphDone = performance.now();

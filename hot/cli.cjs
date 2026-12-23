@@ -6,6 +6,7 @@ const {start} = require('./server.cjs');
 const {listenForKeys} = require('./keys.cjs');
 const {ignoredConfig,warn} = require('../bundle/warnings.cjs');
 const {readConfig} = require('../bundle/config.cjs');
+const {ahead} = require('../bundle/ahead.cjs');
 const {usesExpo} = require('../standalone/expo.cjs');
 async function main() {
   const {values,positionals} = parseArgs({allowPositionals:true,options:{
@@ -41,7 +42,7 @@ async function main() {
   process.once('SIGINT',stop);
   process.once('SIGTERM',stop);
 }
-main().catch(error => {
+ahead(()=>main().catch(error => {
   console.error(error.code==='EADDRINUSE' ? 'Port '+error.port+' is in use. Stop the other server or pass --port' : error);
   process.exitCode=1;
-});
+}));

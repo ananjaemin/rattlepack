@@ -87,3 +87,69 @@ test('reset-cache transforms every module again',t=>{
   assert.equal(transformed(),0);
   assert.equal(transformed({resetCache:true}),cold);
 });
+
+// Runs a CLI that loads the commands with `argv` and then does `then`. Returns how
+// each process of ours started and ended.
+function cli(root,argv,then,env={}) {
+  fs.writeFileSync(path.join(root,'cli.js'),`
+    const processes = require('node:child_process'), {spawn} = processes, started = [];
+    processes.spawn = (file,args,options)=>{
+      const child = spawn(file,args,options), entry = {args,child};
+      child.on('exit',(code,signal)=>Object.assign(entry,{code,signal}));
+      started.push(entry);
+      return child;
+    };
+    const [bundle] = require(${JSON.stringify(require.resolve('../commands.cjs'))});
+    const args = {entryFile:'index.js',bundleOutput:'out.js',dev:false};
+    const build = ()=>bundle.func([],{root:process.cwd()},args);
+    const pause = ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    (async()=>{ ${then} })().catch(error=>{console.error(error.message);process.exitCode=1})
+      .finally(()=>process.on('exit',()=>console.log('\\n'+JSON.stringify(started.map(({args,code,signal})=>({args,code,signal}))))));`);
+  const result = spawnSync(process.execPath,['cli.js',...argv],{cwd:root,encoding:'utf8',timeout:20000,
+    env:{...process.env,RATTLEPACK_CACHE_DIR:path.join(root,'.cache'),...env}});
+  assert.equal(result.error,undefined);
+  return {...result,started:JSON.parse(result.stdout.trim().split('\n').at(-1))};
+}
+
+test('the build starts while the CLI loads, and writes the same bundle',t=>{
+  const {root,read} = fixture(t);
+  const usual = cli(root,['config'],'await build();');
+  assert.equal(usual.started.length,1);
+  assert.equal(usual.started[0].args[1],'index.js');
+  const code = read('out.js');
+  for (const reset of [true,false]) {
+    fs.rmSync(path.join(root,'out.js'));
+    const {started,stdout} = cli(root,['bundle','--max-workers','2'],'args.resetCache='+reset+'; await build();');
+    assert.deepEqual(started,[{args:['bundle','--ahead','2'],code:0,signal:null}]);
+    assert.equal(read('out.js'),code);
+    // The cache of the other way to start is good for this one.
+    assert.equal(JSON.parse(stdout.split('\n')[0]).transformed===0,!reset);
+  }
+  const failed = cli(root,['bundle'],"args.entryFile='missing.js'; await build();");
+  assert.deepEqual([failed.status,failed.started.length,failed.started[0].code],[1,1,1]);
+});
+
+test('a process that started early is not used for something else',t=>{
+  const {root,read} = fixture(t);
+  const replaced = then => {
+    const {status,started,stderr} = cli(root,['bundle'],then+' await build();');
+    assert.equal(status,0,stderr);
+    assert.deepEqual(started.map(({args})=>args[1]),['--ahead','index.js']);
+    assert.match(read('out.js'),/answer/);
+  };
+  replaced("process.env.CHANGED='1';");
+  replaced("started[0].child.kill(); await pause(200);");
+  // Nothing was asked of it, so it ends with the CLI.
+  const {status,started} = cli(root,['bundle'],'');
+  assert.deepEqual([status,started.length],[0,1]);
+  for (const argv of [['bundle','--help'],['start','-h'],['config'],[]]) assert.deepEqual(cli(root,argv,'').started,[]);
+});
+
+test('a process that started early ends when the CLI is gone',async t=>{
+  const {root} = fixture(t);
+  cli(root,['bundle'],"require('fs').writeFileSync('pid',String(started[0].child.pid)); await pause(500);");
+  const pid = Number(fs.readFileSync(path.join(root,'pid'),'utf8'));
+  const alive = ()=>{ try { return process.kill(pid,0); } catch { return false; } };
+  for (let i = 0; i<100 && alive(); i++) await new Promise(resolve=>setTimeout(resolve,50));
+  assert.equal(alive(),false);
+});

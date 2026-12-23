@@ -8,6 +8,8 @@ const vm = require('node:vm');
 const {EventEmitter} = require('node:events');
 const {discover} = require('../graph/index.cjs');
 const {bundle} = require('../bundle/index.cjs');
+const workersFor = require('../standalone/workers.cjs');
+const {cached} = require('../standalone/cache.cjs');
 
 function folder(t,files) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'rp-workers-')));
@@ -73,4 +75,23 @@ test('a package without require() imports what it names, and requires what the c
     const {name,again,element} = context.result;
     assert.deepEqual([name,again,element],['import','import','a require']);
   }
+});
+
+test('a build takes the workers that started before it and leaves none behind',async t=>{
+  const root = folder(t,{'package.json':'{}','index.js':'globalThis.result = 1;','broken.js':'let = ;'});
+  const workers = ()=>process.getActiveResourcesInfo().filter(name=>name==='MessagePort').length;
+  const before = workers();
+  const build = entry=>bundle({root,entry,workers:2,cacheDir:path.join(root,'.cache')});
+  assert.equal(cached(root,undefined,path.join(root,'.cache')),false);
+  const {code} = await build('index.js');
+  assert.equal(cached(root,undefined,path.join(root,'.cache')),true);
+  assert.equal(cached(root,{platform:'ios',dev:true},path.join(root,'.cache')),false);
+  assert.equal(cached(path.dirname(root),undefined,path.join(root,'.cache')),false);
+  fs.rmSync(path.join(root,'.cache'),{recursive:true});
+  workersFor.prepare(3);
+  assert.equal((await build('index.js')).code,code);
+  workersFor.prepare(3);
+  await assert.rejects(build('broken.js'),/broken\.js/);
+  for (let i = 0; i<100 && workers()>before; i++) await new Promise(resolve=>setTimeout(resolve,20));
+  assert.equal(workers(),before);
 });
