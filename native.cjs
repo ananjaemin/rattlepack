@@ -1,7 +1,9 @@
 'use strict';
 // Xcode and Gradle run this file in Expo apps, in place of Expo's CLI. Both take
 // one path to a script and add the flags of React Native's bundle command.
-const [{options,func}] = require('./commands.cjs');
+const [{options:own,func}] = require('./commands.cjs');
+// Gradle always ends with --verbose, which React Native's CLI takes itself.
+const options = [...own,{name:'--verbose'}];
 
 function parse([command,...rest]) {
   // export:embed is the name Expo's template asks for.
