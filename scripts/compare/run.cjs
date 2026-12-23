@@ -37,6 +37,8 @@ const entries = only ? fs.readdirSync('libraries').filter(file=>file.endsWith('.
 ].filter(({entry})=>fs.existsSync(path.join(app,entry)));
 const modes = [{name:'dev',dev:true},{name:'release'},{name:'minified',minify:true}];
 
+const minor = Number(require(path.join(app,'node_modules/react-native/package.json')).version.split('.')[1]);
+
 // Differences that are intended or do not reach the app, with the modes they
 // appear in.
 const known = [
@@ -60,10 +62,14 @@ const known = [
   {lines:/^shadowed process: /},
   // Babel leaks functions out of blocks in development only.
   {lines:/^functions in blocks: /,modes:['dev']},
+  // Before 0.89 React Native's preset compiles destructuring, and Babel then reads
+  // computed keys first when there is a rest property.
+  {lines:/^order of computed keys: /,before:89},
   // Minified code has other names, and SWC may read a constant before its line ran.
   {lines:/^(names|default class name|(var|const) read early): /,modes:['minified']},
 ];
-const isKnown = (kind,text,mode)=>known.some(rule=>rule[kind]?.test(text) && (!rule.modes || rule.modes.includes(mode)));
+const isKnown = (kind,text,mode)=>known.some(rule=>rule[kind]?.test(text) && (!rule.modes || rule.modes.includes(mode)) &&
+  (!rule.before || minor<rule.before));
 
 // Each compiler brings helpers of its own.
 const helper = file=>/(^|\/)@(swc\/helpers|babel\/runtime)\/|^metro:babel-runtime\//.test(file);
