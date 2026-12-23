@@ -66,7 +66,7 @@ template() {
   if [[ $kind == expo ]]; then expo_template; return; fi
   archive=$(cd "$work" && npm pack --silent @react-native-community/template@0.89.1)
   tar -xzf "$work/$archive" -C "$work"
-  cp scripts/device/index.js scripts/device/Label.js "$app/"
+  cp scripts/device/{index,Label,crash}.js "$app/"
   # A pixel, as an asset with one file per scale.
   for scale in '' @2x @3x; do
     printf %s iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII= |
@@ -85,7 +85,7 @@ expo_template() {
   archive=$(cd "$work" && npm pack --silent expo-template-default@58.0.41)
   app="$work/package"
   tar -xzf "$work/$archive" -C "$work"
-  cp scripts/device/Label.js "$app/"
+  cp scripts/device/{Label,crash}.js "$app/"
   # Our routes show the template's screens.
   mv "$app/src/app/index.tsx" "$app/src/components/home.tsx"
   mv "$app/src/app/explore.tsx" "$app/src/components/explore.tsx"
@@ -180,6 +180,16 @@ ready() {
   else expect "ready $1"; fi
 }
 
+# The release build ends with an uncaught error. Its stack must lead to the source.
+crash() {
+  for ((i=0; i<30; i++)); do
+    if (( $(grep -Fc '[check] crash' "$log") >= 4 )); then break; fi
+    sleep 1
+  done
+  [[ ! $out ]] || cp "$1" "$out/$target.map"
+  node "$repo/scripts/device/crash.cjs" "$app" "$1" "$log"
+}
+
 development() {
   # Not through cli, which would make this the process of a subshell.
   start=(node_modules/react-native/cli.js start)
@@ -230,14 +240,17 @@ case $target in
       const known = new Set(supportedDeviceTypes.map(({identifier})=>identifier));
       console.log(devicetypes.find(({identifier,productFamily})=>productFamily==="iPhone" && known.has(identifier)).identifier);')")
     xcrun simctl bootstatus "$udid" -b >/dev/null
+    echo "export SOURCEMAP_FILE=$work/main.jsbundle.map" >> ios/.xcode.env
     run Release
     ready release
+    crash "$work/main.jsbundle.map"
     development Debug ;;
   android)
     adb get-state >/dev/null
     template
     run release
     ready release
+    crash "$app/android/app/build/generated/sourcemaps/react/release/index.android.bundle.map"
     development debug ;;
   android-build)
     template

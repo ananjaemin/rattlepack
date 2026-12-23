@@ -135,7 +135,9 @@ iOS and Android.
 
 ## 0.9 · Safe to ship
 
-- [ ] Verify that a release crash resolves to the right source line in Sentry.
+- [x] Check that a release crash [resolves to the right source line](docs/crash-reports.md),
+  with React Native's own tool and with `sentry-cli`.
+- [ ] Upload a build to Sentry and check the same crash there. This needs an account.
 - [x] Compose maps for our own `--hbc` output, with `--hbc-map`.
 - [x] Check that clean and cached builds are byte-identical in another folder,
   language and time zone, and with [the same digests](test/portable.test.cjs) in CI.
