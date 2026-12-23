@@ -22,6 +22,12 @@ test('the flags of Xcode and Gradle are read, and others are refused',()=>{
     minify:false,configCmd:"'node' cli.js config"});
   assert.deepEqual(parse(['bundle','--dev','--minify=false','--polyfill','a','--polyfill=b=c']),
     {dev:true,minify:false,polyfill:['a','b=c']});
+  // And its Gradle plugin these.
+  assert.deepEqual(parse(['export:embed','--platform','android','--dev','false','--reset-cache','--entry-file','../../index.js',
+    '--bundle-output','index.android.bundle','--assets-dest','res','--sourcemap-output','index.android.bundle.packager.map',
+    '--minify','true','--verbose']),
+  {platform:'android',dev:false,resetCache:true,entryFile:'../../index.js',bundleOutput:'index.android.bundle',
+    assetsDest:'res',sourcemapOutput:'index.android.bundle.packager.map',minify:true,verbose:true});
   assert.throws(()=>parse(['export:embed','--bytecode']),/^Error: Unsupported flag: --bytecode$/);
   assert.throws(()=>parse(['export:embed','--reset-cache=no']),/^Error: Unsupported flag: no$/);
   assert.throws(()=>parse(['bundle','--platform']),/^Error: Expected a value after --platform$/);
