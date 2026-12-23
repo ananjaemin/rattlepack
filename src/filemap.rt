@@ -1,14 +1,16 @@
 // One immutable filesystem snapshot per batch. Only enumerate directories
 // touched by source candidates, never recursively follow package symlinks.
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
+use crate::inputs::{entry_digest, Names};
 
 const EXTENSIONS: &str = "js,jsx,json,ts,tsx";
 
 pub struct FileMap {
     pub extensions: Vec<String>,
-    names: HashMap<String, HashSet<String>>,
+    names: HashMap<String, HashMap<String, u64>>,
+    probes: HashMap<String, Names>,
     directories: HashMap<String, bool>,
     paths: HashMap<String, Option<PathBuf>>,
     candidates: HashMap<String, HashMap<String, Vec<PathBuf>>>,
@@ -23,6 +25,7 @@ impl FileMap {
         Self {
             extensions: list.split(',').map(|ext| ext.to_string()).collect(),
             names: HashMap::new(),
+            probes: HashMap::new(),
             directories: HashMap::new(),
             paths: HashMap::new(),
             candidates: HashMap::new(),
@@ -33,10 +36,22 @@ impl FileMap {
 
     // Report the resolver inputs, including absent search roots. Creation
     // of a higher-priority candidate must invalidate an old successful hit.
-    pub fn observations(&self) {
-        for path in self.names.keys() { println!("D\t{}", path); }
-        for path in self.directories.keys() { println!("D\t{}", path); }
-        for path in self.paths.keys() { println!("F\t{}", path); }
+    // F is a file, D a directory, L a directory with the names it looked for, and
+    // N neither.
+    pub fn observations(&mut self) {
+        for (path, probed) in &mut self.probes {
+            if let Some(names) = self.names.get(path) {
+                for (name, digest) in names { probed.add(name, *digest); }
+            }
+            println!("L\t{}\t{}", path, probed.text());
+        }
+        for (path, found) in &self.directories {
+            if !self.probes.contains_key(path) { println!("{}\t{}", if *found { "D" } else { "N" }, path); }
+        }
+        for (path, real) in &self.paths {
+            let kind = if real.is_some() { "F" } else if Path::new(path).is_dir() { "D" } else { "N" };
+            println!("{}\t{}", kind, path);
+        }
     }
 
     pub fn is_dir(&mut self, path: &Path) -> bool {
@@ -47,21 +62,27 @@ impl FileMap {
         found
     }
 
-    fn index(&mut self, parent: &Path) {
+    // Read a directory once, and note that an answer depends on the names that
+    // begin with this stem.
+    pub fn index(&mut self, parent: &Path, stem: &str) {
         let key = parent.to_str().unwrap();
+        if let Some(probed) = self.probes.get_mut(key) { probed.probe(stem); }
         if self.names.contains_key(key) { return; }
         let start = Instant::now();
         self.scans += 1;
-        let mut entries = HashSet::new();
+        let mut entries = HashMap::new();
         if let Ok(list) = std::fs::read_dir(parent) {
             for item in list {
                 if let Ok(entry) = item {
                     if let Some(text) = entry.file_name().to_str() {
-                        entries.insert(text.to_string());
+                        entries.insert(text.to_string(), entry_digest(text, &entry));
                     }
                 }
             }
         }
+        let mut probed = Names::new();
+        probed.probe(stem);
+        self.probes.insert(key.to_string(), probed);
         self.names.insert(key.to_string(), entries);
         self.index_us += start.elapsed().as_micros() as u64;
     }
@@ -88,9 +109,9 @@ impl FileMap {
         let mut matches = Vec::new();
         let parent = base.parent()?;
         let stem = base.file_name()?.to_str()?;
-        self.index(parent);
+        self.index(parent, stem);
         let names = self.names.get(parent.to_str()?)?;
-        if names.contains(stem) {
+        if names.contains_key(stem) {
             matches.push(base.to_path_buf());
         }
         let mut name = stem.to_string();
@@ -103,7 +124,7 @@ impl FileMap {
                     name.push('.');
                 }
                 name.push_str(ext);
-                if names.contains(name.as_str()) {
+                if names.contains_key(name.as_str()) {
                     matches.push(parent.join(&name));
                 }
             }
@@ -116,8 +137,9 @@ impl FileMap {
     pub fn file(&mut self, path: &Path) -> Option<PathBuf> {
         if let Some(value) = self.paths.get(path.to_str()?) { return value.clone(); }
         let parent = path.parent()?;
-        self.index(parent);
-        if !self.names.get(parent.to_str()?)?.contains(path.file_name()?.to_str()?) {
+        let name = path.file_name()?.to_str()?;
+        self.index(parent, name);
+        if !self.names.get(parent.to_str()?)?.contains_key(name) {
             return None;
         }
         real_file(&mut self.paths, path)

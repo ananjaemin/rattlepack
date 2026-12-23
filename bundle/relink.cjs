@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const { createInterface } = require('node:readline');
 const { spawn } = require('node:child_process');
 const { metroDependency, orderedModules, swcHelper } = require('../standalone/index.cjs');
-const { link } = require('./link.cjs');
+const { order } = require('./link.cjs');
 const { extensions } = require('../graph/index.cjs');
 const sibling = /^\.\/[\w.-]+\.[cm]?[jt]sx?$/;
 const binary = require('node:path').resolve(__dirname, '../.darwin/rattlepack');
@@ -202,13 +202,9 @@ async function expand(
   }
   return true;
 }
-// The native linker treats factory bodies as opaque bytes. Send IDs as
-// placeholders to validate references and order without round-tripping
-// the entire app over stdin/stdout on each watch edit.
+// Later edits replace the bytes of a module at its place in this order.
 function linkWatch(entry, { pre, modules, post }, refs) {
-  const plan = modules.map(([id]) => [id, String(id)]);
-  const order = link(entry, { pre: '', modules: plan, post: '' }, refs).split('\n');
-  if (order.length !== modules.length || order.some((id, i) => id !== plan[i][1]))
+  if (order(entry, modules, refs).some((mod, i) => mod !== modules[i]))
     throw Error('Unexpected watch module order');
   return Buffer.from([pre, ...modules.map(([, code]) => code), post].join('\n'));
 }

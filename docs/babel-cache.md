@@ -7,9 +7,9 @@ the project's compiler can appear in the cache. Only use trusted projects.
 
 The key includes the project, entry, platform, engine files, runtime, polyfills
 and map options. A digest of the worker environment invalidates stale transforms
-without recording the raw environment. In a fresh process a changed source triggers graph discovery
-and content hashing. Unchanged transforms can still be reused. A change to a
-compiler input discards the whole Babel transform set for that configuration.
+without recording the raw environment. In a fresh process only the changed modules are
+compiled, and other requests are resolved again only if [an answer can differ](reuse-proof.md).
+A change to a compiler input discards the whole Babel transform set for that configuration.
 
 Workers report CommonJS modules and synchronous file reads once when the graph
 drains. Inputs include root Babel and TypeScript configuration, package locks,
@@ -70,7 +70,7 @@ file. Use `RATTLEPACK_BABEL_CACHE=0` for nondeterministic plugins.
 Automatic tracking does not cover arbitrary asynchronous I/O, ESM plugin
 dependencies, directory enumeration, native code, network calls or clocks.
 A changed environment can cause a conservative miss. The normal snapshot size
-limit is 128 MiB. Larger outputs skip disk persistence.
+limit is 1 GiB. Larger outputs skip disk persistence.
 
 ## Metro issue review
 

@@ -53,21 +53,22 @@ const binary = path.resolve(__dirname, '../.darwin/rattlepack');
 
 function discover(entry, platform, count, cache, stats, session, pipeline) {
   const retained = session?.retained;
-  let success = false;
+  // Workers can still answer after a failure. Nothing may start for them.
+  let success = false, stopped = false;
   const modules = new Map();
   const workers = [];
   const route = pipeline?.route ?? ((from,request)=>[{from,request}]);
-  const resolver = spawn(binary, [session || pipeline?.observed ? 'observe' : 'stream', ...extensions(pipeline?.sourceExts,pipeline?.closest)], {stdio: ['pipe', 'pipe', 'inherit']});
-  const lines = createInterface({input: resolver.stdout, crlfDelay: Infinity});
-  const closed = new Promise(resolve => resolver.once('close', resolve));
+  // A rebuild that asks nothing new needs no resolver. A whole app asks several.
+  const resolvers = [], closed = [];
   return new Promise((resolve, reject) => {
     const todo = new Queue();
     const optionalByFile = new Map();
     const idle = [];
-    const pending = new Queue();
+    const homes = new Map();
+    const answers = new Map();
     let active = 0;
     let ending = false;
-    let paused = false;
+    let waiting = 0, paused = 0, running = 0;
 
     function add(file) {
       if (modules.has(file)) return;
@@ -77,9 +78,16 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
 
     // Parse newly resolved modules immediately, without waiting for siblings.
     function pump() {
+      if (stopped) return;
       while (!paused && todo.length && (idle.length || workers.length < count)) {
         const file = todo.shift();
         if (pipeline) {
+          const known = pipeline.known?.(file);
+          if (known) {
+            stats.reused++;
+            keep(known);
+            continue;
+          }
           let job;
           try { job = pipeline.prepare(file); }
           catch (error) { reject(error); return; }
@@ -122,7 +130,7 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
         stats.parsed++;
         idle.pop().postMessage({path: file, retain: !!cache});
       }
-      if (!active && !todo.length && !pending.length && !ending) {
+      if (!active && !todo.length && !waiting && !ending) {
         if (pipeline?.inputs && idle.length) {
           // All tasks are drained. Collect plugin dependencies once per worker.
           active = idle.length;
@@ -130,7 +138,17 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
           return;
         }
         ending = true;
-        resolver.stdin.end();
+        if (!resolvers.length) return finish();
+        for (const {child} of resolvers) child.stdin.end();
+      }
+    }
+
+    // A module that did not change needs what it needed before.
+    function keep(mod) {
+      modules.set(mod.path, mod);
+      for (const {path} of mod.dependencies) {
+        if (path[0] !== '\0') add(path);
+        else if (!modules.has(path)) keep(pipeline.known(path));
       }
     }
 
@@ -155,10 +173,10 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
 
     function enqueue(file, dependencies) {
       modules.get(file).dependencies = dependencies;
-      const rows = [];
+      const before = pipeline?.answers?.(file);
       for (const edge of dependencies) {
         if (edge.context) {
-          const mod = pipeline.context(file, edge.context);
+          const mod = pipeline.context(file, edge.context, dir => send(dir, 'names\t' + dir, null));
           edge.path = mod.path;
           modules.set(mod.path, mod);
           for (const dep of mod.dependencies) add(dep.path);
@@ -166,44 +184,104 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
         }
         if (!edge.request || /[\0\r\n\t]/.test(file + edge.request))
           return reject(new Error('Unsupported control character in module path'));
+        const answer = before?.get(edge.mode + edge.request);
+        if (answer) {
+          edge.path = answer;
+          add(answer);
+          continue;
+        }
         const places = route(file, edge.request);
         if (!places.length) {
           edge.path = EMPTY;
           if (!modules.has(EMPTY)) modules.set(EMPTY, emptyModule());
-        } else rows.push(ask({edge, file, places}));
+        } else ask({edge, file, places});
       }
-      send(rows);
     }
 
+    // Files in one directory often ask for the same module. Ask only once.
     function ask(job) {
       job.place = job.places.shift();
-      pending.push(job);
-      return [job.place.from, job.place.request, platform, job.edge.mode].join('\t');
+      const {from, request} = job.place;
+      const dir = path.dirname(from);
+      const key = [dir, request, job.edge.mode].join('\t');
+      const answer = answers.get(key);
+      if (answer?.jobs) return answer.jobs.push(job);
+      if (answer) return answered(job, answer.target);
+      const question = {jobs: [job]};
+      answers.set(key, question);
+      send(dir, [from, request, platform, job.edge.mode].join('\t'), question);
     }
 
-    function send(rows) {
-      if (rows.length && !resolver.stdin.write(rows.join('\n') + '\n')) paused = true;
+    // A resolver remembers what it saw, so the same one answers for a directory.
+    function send(dir, row, question) {
+      if (stopped) return;
+      if (!homes.has(dir)) homes.set(dir, homes.size % count);
+      const resolver = resolvers[homes.get(dir)] ?? start();
+      waiting++;
+      resolver.pending.push(question);
+      if (!resolver.rows.length) process.nextTick(flush, resolver);
+      resolver.rows.push(row);
     }
 
-    resolver.on('error', reject);
-    resolver.stdin.on('error', reject);
-    resolver.stdin.on('drain', () => { paused = false; pump(); });
-    resolver.once('close', status => {
-      if (status === 0 && ending) { success = true; resolve(modules); }
-      else reject(new Error('Resolver exited unexpectedly (' + status + ')'));
-    });
-    lines.on('line', target => {
-      if (ending && (session || pipeline?.observed) && /^[DF]\t/.test(target)) {
-        (session ?? pipeline).observed.add(target.slice(2));
+    function flush(resolver) {
+      const text = resolver.rows.join('\n') + '\n';
+      resolver.rows.length = 0;
+      if (resolver.child.stdin.write(text) || resolver.paused) return;
+      resolver.paused = true;
+      paused++;
+    }
+
+    function finish() {
+      success = true;
+      resolve(modules);
+    }
+
+    function start() {
+      const child = spawn(binary, [session || pipeline?.observe ? 'observe' : 'stream', ...extensions(pipeline?.sourceExts,pipeline?.closest)], {stdio: ['pipe', 'pipe', 'inherit']});
+      const lines = createInterface({input: child.stdout, crlfDelay: Infinity});
+      const resolver = {child, lines, pending: new Queue(), rows: [], paused: false};
+      resolvers.push(resolver);
+      closed.push(new Promise(resolve => child.once('close', resolve)));
+      child.on('error', reject);
+      child.stdin.on('error', reject);
+      child.stdin.on('drain', () => {
+        if (resolver.paused) paused--;
+        resolver.paused = false;
+        pump();
+      });
+      child.once('close', status => {
+        if (status !== 0 || !ending) reject(new Error('Resolver exited unexpectedly (' + status + ')'));
+        else if (!--running) finish();
+      });
+      running++;
+      lines.on('line', target => line(resolver, target));
+      return resolver;
+    }
+
+    function line({pending}, target) {
+      if (ending) {
+        const [type, file, names] = target.split('\t');
+        if (pipeline) pipeline.observe(type, file, names);
+        else session?.observed.add(file);
         return;
       }
-      const job = pending.shift();
-      if (!job) return reject(new Error('Unexpected resolver output'));
+      const question = pending.shift();
+      if (question === undefined) return reject(new Error('Unexpected resolver output'));
+      waiting--;
+      if (question) {
+        const {jobs} = question;
+        Object.assign(question, {jobs: null, target});
+        for (const job of jobs) answered(job, target);
+      }
+      pump();
+    }
+
+    function answered(job, target) {
       if (!target && pipeline) {
         try { target = pipeline.missing(job.place.from,job.place.request); }
         catch (error) { reject(error); return; }
       }
-      if (!target && job.places.length) return send([ask(job)]);
+      if (!target && job.places.length) return ask(job);
       // Consult the original source only for unresolved CommonJS requests.
       // This keeps successful resolution and cached transform replay cheap.
       if (!target && pipeline && job.edge.mode==='require') {
@@ -224,8 +302,7 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
       job.edge.path = target;
       if (target === EMPTY && !modules.has(EMPTY)) modules.set(EMPTY, emptyModule());
       add(target);
-      pump();
-    });
+    }
     function startWorker() {
       const worker = session?.pool.pop() ?? (pipeline ? pipeline.worker() : new Worker(require.resolve('./worker.cjs')));
       workers.push(worker);
@@ -241,16 +318,19 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
     for (const file of pipeline?.roots ?? []) add(file);
     pump();
   }).finally(async () => {
-    lines.close();
-    if (resolver.exitCode === null) resolver.kill();
+    stopped = true;
+    for (const {child, lines} of resolvers) {
+      lines.close();
+      if (child.exitCode === null) child.kill();
+    }
     if (session && success) {
       for (const worker of workers) {
         for (const event of ['message', 'error', 'exit']) worker.removeAllListeners(event);
         session.pool.push(worker);
       }
-      await closed;
+      await Promise.all(closed);
     } else {
-      await Promise.all([closed, ...workers.map(worker => worker.terminate())]);
+      await Promise.all([...closed, ...workers.map(worker => worker.terminate())]);
     }
   });
 }

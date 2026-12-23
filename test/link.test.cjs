@@ -17,14 +17,16 @@ test('native linker orders sparse IDs, preserves UTF-8 and executes the entry', 
   assert.equal(vm.runInNewContext(code), '래틀\n\n팩!');
 });
 
-test('native linker rejects duplicate IDs, dangling references, absent entry and invalid lengths', () => {
+test('native linker rejects duplicate IDs, dangling references, absent entry and malformed input', () => {
+  const run = input => spawnSync(path.resolve(__dirname, '../.darwin/rattlepack'), ['link'], {input, encoding:'utf8'});
+  assert.equal(run('1 -2\n1 -2 7\n').stdout, '-2\n1\n7\n');
   for (const input of [
-    '1 0 0\n1 1\n1 1\n\nab', '1 0 0\n1 1 2\n\na', '0 0 0\n1 1\n\na',
-    '0 0 0\n0 2\n\na', '0 0 0\n0 1\n\nab', '0 1 0\n0 18446744073709551615\n\na',
+    '1\n1 1\n', '1 2\n1\n', '0\n1\n', '1\n1 x\n', 'x\n1\n', '\n1\n', '1\n\n', '1\n', '',
+    '1\n1\n2\n', '1\n1 18446744073709551615\n',
   ]) {
-    const run = spawnSync(path.resolve(__dirname, '../.darwin/rattlepack'), ['link'], {input, encoding:'utf8'});
-    assert.equal(run.status, 2, run.stderr);
-    assert.equal(run.stdout, '');
+    const result = run(input);
+    assert.equal(result.status, 2, JSON.stringify(input) + result.stderr);
+    assert.equal(result.stdout, '');
   }
 });
 

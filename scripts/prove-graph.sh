@@ -30,4 +30,5 @@ bash "$source_dir/tools/prove/rattle-prove" --source "$source_dir" --rattle "$co
   --proof graph_rules/Incremental.antt=verification/proofs/Incremental.antt \
   --proof graph_rules/Resolution.antt=verification/proofs/Resolution.antt \
   --proof graph_rules/Stream.antt=verification/proofs/Stream.antt \
+  --proof graph_rules/Reuse.antt=verification/proofs/Reuse.antt \
   graph_rules=src/graph_rules.rt

@@ -12,7 +12,7 @@ const {contextModule} = require('./context.cjs');
 const nativewind = require('./nativewind.cjs');
 const {link} = require('../bundle/link.cjs');
 const {packageDir} = require('../bundle/packages.cjs');
-const {sourceFiles,contents} = require('../bundle/sources.cjs');
+const {section} = require('../bundle/sources.cjs');
 const {at} = require('../transform/calls.cjs');
 
 const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
@@ -89,7 +89,7 @@ function orderedModules(found,roots,worklets,ids = new Map()) {
   return {ids,ordered};
 }
 
-function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late=[],expo,ids:kept,replay,linker=link}) {
+function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,worklets,late=[],expo,ids:kept,replay,linker=link}) {
   const {ids,ordered} = orderedModules(found,[main,...roots],worklets,kept);
   if (worklets || kept) ordered.sort((a,b)=>ids.get(a.path)-ids.get(b.path));
   // Only a build with the usual numbers can stand in for a later one.
@@ -109,12 +109,8 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
     const code = output.code.slice(0,-2)+','+id+','+JSON.stringify(targets)+name+');';
     sections.modules.push([id,code]);
     if (sourceMap && !replay) {
-      if (output.sourcemap) {
-        const map = typeof output.sourcemap === 'string' ? JSON.parse(output.sourcemap) : output.sourcemap;
-        const files = sourceFiles(file,map);
-        maps.push({offset:{line:line+(output.compact?0:1),column:0},map:{...map,
-          sources:files.map(name=>path.relative(root,name)),sourcesContent:files.map(contents)}});
-      }
+      const map = output.section ?? (output.sourcemap && Buffer.from(section(root,file,output.sourcemap)));
+      if (map) maps.push(Buffer.from((maps.length ? '},' : '')+'{"offset":{"line":'+(line+(output.compact?0:1))+',"column":0},"map":'),map);
       line += code.split('\n').length;
     }
     if (capture) deps.set(file,{path:file,output:[{data:{rattle:output.local,styles:output.styles,code:output.code}}],
@@ -123,8 +119,8 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
   if (sourceMap) sections.post += '\n//# sourceMappingURL='+(sourceMapUrl || encodeURIComponent(path.basename(sourceMap)));
   capture?.({sections,graph:{dependencies:deps},opts:{createModuleId:file=>ids.get(file)},main,roots,refs});
   if (replay) return replay;
-  const code = linker(ids.get(main),sections,refs,cache);
-  return {code,assets,usual,modules:ordered.length,map:sourceMap ? JSON.stringify({version:3,sections:maps}) : undefined};
+  const code = linker(ids.get(main),sections,refs);
+  return {code,assets,usual,modules:ordered.length,map:sourceMap ? Buffer.concat([Buffer.from('{"version":3,"sections":['),...maps,Buffer.from(maps.length ? '}]}' : ']}')]) : undefined};
 }
 
 async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,
@@ -157,7 +153,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root,late,expo,inlineRem,...findCodegen(app)};
   const bypass = babel && process.env.RATTLEPACK_BABEL_CACHE==='0';
   if (bypass) cacheDir = false;
-  const store = openCache(root,{...options,main,roots,alias,sourceExts,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
+  const store = await openCache(root,{...options,main,roots,alias,sourceExts,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
     cacheDir,bypass ? null : cache?.transforms,resetCache);
   const session = cache?.watch;
   for (const file of inputs) store.inputs.add(file);
@@ -168,7 +164,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   if (previous) {
     if (cache) cache.transforms = previous;
     let {found,result} = previous.snapshot;
-    if (capture || !result) result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late,expo,ids,replay:result});
+    if (capture || !result) result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,worklets,late,expo,ids,replay:result});
     return {...result,options,styles,inputs:babel && store.inputs,engine:'standalone',transformed:0,hits:previous.entries.size,mapHit:!!sourceMap,
       timings:{replay:true,total:+(performance.now()-start).toFixed(2)}};
   }
@@ -176,9 +172,8 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const stats = {parsed:0,reused:0};
   const sheets = [];
   const ready = performance.now();
-  if (session) session.observed = observed;
   const found = await discover(main,platform,workers,null,stats,session,{
-    roots,observed,route,sourceExts,closest:!!expo,inputs:store.inputs,
+    roots,observe:store.observe,known:store.known,answers:store.answers,route,sourceExts,closest:!!expo,inputs:store.inputs,
     prepare(file) {
       observed.add(file);
       if (media.test(file) || file.endsWith('.json')) return {result:special(file,root,platform,!!expo)};
@@ -198,10 +193,11 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
       return store.read(file);
     },
     save:store.save,
-    context(origin,context) {
+    context(origin,context,names) {
+      const observe = dir=>{ store.context(dir); names(dir); };
       const source = new RegExp('\\.(?:'+[...(sourceExts ?? ['js','jsx','json','ts','tsx']),'cjs','mjs'].join('|')+')$');
       return contextModule(path.resolve(path.dirname(origin),context.directory),context,
-        file=>source.test(file) || expo && expoApp.envFile.test(file),file=>media.test(file),dir=>observed.add(dir));
+        file=>source.test(file) || expo && expoApp.envFile.test(file),file=>media.test(file),observe);
     },
     missing(origin,request) {
       // Babel writes new modules after the resolver has indexed this directory.
@@ -213,19 +209,21 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
       if (!media.test(request) || !/^[./]/.test(request)) return null;
       // An image can exist only as name@2x.png.
       const file = path.resolve(path.dirname(origin),request);
-      return require('./assets.cjs').densities(file,platform).size ? file : null;
+      if (require('./assets.cjs').densities(file,platform).size) return file;
+      // An optional image can still appear.
+      observed.add(path.dirname(file));
+      return null;
     },
     worker:()=>new Worker(require.resolve('./worker.cjs'),{workerData:options}),
   });
   await Promise.all(sheets);
   const graphDone = performance.now();
-  const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late,expo,ids});
+  const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,worklets,late,expo,ids});
   const linked = performance.now();
   for (const asset of result.assets) {
-    observed.add(asset.fileSystemLocation);
     for (const file of asset.files) observed.add(file);
   }
-  const state = store.commit({found,result:result.usual ? result : null},observed);
+  const state = store.commit({found,result:result.usual ? result : null},observed,result.assets);
   if (cache && !bypass) cache.transforms = state;
   const end = performance.now();
   const ms = (a,b)=>+(b-a).toFixed(2);

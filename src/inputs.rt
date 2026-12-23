@@ -1,0 +1,189 @@
+// Compare the inputs of an earlier build with the disk. The caller saves them
+// as a table of numbers followed by the paths, so that nothing has to be parsed.
+use std::io::{self, Read, Write};
+use std::collections::HashMap;
+use std::fs::DirEntry;
+use std::path::Path;
+use crate::graph_rules::same_answers;
+
+#[repr(C)]
+struct Stat {
+    device: i32, mode: u16, links: u16, ino: u64, owner: u32, group: u32, special: i32, pad: i32,
+    accessed: [i64; 2], modified: [i64; 2], changed: [i64; 2], created: [i64; 2],
+    size: i64, blocks: i64, block: i32, flags: u32, generation: u32, spare: i32, reserved: [i64; 2],
+}
+
+// An absent file has no inode. A directory that changed during the build has no
+// time of change, so its names are compared here. `path` is a place in the paths
+// after the records, and `names` one in the lists after the paths.
+#[repr(C)]
+struct Record { ino: u64, size: u64, modified: u64, changed: u64, path: u32, names: u32, kind: u32, spare: u32 }
+
+// Any change to another kind of input can change an answer of the resolver.
+const DIRECTORY: u32 = 0;
+const FILE: u32 = 1;
+const LISTING: u32 = 2;
+
+const HEADER: usize = 24;
+
+const TYPE: u16 = 0o170000;
+const IS_DIRECTORY: u16 = 0o040000;
+const IS_FILE: u16 = 0o100000;
+
+unsafe extern "C" {
+    fn stat(path: *const u8, out: *mut Stat) -> i32;
+    fn lstat(path: *const u8, out: *mut Stat) -> i32;
+}
+
+fn time(value: [i64; 2]) -> u64 { (value[0] * 1000000000 + value[1]) as u64 }
+
+fn mix(start: u64, text: &str) -> u64 {
+    let mut hash = start;
+    for byte in text.as_bytes() { hash = (hash ^ *byte as u64).wrapping_mul(0x100000001b3); }
+    hash
+}
+
+// A name in a directory, whether that is a directory and where a link leads. A
+// build through a link also records what it found behind it. Zero is unknown.
+pub fn entry_digest(name: &str, entry: &DirEntry) -> u64 {
+    let Ok(kind) = entry.file_type() else { return 0; };
+    let mut hash = mix(0xcbf29ce484222325, name);
+    if kind.is_dir() { hash = mix(hash, "/"); }
+    if kind.is_symlink() {
+        let Ok(target) = std::fs::read_link(entry.path()) else { return 0; };
+        let Some(text) = target.to_str() else { return 0; };
+        hash = mix(mix(hash, "//"), text);
+    }
+    hash = (hash ^ (hash >> 33)).wrapping_mul(0xff51afd7ed558ccd);
+    hash = (hash ^ (hash >> 33)).wrapping_mul(0xc4ceb9fe1a85ec53);
+    hash ^ (hash >> 33)
+}
+
+// What the resolver saw in a directory. It looks for `button`, `button.js`,
+// `button.ios.js` and so on, so for each stem this has a digest of the names that
+// are the stem or start with it and a dot. Other names cannot change an answer.
+// The empty stem stands for every name. Zero never equals another digest.
+pub struct Names { stems: HashMap<String, u64> }
+
+impl Names {
+    pub fn new() -> Self { Self { stems: HashMap::new() } }
+
+    pub fn probe(&mut self, stem: &str) {
+        if !self.stems.contains_key(stem) { self.stems.insert(stem.to_string(), 1); }
+    }
+
+    fn count(&mut self, stem: &str, digest: u64) {
+        if let Some(sum) = self.stems.get_mut(stem) {
+            *sum = if *sum == 0 || digest == 0 { 0 } else { (*sum).wrapping_add(digest) };
+        }
+    }
+
+    // The order of the names does not matter.
+    pub fn add(&mut self, name: &str, digest: u64) {
+        // Watchman writes one for a moment whenever a tool asks for changes.
+        if name.starts_with(".watchman-cookie-") { return; }
+        self.count("", digest);
+        self.count(name, digest);
+        for (at, byte) in name.as_bytes().iter().enumerate() {
+            if *byte == b'.' && at > 0 { self.count(&name[..at], digest); }
+        }
+    }
+
+    // No name has a slash.
+    pub fn text(&self) -> String {
+        let mut text = String::new();
+        for (stem, sum) in &self.stems {
+            if !text.is_empty() { text.push('/'); }
+            text.push_str(stem);
+            text.push('/');
+            text.push_str(&sum.to_string());
+        }
+        text
+    }
+}
+
+// Whether the directory still has the names in `saved`, an earlier `text`.
+fn same_names(path: &Path, saved: &str) -> bool {
+    let mut names = Names::new();
+    let mut fields = saved.split('/');
+    while let Some(stem) = fields.next() {
+        names.probe(stem);
+        fields.next();
+    }
+    let Ok(list) = std::fs::read_dir(path) else { return false; };
+    for item in list {
+        let Ok(entry) = item else { return false; };
+        match entry.file_name().to_str() {
+            Some(name) => names.add(name, entry_digest(name, &entry)),
+            None => return false,
+        }
+    }
+    let mut fields = saved.split('/');
+    while let Some(stem) = fields.next() {
+        let Some(Ok(sum)) = fields.next().map(|text| text.parse::<u64>()) else { return false; };
+        if sum == 0 || names.stems.get(stem) != Some(&sum) { return false; }
+    }
+    true
+}
+
+// The text that starts here and ends before the next NUL.
+fn text_at(data: &[u8], start: usize) -> Option<&str> {
+    let mut end = start;
+    while *data.get(end)? != 0 { end += 1; }
+    std::str::from_utf8(&data[start..end]).ok()
+}
+
+// Read a table from the start of standard input. It begins with its size, its
+// number of records and the size of its paths. Print each input that differs, as
+// `ROW ANSWERS INODE SIZE MODIFIED CHANGED`. ANSWERS is 1 if the resolver would
+// still answer every request as before.
+pub fn main() -> u8 {
+    let mut header = [0u8; HEADER];
+    let mut input = io::stdin().lock();
+    if input.read_exact(&mut header).is_err() { return 1; }
+    let bytes = u64::from_le_bytes(header[..8].try_into().unwrap()) as usize;
+    let count = u64::from_le_bytes(header[8..16].try_into().unwrap()) as usize;
+    let width = u64::from_le_bytes(header[16..].try_into().unwrap()) as usize;
+    let size = std::mem::size_of::<Record>();
+    if bytes <= HEADER || count >= bytes / size { return 1; }
+    let mut data = vec![0u8; bytes - HEADER];
+    if input.read_exact(&mut data).is_err() || data[data.len() - 1] != 0 { return 1; }
+    let base = data.as_ptr();
+    let paths = count * size;
+    if width > data.len() - paths { return 1; }
+    let lists = paths + width;
+    let mut output = String::new();
+    let mut now = Stat {
+        device: 0, mode: 0, links: 0, ino: 0, owner: 0, group: 0, special: 0, pad: 0,
+        accessed: [0; 2], modified: [0; 2], changed: [0; 2], created: [0; 2],
+        size: 0, blocks: 0, block: 0, flags: 0, generation: 0, spare: 0, reserved: [0; 2],
+    };
+    for row in 0..count {
+        // `row` is below `count`, and the records end before the paths.
+        let old = unsafe { (base.add(row * size) as *const Record).read_unaligned() };
+        let start = paths + old.path as usize;
+        if start >= data.len() { return 1; }
+        // The last byte of the table is NUL, so every path ends inside it.
+        let path = unsafe { base.add(start) };
+        if unsafe { stat(path, &mut now) } != 0 {
+            if old.ino != 0 { output.push_str(&format!("{} 0 0 0 0 0\n", row)); }
+            continue;
+        }
+        if now.ino == old.ino && now.size as u64 == old.size && time(now.modified) == old.modified &&
+            time(now.changed) == old.changed { continue; }
+        let fresh = [now.ino, now.size as u64, time(now.modified), time(now.changed)];
+        let directory = now.mode & TYPE == IS_DIRECTORY && fresh[0] == old.ino;
+        let mut names = false;
+        if old.kind == LISTING && directory {
+            let (Some(folder), Some(saved)) = (text_at(&data, start), text_at(&data, lists + old.names as usize)) else { return 1; };
+            names = same_names(Path::new(folder), saved);
+        }
+        // A link in place of the file would change the path of the module.
+        let file = old.kind == FILE && old.ino != 0 && unsafe { lstat(path, &mut now) } == 0 &&
+            now.mode & TYPE == IS_FILE;
+        let same = same_answers(old.kind == FILE, old.kind == LISTING, old.kind == DIRECTORY, file, directory, names);
+        output.push_str(&format!("{} {} {} {} {} {}\n", row, same as u8, fresh[0], fresh[1], fresh[2], fresh[3]));
+    }
+    if io::stdout().write_all(output.as_bytes()).is_err() { return 1; }
+    0
+}
