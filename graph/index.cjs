@@ -51,12 +51,18 @@ const extensions = (list,closest) => list ? [list.join(','),...(closest ? ['clos
 
 const binary = path.resolve(__dirname, '../.darwin/rattlepack');
 
+// How many files that need a special tool wait for each worker that has it
+// loaded, before another worker loads it too.
+const PATIENCE = 8;
+
 function discover(entry, platform, count, cache, stats, session, pipeline) {
   const retained = session?.retained;
   // Workers can still answer after a failure. Nothing may start for them.
   let success = false, stopped = false;
   const modules = new Map();
   const workers = [];
+  // The tools that each worker has loaded.
+  const ready = new Map();
   const route = pipeline?.route ?? ((from,request)=>[{from,request}]);
   // A rebuild that asks nothing new needs no resolver. A whole app asks several.
   const resolvers = [], closed = [];
@@ -65,6 +71,8 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
     const optionalByFile = new Map();
     const idle = [];
     const homes = new Map();
+    // The files that wait for a worker with their tool.
+    const held = new Map();
     const answers = new Map();
     let active = 0;
     let ending = false;
@@ -76,9 +84,51 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
       if (pipeline || !/\.(json|png|jpe?g|gif|webp|svg|ttf|otf|mp[34]|wav|pdf)$/i.test(file)) todo.push(file);
     }
 
+    function take(test) {
+      const at = idle.findIndex(test);
+      if (at >= 0) return idle.splice(at, 1)[0];
+    }
+
+    function fresh() {
+      if (workers.length >= count) return;
+      startWorker();
+      return idle.pop();
+    }
+
+    function give(worker, {file, job, tool}) {
+      active++;
+      stats.parsed++;
+      if (tool) ready.get(worker).add(tool);
+      worker.postMessage({path: file, ...job});
+    }
+
+    // Loading Babel or React Native's code generator takes a while, and both run
+    // slowly at first. Their files go to workers that have them, and other files
+    // to the other workers. The caller has checked that some worker is free.
+    function assign(task) {
+      const {tool} = task;
+      if (!tool) return give(take(worker => !ready.get(worker).size) ?? fresh() ?? idle.pop(), task);
+      if (!held.has(tool)) held.set(tool, new Queue());
+      held.get(tool).push(task);
+      release();
+    }
+
+    function release() {
+      for (const [tool, queue] of held) {
+        const has = worker => ready.get(worker).has(tool);
+        while (!paused && queue.length && (idle.length || workers.length < count)) {
+          const patient = queue.length <= PATIENCE * workers.filter(has).length;
+          const worker = take(has) ?? (patient ? undefined : take(() => true) ?? fresh());
+          if (!worker) break;
+          give(worker, queue.shift());
+        }
+      }
+    }
+
     // Parse newly resolved modules immediately, without waiting for siblings.
     function pump() {
       if (stopped) return;
+      release();
       while (!paused && todo.length && (idle.length || workers.length < count)) {
         const file = todo.shift();
         if (pipeline) {
@@ -95,12 +145,7 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
             stats.reused++;
             modules.get(file).output = job.result;
             enqueue(file,job.result.dependencies.map(edge=>({...edge})));
-          } else {
-            if (!idle.length) startWorker();
-            active++;
-            stats.parsed++;
-            idle.pop().postMessage({path:file,...job});
-          }
+          } else assign({file, job, tool: pipeline.tool?.(file, job.source)});
           continue;
         }
         const old = retained?.get(file);
@@ -306,6 +351,7 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
     function startWorker() {
       const worker = session?.pool.pop() ?? (pipeline ? pipeline.worker() : new Worker(require.resolve('./worker.cjs')));
       workers.push(worker);
+      ready.set(worker, new Set());
       idle.push(worker);
       worker.on('message', result => parsed(worker, result));
       worker.on('error', reject);
@@ -331,7 +377,7 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
       await Promise.all(closed);
     } else {
       if (success && workers.length && pipeline?.keep) {
-        const worker = workers.pop();
+        const [worker] = workers.splice(Math.max(0, workers.findIndex(worker => ready.get(worker).has('babel'))), 1);
         for (const event of ['message', 'error', 'exit']) worker.removeAllListeners(event);
         pipeline.keep(worker);
       }

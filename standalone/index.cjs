@@ -10,6 +10,7 @@ const {prelude} = require('./runtime.cjs');
 const expoApp = require('./expo.cjs');
 const {contextModule} = require('./context.cjs');
 const nativewind = require('./nativewind.cjs');
+const {likely} = require('./shortcut.cjs');
 const {link} = require('../bundle/link.cjs');
 const {packageDir} = require('../bundle/packages.cjs');
 const {indexedMap} = require('../bundle/sources.cjs');
@@ -18,6 +19,9 @@ const {at} = require('../transform/calls.cjs');
 const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
 const media = /\.(png|jpe?g|webp|gif|bmp|avif|heic|svg|psd|ttf|otf|woff2?|m4v|mov|mpe?g|webm|mp[34]|aac|aiff|caf|m4a|wav|xml|html|pdf|ya?ml|zip|db)$/i;
 const workletFile = /\/react-native-worklets\/\.worklets\/(\d+)\.js$/;
+// Workers mostly make objects that they drop after a file. V8 would let each of
+// them collect over 100 MB of these before it cleans up, without being faster.
+const memory = {maxYoungGenerationSizeMb:48};
 function swcHelper(request) {
   return /^@swc\/helpers\/_\/_[a-z0-9_]+$/.test(request) ? require.resolve(request) : null;
 }
@@ -208,8 +212,12 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
       observed.add(path.dirname(file));
       return null;
     },
+    tool(file,source) {
+      if (source.includes('codegenNativeComponent')) return 'codegen';
+      if (babel && likely(source,file)) return 'babel';
+    },
     keep:babel && keep,
-    worker:()=>new Worker(require.resolve('./worker.cjs'),{workerData:options}),
+    worker:()=>new Worker(require.resolve('./worker.cjs'),{workerData:options,resourceLimits:memory}),
   });
   await Promise.all(sheets);
   const graphDone = performance.now();

@@ -35,6 +35,8 @@
   less time, and `--minify` gives smaller bundles. [Which plugins run](docs/babel-cache.md#which-plugins-run)
 - Flow code is read by Flow's own parser. It is faster, and it reads newer syntax than the
   parser before, such as `-readonly` in the mapped types of React Native's nightly builds.
+- A first build takes less memory and CPU time. Workers clean up earlier, files for Babel go
+  to workers that have it loaded, and packages without `require` are parsed once less.
 - The check that a bundle is complete is now [proved](docs/invariants.md#rattle-proof-for-the-linker):
   if it accepts, no module ID occurs twice and every reference has its module.
   [What is proved, and what is not](docs/proofs.md) lists the rest.
