@@ -94,6 +94,18 @@ test('Flow types in an Expo file survive a plugin that ran',t=>{
   assert.match(transformVendor(compared.source,file,{...options,plain:compared.plain}).code,/low < value > 1/);
 });
 
+test('a script of Expo brings its helpers along',t=>{
+  const root = app(t,'module.exports = {}');
+  const [script,file] = ['script.js','a.js'].map(name=>path.join(root,name));
+  const options = {root,dev:false,platform:'ios',expo:{babel:require.resolve('@babel/core'),scripts:[script],caller:{name:'metro'},extend:path.join(root,'babel.config.js')}};
+  const compile = name=>{
+    const {source,plain} = reduce('class A { #own; read() { return this.#own; } }\nglobalThis.read = new A().read();',name,options);
+    return transformVendor(source,name,{...options,plain}).code;
+  };
+  assert.match(compile(file),/@swc\/helpers/);
+  assert.doesNotMatch(compile(script),/require\(|@swc/);
+});
+
 test('React Refresh runs in every app file',t=>{
   const root = app(t,`const plugin = {name:'/x/node_modules/react-refresh/cjs/react-refresh-babel.development.js',
     visitor:{Program:{exit(path) { path.pushContainer('body',path.scope.buildUndefinedNode && {type:'DebuggerStatement'}); }}}};

@@ -77,7 +77,7 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform,
         // Babel only reads f<T>(x) as Flow in Expo's files with the pragma. Types
         // that need none go through the Flow parser below.
         plain && !plain.flow ? {syntax:'ecmascript',jsx:true} : {syntax:'flow',all:true,jsx:true},
-      externalHelpers:!dev && !filename.includes('/@swc/helpers/'),
+      externalHelpers:!dev && plain?.helpers!==false && !filename.includes('/@swc/helpers/'),
       // Flow only erases imports marked as types. An unused value import still
       // runs its module, as it does in Metro. Hermes release builds skip
       // minification but must still lose dev-only modules.

@@ -59,12 +59,12 @@ function stamps(root,names) {
 
 // Looks through every installed package, so repeat it only after an install.
 const scans = new Map();
-async function linked(root,platform,expo) {
+async function linked(root,platform) {
   const key = stamps(root,['package.json','node_modules','modules','package-lock.json','yarn.lock',
     'pnpm-lock.yaml','bun.lock','bun.lockb','react-native.config.js','node_modules/.package-lock.json','node_modules/.modules.yaml']);
   const name = root+'\0'+platform;
   if (scans.get(name)?.key!==key) {
-    const linking = expo('expo/internal/unstable-autolinking-exports');
+    const linking = tools(root).app('expo/internal/unstable-autolinking-exports');
     const found = await linking.scanDependencyResolutionsForPlatform(
       linking.makeCachedDependenciesLinker({projectRoot:root}),platform,single);
     scans.set(name,{key,found:Object.fromEntries(Object.values(found).filter(Boolean)
@@ -117,7 +117,8 @@ function forPlatform(value,platform) {
 
 // What one build of an Expo app depends on, as plain data. It is part of the
 // cache key and goes to the workers. `inputs` collects the files it comes from.
-async function settings({root,dev,platform,inputs}) {
+// Only the resolver needs `linked`, which takes longer than everything else.
+function settings({root,dev,platform,inputs}) {
   const {app,expo,cli,metro,version} = tools(root);
   const mode = dev ? 'development' : 'production';
   for (const name of [...appConfigs,'.env','.env.local','.env.'+mode,'.env.'+mode+'.local']) inputs.add(path.join(root,name));
@@ -138,7 +139,6 @@ async function settings({root,dev,platform,inputs}) {
     version,mode,paths,env:env.values,
     // Only a development bundle carries these.
     public:dev ? {visible:env.visible,fixed:env.fixed} : null,
-    linked:await linked(root,platform,app),
     fallbacks:fallbacks({app,expo}),
     icons:!!find(app,'@expo/vector-icons/package.json'),
     babel:find(app,'@babel/core') ?? metro.resolve('@babel/core'),
@@ -238,4 +238,4 @@ function prelude({public:env}) {
   return code;
 }
 
-module.exports = {usesExpo,settings,bootstrap,defaultEntry,router,replace,prelude,sourceExts,envFile};
+module.exports = {usesExpo,settings,linked,bootstrap,defaultEntry,router,replace,prelude,sourceExts,envFile};

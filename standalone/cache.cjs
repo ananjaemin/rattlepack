@@ -14,6 +14,16 @@ function digest(...parts) {
   return hash.digest('hex');
 }
 
+const folderOf = dir=>dir || path.join(os.homedir(),'Library','Caches','rattlepack','transforms');
+const project = (root,build)=>digest(root).slice(0,16)+(build ? '-'+build.platform+(build.dev ? '-dev' : '')+'-' : '');
+
+// Whether an earlier build of this project left a cache. What it is worth is only
+// known once all the options are.
+function cached(root,build,dir=process.env.RATTLEPACK_CACHE_DIR) {
+  try { return fs.readdirSync(folderOf(dir)).some(name=>name.startsWith(project(root,build))); }
+  catch { return false; }
+}
+
 // Replay only after checking both positive and negative resolver inputs. If the
 // resolver would still answer as before, resolve and transform only the modules
 // that changed. Otherwise repeat resolution, comparing full source digests before
@@ -30,8 +40,7 @@ async function openCache(root,options,dir,previous,reset) {
   const env = options.babel && digest(JSON.stringify(Object.keys(process.env).sort()
     .map(name=>[name,process.env[name]])));
   const key = digest(JSON.stringify([root,options,version,process.versions.v8]));
-  const folder = dir || path.join(os.homedir(),'Library','Caches','rattlepack','transforms');
-  const file = path.join(folder,key+'.bin');
+  const file = path.join(folderOf(dir),project(root,options)+key+'.bin');
   const verify = process.env.RATTLEPACK_VERIFY_CONTENT === '1';
   const generated = file=>options.worklets && /\/react-native-worklets\/\.worklets\//.test(file);
   let state = null, changes = [];
@@ -250,4 +259,4 @@ async function load(file,key) {
     return {state:{...state,table:Table.decode(data.subarray(0,size))},changes:await checked};
   } finally { fs.closeSync(fd); }
 }
-module.exports = {openCache};
+module.exports = {openCache,cached};

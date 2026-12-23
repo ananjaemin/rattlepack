@@ -100,6 +100,8 @@ function describe(path,source,output) {
   return output;
 }
 
+if (options.warm) require('./babel.cjs').warm(options.warm,options);
+
 parentPort.on('message',async ({path,source,incremental,sourcemap,files})=>{
   try {
     if (path===null) return parentPort.postMessage({inputs:inputs()});

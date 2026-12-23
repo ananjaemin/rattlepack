@@ -49,7 +49,6 @@ function workletsVersion(root) {
 // Runs only the plugins that do something in this file and leaves the rest to
 // SWC, or returns null when the file needs all of them.
 function reduce(source,filename,options) {
-  if (options.expo?.scripts.includes(filename)) return null;
   const {babel,config} = configure(filename,options);
   const resolved = babel.loadOptions(config);
   const plain = shortcut(resolved,source,filename,{dev:options.dev,dependency:/[/\\]node_modules[/\\]/.test(filename),
@@ -57,6 +56,8 @@ function reduce(source,filename,options) {
   if (!plain) return null;
   // As below, where Expo's preset does this itself.
   if (!options.expo) plain.platform.origin = true;
+  // No module can load before a script, so it brings its helpers along.
+  plain.helpers = !options.expo?.scripts.includes(filename);
   // Printing drops the pragma.
   plain.flow = !plain.erased && (!options.expo || source.includes(' @flow'));
   if (!plain.plugins.length) return {source,plain};
@@ -102,4 +103,13 @@ function transform(source,filename,options) {
   check(result.code,source,filename);
   return wrap(result.code,modes,result.map ? JSON.parse(result.map) : undefined,false,compact);
 }
-module.exports = {transform,reduce};
+
+// Loads the project's plugins before there is a file to transform. What goes
+// wrong here goes wrong again for a file, which then reports it.
+function warm(filename,options) {
+  try {
+    const {babel,config} = configure(filename,options);
+    babel.loadOptions(config);
+  } catch {}
+}
+module.exports = {transform,reduce,warm};
