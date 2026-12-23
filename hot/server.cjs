@@ -20,7 +20,7 @@ const {unwatched,warn} = require('../bundle/warnings.cjs');
 const reactNative = /\/react-native\/Libraries\/(?:Utilities|Core|LogBox|NativeModules\/specs)\/(DevSettings|HMRClient|LogBox|NativeRedBox|NativeExceptionsManager)\.js$/;
 
 function snapshot({sections,graph,opts,main,refs}) {
-  const files = new Map(), parents = new Map(), paths = new Map(), own = {};
+  const files = new Map(), sheets = new Set(), parents = new Map(), paths = new Map(), own = {};
   const slots = new Map(sections.modules.map(([id],i) => [id,i]));
   // In bundle mode every runtime of Worklets has its own copy of a module. An
   // update only reaches the main one, so what a worklet imports needs a reload.
@@ -30,6 +30,7 @@ function snapshot({sections,graph,opts,main,refs}) {
   for (const mod of graph.dependencies.values()) {
     const id = opts.createModuleId(mod.path);
     paths.set(id,mod.path);
+    if (mod.output.some(output => output.data.styles)) sheets.add(mod.path);
     const name = reactNative.exec(mod.path);
     if (name) own[name[1]] = id;
     if (mod.output.some(output => output.data.rattle) && slots.has(id) && !shared.has(id)) {
@@ -40,7 +41,7 @@ function snapshot({sections,graph,opts,main,refs}) {
       parents.get(dep).push(id);
     }
   }
-  return {sections, refs, files, parents, paths, main, inputs:new Set(graph.dependencies.keys()), entryId:opts.createModuleId(main),
+  return {sections, refs, files, sheets, parents, paths, main, inputs:new Set(graph.dependencies.keys()), entryId:opts.createModuleId(main),
     hooks:hooksSource(own), revision:randomUUID(), dirty:false};
 }
 
@@ -61,9 +62,11 @@ async function patch(state, paths) {
     let source;
     try { source = await fs.promises.readFile(file,'utf8'); }
     catch (error) { if (error.code === 'ENOENT') return null; throw error; }
-    if (source === meta.source) return false;
-    const result = await (state.babel ? state.babel.transform(file,source) :
-      compile(source,file,{dev:true,sourcemap:false,platform:state.platform}));
+    const sheet = state.sheets.has(file);
+    // A stylesheet also depends on the class names in every other file.
+    if (source === meta.source && !sheet) return false;
+    const result = await (sheet ? state.styles.compile(file).then(({output})=>output) :
+      state.babel ? state.babel.transform(file,source) : compile(source,file,{dev:true,sourcemap:false,platform:state.platform}));
     if (!result || result.dependencies.length !== meta.keys.length ||
         result.dependencies.some((d,i) => (d.data ?? d).key !== meta.keys[i])) return null;
     if (result.code === meta.body) return false;
@@ -149,7 +152,7 @@ async function settled(files, action) {
 }
 
 async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchFolders=[],resetCache=false,
-                      babel=false,worklets=false,polyfills=[],alias,sourceExts,expo}) {
+                      babel=false,worklets=false,polyfills=[],alias,sourceExts,inlineRem,expo}) {
   root = fs.realpathSync(root);
   expo ??= usesExpo(root);
   // The entry of an Expo app can be in a package and differ per platform. The
@@ -260,12 +263,13 @@ async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchF
   async function fresh(platform) {
     let state;
     const result = await build({entry:source(platform),platform,workers,engine:'rattle',dev:true,minify:false,assets:true,
-      babel,worklets,polyfills,alias,sourceExts,expo,resetCache:resetCache && !states.has(platform),
+      babel,worklets,polyfills,alias,sourceExts,inlineRem,expo,resetCache:resetCache && !states.has(platform),
       capture:info => { state = snapshot(info); }});
     state.platform = platform;
     state.code = result.code;
     state.assets = indexAssets(result.assets);
     state.options = result.options;
+    state.styles = result.styles;
     states.set(platform,state);
     if (result.inputs) {
       const cold = !compilers.has(platform);
@@ -294,7 +298,7 @@ async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchF
     const build = async platform => {
       let captured;
       const {map} = await bundle({root,entry:source(platform),platform,workers,engine:'rattle',dev:true,minify:false,
-        babel,worklets,polyfills,alias,sourceExts,expo,sourceMap:'index.map',capture:info => { captured = info; }});
+        babel,worklets,polyfills,alias,sourceExts,inlineRem,expo,sourceMap:'index.map',capture:info => { captured = info; }});
       const {sections,graph,opts} = captured;
       return {sections,map,paths:new Map([...graph.dependencies.keys()].map(file=>[opts.createModuleId(file),file]))};
     };
@@ -329,6 +333,7 @@ async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchF
     for (const [platform,state] of states) {
       const changed = new Set([...(state.failed ?? []), ...paths.filter(file=>relevant(state,file))]);
       if (!changed.size) continue;
+      for (const file of state.sheets) changed.add(file);
       try {
         if ([...changed].some(file=>state.babel?.inputs.has(file))) {
           await compilers.get(platform)?.close();

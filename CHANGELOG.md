@@ -11,6 +11,8 @@
   reloads the app.
 - Add a config plugin for Expo apps. With `"plugins": ["rattlepack"]` in `app.json`,
   release builds made by Xcode and Gradle use Rattlepack.
+- [NativeWind 4](docs/nativewind.md) works without its Metro configuration. The styles are
+  the same as from NativeWind's, and saving a class or the stylesheet updates the app.
 - An app that depends on `expo` is now built as an Expo app. A React Native app that
   only uses packages from Expo needs `"expo": false` in `rattlepack.json`.
 

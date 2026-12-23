@@ -118,7 +118,7 @@ breakpoints and readable errors, without a fallback to Metro.
 - [x] Support the same in the dev server, with Fast Refresh and changes to `.env`.
 - [x] Start with prebuild projects: our server plus `expo run:* --no-bundler`, and a
   config plugin for release builds.
-- [ ] Add React Compiler and NativeWind fixtures.
+- [x] Add React Compiler and NativeWind fixtures. See [NativeWind](docs/nativewind.md).
 - [ ] Publish a compatibility table generated from tests.
 
 `expo start` has no supported way to replace Metro. Rollipop patches a private

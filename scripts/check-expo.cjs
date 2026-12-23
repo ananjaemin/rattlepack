@@ -50,10 +50,18 @@ function files(folder) {
     .map(item=>path.relative(folder,path.join(item.parentPath,item.name))).sort();
 }
 
+// React Compiler gives every component it changed a cache of this size.
+function compiled(code) {
+  return [...code.matchAll(/compiler[-_]?runtime\.c\)\((\d+)\)/gi)].map(match=>+match[1]).sort((a,b)=>a-b);
+}
+
 for (const platform of ['ios','android']) {
   const dev = platform+'-development', prod = platform+'-production';
   compare(dev,modules(read(dev+'-expo.js')),modules(read(dev+'.js')),allowed);
   compare(prod,sources(read(prod+'-expo.map')),sources(read(prod+'.map')),[...allowed,...unmapped]);
+  const caches = compiled(read(prod+'-expo.js'));
+  assert(caches.length,'React Compiler is off');
+  assert.deepEqual(compiled(read(prod+'.js')),caches,prod+' React Compiler');
   for (const name of [dev,prod]) {
     const [expected,actual] = [name+'-expo-assets',name+'-assets'].map(folder=>path.join(dir,folder));
     assert.deepEqual(files(actual),files(expected),name+' assets');

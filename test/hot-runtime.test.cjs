@@ -104,7 +104,7 @@ test('compiled TypeScript patch executes in the real Metro module registry',
     assert.equal(ctx.__r(7).count,1);
     fs.writeFileSync(file,source(2));
     const update = await patch({files:new Map([[file,{slot:0,id:7,keys:[],body:first.code}]]),
-      parents:new Map(),refs:new Map([[7,[]]]),sections:{modules:[[7,built]]}},[file]);
+      sheets:new Set(),parents:new Map(),refs:new Map([[7,[]]]),sections:{modules:[[7,built]]}},[file]);
     assert.ok(ctx.__rattleApply(update));
     assert.equal(ctx.__r(7).count,2);
   });

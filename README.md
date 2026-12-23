@@ -190,7 +190,7 @@ The last command assumes a `packages` directory next to the app. The graph comes
 | Native core | [CLI, resolver and FileMap](docs/reference.md) · [Graph invariants and proofs](docs/invariants.md) |
 | Incremental builds | [Daemon and deltas](graph/daemon.md) · [Multi-root watching](docs/watch.md) · [Babel cache](docs/babel-cache.md) |
 | More benchmarks | [Resolver](bench/README.md) · [Graph](bench/graph.md) · [Incremental updates](bench/incremental.md) · [100k-node scale test](bench/scale.md) |
-| Setup | [React Native CLI](docs/react-native-cli.md) · [Expo](docs/expo.md) · [rattlepack.json](docs/config.md) |
+| Setup | [React Native CLI](docs/react-native-cli.md) · [Expo](docs/expo.md) · [NativeWind](docs/nativewind.md) · [rattlepack.json](docs/config.md) |
 | Compatibility | [Transforms and HMR](docs/hot.md) · [Differences from Metro](docs/metro.md) · [Bundle parity](bench/bundle.md) |
 | Project | [Release notes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) |
 

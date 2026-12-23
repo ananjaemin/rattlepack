@@ -1,0 +1,18 @@
+@import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "./card.css";
+@import "tailwindcss/utilities";
+
+:root {
+  --accent: #0ea5e9;
+}
+
+.dark {
+  --accent: #38bdf8;
+}
+
+@layer components {
+  .title {
+    @apply text-2xl font-bold;
+  }
+}

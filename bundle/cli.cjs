@@ -38,7 +38,7 @@ async function main() {
     throw Error('Metro uses its own Babel and polyfill configuration');
   const root = fs.realpathSync(values.root);
   // Metro reads its own configuration.
-  const {alias,sourceExts,watchFolders,polyfills,expo=usesExpo(root)} =
+  const {alias,sourceExts,inlineRem,watchFolders,polyfills,expo=usesExpo(root)} =
     values.engine==='metro' ? {watchFolders:[],polyfills:[],expo:false} : readConfig(root);
   const folders = [...watchFolders,...(values['watch-folder'] ?? []).map(dir=>fs.realpathSync(dir))];
   const entry = positionals[0] ?? (expo ? defaultEntry(root,values.platform) : 'index.js');
@@ -52,7 +52,7 @@ async function main() {
   process.chdir(root);
   if (values.engine!=='metro') warn(ignoredConfig(root,{babel:values.babel || values.worklets || expo}));
   const build = createBundler(root);
-  const options = {root,entry,babel:values.babel,worklets:values.worklets,alias,sourceExts,expo,
+  const options = {root,entry,babel:values.babel,worklets:values.worklets,alias,sourceExts,inlineRem,expo,
       polyfills:[...polyfills,...(values.polyfill ?? [])],
       sourceMapUrl: sourceMap && mapUrl(out,sourceMap),
       restoreGraph: graph => {

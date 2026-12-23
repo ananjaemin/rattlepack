@@ -6,20 +6,24 @@ const path = require('node:path');
 const extensions = ['.js','.cjs','.mjs','.json','.ts','.cts','.mts'];
 const named = name => extensions.map(ext=>name+ext);
 
-// What the React Native template ships, without comments and spacing. The
-// default engine covers it, so there is nothing to warn about.
+// What the templates of React Native and Expo ship, without comments and spacing.
+// The default engine covers it, so there is nothing to warn about.
 const defaults = new Set([
   "module.exports={presets:['module:@react-native/babel-preset']}",
   "module.exports={presets:['@react-native/babel-preset']}",
   "{'presets':['module:@react-native/babel-preset']}",
   "const{getDefaultConfig,mergeConfig}=require('@react-native/metro-config')constconfig={}module.exports=mergeConfig(getDefaultConfig(__dirname),config)",
   "const{getDefaultConfig}=require('@react-native/metro-config')module.exports=getDefaultConfig(__dirname)",
+  "const{getDefaultConfig}=require('expo/metro-config')module.exports=getDefaultConfig(__dirname)",
+  "const{getDefaultConfig}=require('expo/metro-config')constconfig=getDefaultConfig(__dirname)module.exports=config",
 ]);
 
 function standard(file) {
   const text = fs.readFileSync(file,'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g,'')
     .replace(/["`]/g,"'").replace(/\s|;/g,'').replace(/,(?=[}\])])/g,'').replace(/^'usestrict'/,'');
-  return defaults.has(text);
+  // NativeWind's stylesheet is found without its Metro configuration.
+  return defaults.has(text.replace("const{withNativeWind}=require('nativewind/metro')",'')
+    .replace(/withNativeWind\((.+),\{input:'[^']*'\}\)/,'$1'));
 }
 
 function find(dir,names,key) {

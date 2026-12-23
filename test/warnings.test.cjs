@@ -57,6 +57,20 @@ test('configurations in other places are found',t=>{
     path.join(base,'metro.config.cjs')+' is not used. Rattlepack reads its settings from rattlepack.json.']);
 });
 
+test('NativeWind needs no Metro configuration, but what else is there is reported',t=>{
+  const metro = (options,change='')=>`const { getDefaultConfig } = require("expo/metro-config");
+const { withNativeWind } = require('nativewind/metro');
+
+const config = getDefaultConfig(__dirname)
+${change}
+module.exports = withNativeWind(config, ${options})
+`;
+  const check = text=>ignoredConfig(project(t,{'app/metro.config.js':text}).root).length;
+  assert.equal(check(metro("{ input: './global.css' }")),0);
+  assert.equal(check(metro("{ input: './global.css', inlineRem: 16 }")),1);
+  assert.equal(check(metro("{ input: './global.css' }",'config.resolver.sourceExts.push("mjs");')),1);
+});
+
 test('each package outside the watched folders is reported once',t=>{
   const {base,root} = project(t,{'packages/ui/package.json':'{}'});
   const check = unwatched([root]);
