@@ -32,35 +32,9 @@ test('localized READMEs use the same examples, links, release and production siz
   }
 });
 
-test('README watch tables and chart match the recorded benchmark runs',()=>{
-  const {runs} = require('../bench/watch/compare/compare.json');
-  const {summary} = require('../bench/watch/compare/summary.cjs');
-  const {chart,ms} = require('../bench/watch/compare/readme-chart.cjs');
-  assert.equal(fs.readFileSync(path.join(root,'docs/benchmark.svg'),'utf8'),chart(runs));
-  const data = summary(runs);
-  for (const file of files) {
-    const text = fs.readFileSync(path.join(root,file),'utf8');
-    for (const kind of ['content','first','remove','readd']) {
-      const [rp,metro,repack] = ['rp','metro','repack'].map(key=>data[key][kind].median);
-      const ratio = (metro/rp).toFixed(metro/rp<10?1:0);
-      assert.ok(text.includes(`| **${ms(rp)}** | ${ms(metro)} | ${ms(repack)} | ${ratio}× |`),file+' '+kind);
-    }
-  }
-});
-
-test('README and report tables and charts match the recorded builds of real apps',()=>{
-  const results = require('../bench/apps/results.json');
-  const {samples} = results;
-  const {chart,charts} = require('../bench/apps/charts.cjs');
-  for (const file of Object.keys(charts))
-    assert.equal(fs.readFileSync(path.join(root,'docs',file),'utf8'),chart(results,file));
-  const {report,cells} = require('../bench/apps/summary.cjs');
-  assert.ok(fs.readFileSync(path.join(root,'bench/apps/README.md'),'utf8').includes(report(samples)));
-  for (const file of files) {
-    const text = fs.readFileSync(path.join(root,file),'utf8');
-    for (const app of ['template','expo','rocket']) for (const row of ['cold','edited','devWarm','update'])
-      assert.ok(text.includes(`| ${cells(samples,app,row)} |`),file+' '+app+' '+row);
-  }
+test('README and report tables and charts match the recorded benchmark runs',()=>{
+  for (const [file,text] of Object.entries(require('../bench/tables.cjs').render()))
+    assert.equal(fs.readFileSync(path.join(root,file),'utf8'),text,file);
 });
 
 test('Babel benchmark reports measured medians and unchanged snapshot replays',()=>{

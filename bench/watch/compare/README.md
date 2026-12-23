@@ -33,9 +33,8 @@ and the macOS Helvetica Neue font.
 
 ```sh
 npm run build
-bash bench/watch/compare/measure.sh compare > bench/watch/compare/compare.json
+npm run bench -- watch # compare.json, docs/benchmark.svg and the tables in the READMEs
 node bench/watch/compare/chart.cjs bench/watch/compare/compare.json bench/watch/compare/compare.png
-node bench/watch/compare/readme-chart.cjs # docs/benchmark.svg
 ```
 
 ## Earlier first import with single-pass vendor transforms

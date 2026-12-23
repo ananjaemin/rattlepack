@@ -97,10 +97,9 @@ discarded 58 measurements: 23 of Metro, 9 of Metro + SWC and 26 of Rattlepack.
 ## Repeat it
 
 ```sh
-bash bench/apps/prepare.sh /tmp/apps
-node bench/apps/run.cjs /tmp/apps 5 results.json
-node bench/apps/summary.cjs results.json
-node bench/apps/charts.cjs # docs/apps.svg and docs/first-build.svg, from bench/apps/results.json
+APPS=/tmp/apps npm run bench -- apps
 ```
 
-`prepare.sh` downloads the apps and their packages. They run their own code while building.
+This downloads the apps and their packages to `/tmp/apps`, measures, and writes the tables
+and charts here and in the READMEs. The apps run their own code while building. If it stops,
+the same command goes on from there. Without `APPS` it uses a temporary folder.

@@ -166,7 +166,7 @@ These run in parallel and do not block a release unless noted.
 - [ ] Remeasure HMR up to the pixels changing on a device, once 0.6 allows it.
   The published HMR numbers are from the old 0.2 series.
 - [ ] Add [Rollipop](https://github.com/rollipop-dev/rollipop). Re.Pack is already included.
-- [ ] Reproduce each published table with one command.
+- [x] Reproduce each table in the README with one command, `npm run bench`.
 
 react-native-oxc replaces only the resolver and was built against Metro 0.80,
 so it is not a useful baseline for current apps.
