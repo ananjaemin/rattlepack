@@ -1,6 +1,6 @@
 #!/bin/bash
 # Compares the default engine with Metro: which files resolve, and what the code
-# does on Hermes. Pass --rntester to add React Native's own test app, which takes
+# does on Hermes. Also compares what the compiler reads without a parser with one. Pass --rntester to add React Native's own test app, which takes
 # about ten minutes, and --app to start from an installed template. --libraries
 # compares screens of popular packages instead, all or the named ones. All of them
 # also update docs/compatibility.md.
@@ -70,4 +70,5 @@ if [[ $rntester ]]; then
   done
   cp -R "$packages/react-native-popup-menu-android" "$app/node_modules/@react-native/popup-menu-android"
 fi
+node scripts/compare/text.cjs "$app"
 RATTLEPACK_CACHE_DIR="$work/cache" node scripts/compare/run.cjs "$app" "$work/host" "${out:-$work/out}" ${libraries:+"$libraries"}

@@ -24,9 +24,12 @@ function viewConfig(source,filename,codegen) {
   });
 }
 
+// Other files only mention the name.
+const spec = /\bexport\s+default\b(?:[\s(]|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/.*\n)*\bcodegenNativeComponent\b/;
+
 // Returns an AST with the generated config, or null for any other module.
 function expand(source,filename,codegen) {
-  if (!source.includes('codegenNativeComponent')) return null;
+  if (!spec.test(source)) return null;
   const babel = require('@babel/parser');
   const ast = /\.[cm]?tsx?$/.test(filename) ?
     babel.parse(source,{sourceType:'module',plugins:filename.endsWith('x') ? ['typescript','jsx'] : ['typescript']}) :
@@ -50,4 +53,4 @@ function expand(source,filename,codegen) {
   });
   return ast;
 }
-module.exports = {expand};
+module.exports = {expand,spec};

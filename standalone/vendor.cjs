@@ -4,6 +4,7 @@ const {expand} = require('./codegen.cjs');
 const {joinAttributes} = require('../transform/attributes.cjs');
 const {inlinePlatform} = require('../transform/platform.cjs');
 const {parseFlow} = require('../transform/flow.cjs');
+const {eraseComponentTypes,eraseTypeImports} = require('../transform/erase.cjs');
 const {es2018,es2020,assumptions,commonjs,compress} = require('../transform/target.cjs');
 
 function lowerEnums(ast) {
@@ -23,20 +24,18 @@ function lowerEnums(ast) {
   }
 }
 
-// Type names in braces are the one import SWC cannot erase while it keeps
-// unused values: it would still load the module.
-const typed = /\bimport\s*\{\s*type(?:of)?\s/;
 const erased = node=>node.type==='ImportDeclaration' && node.specifiers.length>0 &&
   node.specifiers.every(item=>item.importKind==='type' || item.importKind==='typeof');
 
-function eraseTypeImports(source,filename) {
-  if (!typed.test(source)) return source;
+function eraseTypes(source,filename) {
+  const text = eraseTypeImports(source);
+  if (text!==null) return eraseComponentTypes(text);
   const {program} = parseFlow(source,filename);
   for (const node of program.body.filter(erased)) {
     const blank = source.slice(node.start,node.end).replace(/[^\r\n]/g,' ');
     source = source.slice(0,node.start)+blank+source.slice(node.end);
   }
-  return source;
+  return eraseComponentTypes(source);
 }
 
 // Babel's Flow and TypeScript plugins leave out class fields without a value.
@@ -89,7 +88,7 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform,
   };
   let ast = expand(source,filename,codegen);
   let result;
-  try { if (!ast) result = swc.transformSync(ts ? source : eraseTypeImports(source,filename),opts); }
+  try { if (!ast) result = swc.transformSync(ts ? source : eraseTypes(source,filename),opts); }
   catch (error) {
     if (ts) throw error;
     // The parser lowers Flow component/hook declarations to ordinary functions.
