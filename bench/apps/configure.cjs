@@ -33,8 +33,8 @@ for (const name of ['template', 'rocket']) {
   else fs.writeFileSync(original, 'module.exports = {};\n');
   fs.writeFileSync(
     config,
-    `module.exports = {...require('./react-native.config.original.js'),
-  ...(process.env.BENCH_TOOL === 'rattlepack' ? {commands:require(${commands})} : {})};
+    `const commands = {rattlepack:${commands},rollipop:'rollipop/commands'}[process.env.BENCH_TOOL];
+module.exports = {...require('./react-native.config.original.js'),...(commands ? {commands:require(commands)} : {})};
 `,
   );
 }

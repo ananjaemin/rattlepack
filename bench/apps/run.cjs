@@ -17,7 +17,7 @@ const repo = path.resolve(__dirname, '../..');
 const PORT = 8193;
 const EDITS = 11;
 const apps = {
-  template: { edit: 'App.tsx', tools: ['metro', 'metro-swc', 'rattlepack'] },
+  template: { edit: 'App.tsx', tools: ['metro', 'metro-swc', 'rollipop', 'rattlepack'] },
   // The SWC transformer leaves out React Compiler, which the app turns on. It does less work here.
   expo: { edit: 'src/app/index.tsx', tools: ['metro', 'metro-swc', 'rattlepack'] },
   // Its aliases, decorators and React Compiler are Babel plugins, which the SWC transformer does not run.
@@ -115,12 +115,23 @@ function setup(name, tool) {
     EXPO_OFFLINE: '1',
   };
   fs.mkdirSync(work + '/cache');
+  if (tool === 'rollipop') {
+    // It keeps its cache in the app.
+    fs.mkdirSync(work + '/cache/rollipop');
+    fs.rmSync(path.join(root, '.rollipop'), { recursive: true, force: true });
+    fs.symlinkSync(work + '/cache/rollipop', path.join(root, '.rollipop'));
+  }
   if (name === 'rocket') {
     const generated = path.join(root, 'node_modules/react-native-worklets/.worklets');
     fs.rmSync(generated, { recursive: true, force: true });
     fs.mkdirSync(generated);
   }
-  return { root, work, env, ours: tool === 'rattlepack', name, flags: tool === 'rattlepack' ? (apps[name].flags ?? []) : [] };
+  return { root, work, env, tool, ours: tool === 'rattlepack', name, flags: tool === 'rattlepack' ? (apps[name].flags ?? []) : [] };
+}
+
+function clean({ root, work, tool }) {
+  if (tool === 'rollipop') fs.rmSync(path.join(root, '.rollipop'), { force: true });
+  fs.rmSync(work, { recursive: true, force: true });
 }
 
 // The command that Xcode runs with Hermes on, which leaves minifying to Hermes.
@@ -164,7 +175,7 @@ async function release(name, tool) {
     return { cold, edited, cacheMB };
   } finally {
     fs.writeFileSync(file, source);
-    fs.rmSync(target.work, { recursive: true, force: true });
+    clean(target);
   }
 }
 
@@ -234,13 +245,21 @@ async function serve(target, step) {
   }
 }
 
-async function connect({ host, url, code }, ours) {
+async function connect({ host, url, code }, tool) {
   let ws;
-  if (ours) {
+  if (tool === 'rattlepack') {
     const revision = code.match(/"revision":"([a-f0-9-]+)"/)[1];
     const entry = code.match(/"entry":"([^"]+)"/)[1];
     ws = new WebSocket('ws://' + host + '/rattle-hot?platform=ios&entry=' + encodeURIComponent(entry) + '&revision=' + revision);
     await once(ws, 'open');
+  } else if (tool === 'rollipop') {
+    ws = new WebSocket('ws://' + host + '/hot');
+    await once(ws, 'open');
+    ws.on('message', (data) => {
+      const { type, filename } = JSON.parse(data);
+      if (type === 'hmr:update') ws.send(JSON.stringify({ type: 'hmr:payload-delivered', filename }));
+    });
+    ws.send(JSON.stringify({ type: 'hmr:connected', clientId: 'bench', bundleEntry: 'index', platform: 'ios' }));
   } else {
     ws = new WebSocket('ws://' + host + '/hot');
     await once(ws, 'open');
@@ -260,7 +279,7 @@ async function dev(name, tool) {
     const edits = [];
     let usage;
     try {
-      const ws = await connect(cold, target.ours);
+      const ws = await connect(cold, tool);
       for (let i = 0; i < EDITS; i++) {
         await delay(400);
         const marker = 'BENCH_EDIT_' + i + '_END';
@@ -269,7 +288,7 @@ async function dev(name, tool) {
           ws.on('message', function check(data) {
             const now = performance.now();
             const text = String(data);
-            const { type } = JSON.parse(text);
+            const type = JSON.parse(text).type.replace('hmr:', '');
             if (type === 'error' || type === 'reload') reject(Error(text.slice(0, 1000)));
             if (type !== 'update' || !text.includes(marker)) return;
             clearTimeout(timer);
@@ -292,7 +311,7 @@ async function dev(name, tool) {
     return { cold: { ...cold.first, ...usage }, warm: { ...warm.first, others }, edits };
   } finally {
     fs.writeFileSync(file, source);
-    fs.rmSync(target.work, { recursive: true, force: true });
+    clean(target);
   }
 }
 

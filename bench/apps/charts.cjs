@@ -3,12 +3,12 @@
 // results.json: node bench/apps/charts.cjs
 const fs = require('node:fs');
 const path = require('node:path');
-const { medians, format, tools, apps } = require('./summary.cjs');
+const { medians, format, tools, shown, apps } = require('./summary.cjs');
 const ink = '#f2fbff',
   muted = '#abbdcd',
   mint = '#42e5b8';
 const colors = [mint, '#7089a1', '#40566b'];
-const names = Object.values(tools);
+const names = shown.map((tool) => tools[tool]);
 const seconds = (ms) => (ms / 1000).toFixed(1) + ' s';
 const charts = {
   'apps.svg': {
