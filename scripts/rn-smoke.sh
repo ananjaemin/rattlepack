@@ -45,6 +45,8 @@ for platform in ios android; do
       "$out/main.map" "$out/main.hbc.map" -o "$out/composed.map"
   )
   test -s "$out/composed.map"
+  # Our own composition, for --hbc-map, must agree.
+  node scripts/check-maps.cjs "$out"
   diff -r "$fixture/$platform-assets" "$out/assets"
   # Codegen must have run on the native components of installed packages.
   grep -Fq 'uiViewClassName: "RNCSafeAreaProvider"' "$out/main.js"
@@ -84,7 +86,7 @@ tar -xzf "$fixture"/react-native-community-template-*.tgz -C "$strict" --strip-c
 )
 for platform in ios android; do
   ./rattlepack bundle index.js --root "$strict" --platform "$platform" \
-    --hbc "$fixture/$platform-strict.hbc" --out "$fixture/$platform-strict.js" --map "$fixture/$platform-strict.map"
+    --hbc "$fixture/$platform-strict.hbc" --hbc-map "$fixture/$platform-strict.hbc.map" --out "$fixture/$platform-strict.js" --map "$fixture/$platform-strict.map"
   node - "$fixture/maps/$platform fast.map" "$fixture/$platform-strict.map" <<'SCRIPT'
 const assert = require('node:assert/strict');
 const [expected,actual] = process.argv.slice(2).map(file=>{
@@ -95,4 +97,5 @@ const [expected,actual] = process.argv.slice(2).map(file=>{
 assert(actual.length>100);
 assert.deepEqual(actual,expected);
 SCRIPT
+  grep -Fq 'App.tsx' "$fixture/$platform-strict.hbc.map"
 done

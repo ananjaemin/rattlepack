@@ -25,13 +25,14 @@ async function main() {
   const {values, positionals} = parseArgs({allowPositionals:true, allowNegative:true, options:{
     root:{type:'string', default:'.'}, platform:{type:'string', default:'ios'},
     workers:{type:'string', default:'4'}, out:{type:'string'}, map:{type:'string'},
-    hbc:{type:'string'},'hbc-compact':{type:'boolean'},
+    hbc:{type:'string'},'hbc-map':{type:'string'},'hbc-compact':{type:'boolean'},
     babel:{type:'boolean'},worklets:{type:'boolean'},polyfill:{type:'string',multiple:true},
     engine:{type:'string',default:'rattle'}, 'watch-folder':{type:'string',multiple:true}, assets:{type:'string'}, 'asset-catalog':{type:'string'}, watch:{type:'boolean'}, dev:{type:'boolean'}, minify:{type:'boolean'}, 'reset-cache':{type:'boolean'},
   }});
   if (!values.out || positionals.length > 1)
-    throw Error('Usage: rattlepack bundle [ENTRY] --out FILE [--root DIR --platform ios --engine metro|rattle --assets DIR --asset-catalog DIR --map FILE --hbc FILE --hbc-compact --babel --worklets --polyfill MODULE --dev --no-minify --reset-cache --watch]');
+    throw Error('Usage: rattlepack bundle [ENTRY] --out FILE [--root DIR --platform ios --engine metro|rattle --assets DIR --asset-catalog DIR --map FILE --hbc FILE --hbc-map FILE --hbc-compact --babel --worklets --polyfill MODULE --dev --no-minify --reset-cache --watch]');
   if (values['hbc-compact'] && !values.hbc) throw Error('--hbc-compact requires --hbc FILE');
+  if (values['hbc-map'] && !(values.hbc && values.map)) throw Error('--hbc-map requires --hbc FILE and --map FILE');
   if (values['asset-catalog'] && (!values.assets || values.platform!=='ios'))
     throw Error('--asset-catalog requires --assets DIR and --platform ios');
   if (values.engine==='metro' && (values.babel || values.worklets || values.polyfill))
@@ -47,7 +48,8 @@ async function main() {
   const assets = values.assets && path.resolve(values.assets);
   const catalog = values['asset-catalog'] && path.resolve(values['asset-catalog']);
   const hbc = values.hbc && path.resolve(values.hbc);
-  const outputs = [out, sourceMap, assets,hbc].filter(Boolean);
+  const hbcMap = values['hbc-map'] && path.resolve(values['hbc-map']);
+  const outputs = [out, sourceMap, assets,hbc,hbcMap].filter(Boolean);
   checkOutputs(path.resolve(root, entry), outputs);
   process.chdir(root);
   if (values.engine!=='metro') warn(ignoredConfig(root,{babel:values.babel || values.worklets || expo}));
@@ -56,38 +58,44 @@ async function main() {
       polyfills:[...polyfills,...(values.polyfill ?? [])],
       sourceMapUrl: sourceMap && mapUrl(out,sourceMap),
       restoreGraph: graph => {
-        protectSources(graph,[out,sourceMap,hbc]);
+        protectSources(graph,[out,sourceMap,hbc,hbcMap]);
         warn(outside(graph.dependencies.keys()));
         trackSources(graph,true);
       },
       capture: ({graph}) => {
-        protectSources(graph,[out,sourceMap,hbc]);
+        protectSources(graph,[out,sourceMap,hbc,hbcMap]);
         if (values.watch) warn(outside(graph.dependencies.keys()));
         if (session) trackSources(graph);
       },
       engine:values.engine, platform: values.platform, workers: Number(values.workers),
       dev: !!values.dev, minify: values.minify ?? !values.dev, resetCache: values['reset-cache'], sourceMap, assets: !!assets};
   const session = values.watch && ['rattle','standalone'].includes(values.engine) &&
-    !sourceMap && !hbc && !assets && !values.dev && process.env.RATTLEPACK_VERIFY_CONTENT!=='1' &&
+    !values.dev && process.env.RATTLEPACK_VERIFY_CONTENT!=='1' &&
     process.env.RATTLEPACK_BABEL_CACHE!=='0' ?
     require('./incremental.cjs').incremental(options,{reuseOutput:true}) : null;
+  let saved;
   async function emit(files) {
     const start = performance.now();
     const result = session ? await session.build(files) : await build(options);
     if (values.watch && stopped) return;
-    const binary = hbc && require('./hermes.cjs').bytecode(root,result.code,values['hbc-compact']);
-    if (assets && !catalog && result.engine === 'standalone') {
+    const binary = hbc && require('./hermes.cjs').bytecode(root,result.code,
+      {compact:values['hbc-compact'],map:!!hbcMap,platform:values.platform,reset:values['reset-cache']});
+    // An edit that keeps the graph also keeps this list.
+    const copied = result.assets && result.assets === saved && fs.existsSync(catalog ?? assets);
+    if (assets && !copied && !catalog && result.engine === 'standalone') {
       require('../standalone/assets.cjs').copyAssets(result.assets,values.platform,assets);
-    } else if (assets) {
+    } else if (assets && !copied) {
       const plugin = packageDir(root,'@react-native/community-cli-plugin');
       const save = require(path.join(plugin, 'dist/commands/bundle/saveAssets.js')).default;
       await save(result.assets, values.platform, assets, catalog);
     }
-    if (hbc) write(hbc,binary);
+    saved = result.assets;
+    if (hbc) write(hbc,binary.data);
+    if (hbcMap) write(hbcMap,require('./compose.cjs').compose(result.map,binary.map));
     if (sourceMap) write(sourceMap, result.map);
     write(out, result.code);
     if (session) result.timings.emitTotal = +(performance.now()-start).toFixed(2);
-    console.log(JSON.stringify({engine:result.engine ?? 'metro',timings:result.timings,platform: values.platform, modules: result.modules, transformed:result.transformed, transformHits: result.hits, mapHit: result.mapHit, bytes: Buffer.byteLength(result.code), hbc, hbcBytes:binary?.length, out}));
+    console.log(JSON.stringify({engine:result.engine ?? 'metro',timings:result.timings,platform: values.platform, modules: result.modules, transformed:result.transformed, transformHits: result.hits, mapHit: result.mapHit, bytes: Buffer.byteLength(result.code), hbc, hbcBytes:binary?.data.length, hbcCached:binary?.cached, out}));
   }
   if (!values.watch) return emit();
   const config = values.engine === 'metro' ? await require(packageDir(root,'metro')).loadConfig({cwd: root}) :

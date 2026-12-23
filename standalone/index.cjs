@@ -12,7 +12,7 @@ const {contextModule} = require('./context.cjs');
 const nativewind = require('./nativewind.cjs');
 const {link} = require('../bundle/link.cjs');
 const {packageDir} = require('../bundle/packages.cjs');
-const {section} = require('../bundle/sources.cjs');
+const {indexedMap} = require('../bundle/sources.cjs');
 const {at} = require('../transform/calls.cjs');
 
 const metroDependency = /[/\\]node_modules[/\\](metro(?:-[^/\\]+)?|@react-native[/\\]metro-[^/\\]+)[/\\]/;
@@ -95,10 +95,9 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,work
   // Only a build with the usual numbers can stand in for a later one.
   const usual = !kept || [...orderedModules(found,[main,...roots],worklets).ids].every(([file,id])=>ids.get(file)===id);
   if (!usual) replay = null;
-  const refs = new Map(), deps = new Map(), assets = [], maps = [];
+  const refs = new Map(), deps = new Map(), assets = [];
   const sections = {pre:prelude(dev,expo && expoApp.prelude(expo)),modules:[],
     post:[...roots,main].map(file=>(worklets && file!==main && !late.includes(file) ? '__s(' : '__r(')+ids.get(file)+');').join('\n')};
-  let line = sections.pre.split('\n').length;
   for (const mod of ordered) {
     const {output,path:file} = mod;
     const id = ids.get(file);
@@ -108,11 +107,6 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,work
     const name = dev ? ','+JSON.stringify(path.relative(root,file)) : '';
     const code = output.code.slice(0,-2)+','+id+','+JSON.stringify(targets)+name+');';
     sections.modules.push([id,code]);
-    if (sourceMap && !replay) {
-      const map = output.section ?? (output.sourcemap && Buffer.from(section(root,file,output.sourcemap)));
-      if (map) maps.push(Buffer.from((maps.length ? '},' : '')+'{"offset":{"line":'+(line+(output.compact?0:1))+',"column":0},"map":'),map);
-      line += code.split('\n').length;
-    }
     if (capture) deps.set(file,{path:file,output:[{data:{rattle:output.local,styles:output.styles,code:output.code}}],
       dependencies:new Map(mod.dependencies.map(edge=>[edge.key,edge]))});
   }
@@ -120,7 +114,7 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,work
   capture?.({sections,graph:{dependencies:deps},opts:{createModuleId:file=>ids.get(file)},main,roots,refs});
   if (replay) return replay;
   const code = linker(ids.get(main),sections,refs);
-  return {code,assets,usual,modules:ordered.length,map:sourceMap ? Buffer.concat([Buffer.from('{"version":3,"sections":['),...maps,Buffer.from(maps.length ? '}]}' : ']}')]) : undefined};
+  return {code,assets,usual,modules:ordered.length,map:sourceMap ? indexedMap(root,sections.pre.split('\n').length,ordered) : undefined};
 }
 
 async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,

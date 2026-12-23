@@ -172,10 +172,11 @@ npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle 
 
 | オプション | 動作 |
 |---|---|
-| `--watch` | 保存するたびに再ビルドします。JS の増分ビルドでは `--map`、`--assets`、`--hbc` を省いてください。 |
+| `--watch` | 保存するたびに再ビルドします。`--map` や `--assets` を付けても、編集したモジュールだけをコンパイルします。 |
 | `--engine metro` | アプリの Metro 0.87.x / 0.88.x とその設定を使います。既定のエンジンは Metro の設定を読み込みません。 |
 | `--babel` | プロジェクトの Babel 設定を実行します。既定では読み込みません。 |
 | `--worklets` | Worklets をバンドルモードでビルドします。Babel も有効になります。 |
+| `--hbc-map FILE` | バイトコード用のソースマップを出力します。`--hbc FILE` と `--map FILE` と併用します。 |
 | `--hbc-compact` | Hermes のデバッグ情報を省きます。`--hbc FILE` と併用します。 |
 | `--watch-folder DIR` | アプリのルート外にあるディレクトリを監視します。 |
 | `--workers 1…16` | 変換ワーカーの数を指定します。 |

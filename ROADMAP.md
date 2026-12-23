@@ -136,7 +136,7 @@ iOS and Android.
 ## 0.9 · Safe to ship
 
 - [ ] Verify that a release crash resolves to the right source line in Sentry.
-- [ ] Compose maps for our own `--hbc` output. `--map` does not cover bytecode today.
+- [x] Compose maps for our own `--hbc` output, with `--hbc-map`.
 - [ ] Prove clean and cached builds are byte-identical across machines.
 - [ ] Ship the prebuilt native binary in the npm package. This removes the
   compiler download from `setup`.
@@ -193,9 +193,8 @@ native core small enough to replace.
 
 - [x] Resolve again only what an edit can change, also in a new process and with
   `--map` and `--assets`. See [how](docs/reuse-proof.md).
-- [ ] Patch the bundle in watch mode with `--map` and `--assets`. Both still link
-  the whole bundle after each edit.
-- [ ] Cache Hermes bytecode for `--hbc`.
+- [x] Patch the bundle in watch mode with `--map` and `--assets`.
+- [x] Cache Hermes bytecode for `--hbc`.
 
 More first-import tuning waits until a real app shows a problem.
 
@@ -223,7 +222,7 @@ its test is missing.
 | ESM and CommonJS interop, cycles | Done | |
 | Optional dependencies | Done | |
 | Assets | Partial | Custom extensions |
-| JS source maps | Partial | Bytecode |
+| JS source maps | Done | |
 | Polyfills and app registration | Partial | Run with the template and one small Reanimated app, and not on an iPhone |
 | Fast Refresh | Partial | Physical devices |
 | Incremental JS equals clean build | Done | |

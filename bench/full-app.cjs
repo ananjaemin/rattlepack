@@ -37,14 +37,15 @@ async function measure(root,dir) {
     const {modules,bytes} = JSON.parse(stdout.trim().split('\n').at(-1));
     const code = fs.readFileSync(out,'utf8');
     verify(code,platform);
-    const standalone = {modules,bytes,hbc:bytecode(root,code).length,compact:fs.statSync(hbc).size};
+    const standalone = {modules,bytes,hbc:bytecode(root,code).data.length,compact:fs.statSync(hbc).size};
     const options = {root,platform,workers:3,engine:'metro',assets:true};
     const reference = await bundle({...options,reference:true});
     const compat = await bundle(options);
     assert.ok(compat.code===reference.code,'Compatibility output differs from Metro');
     verify(compat.code,platform);
     const metro = {modules:compat.modules,bytes:Buffer.byteLength(reference.code),
-      hbc:bytecode(root,reference.code).length,compact:bytecode(root,reference.code,true).length};
+      hbc:bytecode(root,reference.code).data.length,
+      compact:bytecode(root,reference.code,{compact:true}).data.length};
     report.platforms[platform] = {metro,standalone};
   }
   console.log(JSON.stringify(report,null,2));

@@ -14,7 +14,7 @@ test('fixed layouts match clean bytes across every four-slot edit mask', async (
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rp-slots-')));
   const root = path.join(dir, 'app');
   fs.mkdirSync(root);
-  const options = { root, workers: 1, cacheDir: path.join(dir, 'cache') };
+  const options = { root, workers: 1, sourceMap: 'out.map', cacheDir: path.join(dir, 'cache') };
   const watch = incremental(options, { reuseOutput: true });
   t.after(async () => {
     await watch.close();
@@ -41,6 +41,7 @@ test('fixed layouts match clean bytes across every four-slot edit mask', async (
     assert.ok(updated.timings.incremental && !updated.timings.relink);
     assert.equal(updated.transformed, changed.size);
     assert.ok(Buffer.from(updated.code).equals(Buffer.from(clean.code)), 'mask ' + mask);
+    assert.ok(updated.map.equals(clean.map), 'map of mask ' + mask);
   }
 });
 

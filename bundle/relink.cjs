@@ -258,6 +258,8 @@ function reindex(current, found, inputs, worklets, bodies) {
   return {
     main,
     roots,
+    line: current.line,
+    files: ordered.map(({ path }) => path),
     slots,
     refs,
     assets,

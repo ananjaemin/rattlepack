@@ -85,7 +85,7 @@ test('Babel input changes restart the worker and optional edges are rechecked', 
 });
 
 // Start the watch CLI on a one-file app. `hook` replaces fs.watch in the CLI.
-async function watchCli(t, hook) {
+async function watchCli(t, hook, { files = {}, args = () => [] } = {}) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rp-watch-cli-')));
   const root = path.join(dir, 'app');
   fs.mkdirSync(root);
@@ -93,6 +93,10 @@ async function watchCli(t, hook) {
   const out = path.join(dir, 'out.js');
   const preload = path.join(dir, 'hook.cjs');
   fs.writeFileSync(file, 'globalThis.answer=1');
+  for (const [name, { data, mode }] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    fs.writeFileSync(path.join(root, name), data, { mode });
+  }
   fs.writeFileSync(preload, hook ?? '');
   await require('node:timers/promises').setTimeout(5);
   const child = require('node:child_process').spawn(
@@ -108,6 +112,7 @@ async function watchCli(t, hook) {
       out,
       '--workers',
       '1',
+      ...args(dir),
     ],
     {
       env: { ...process.env, RATTLEPACK_CACHE_DIR: path.join(dir, 'cache') },
@@ -195,6 +200,110 @@ test('watch CLI keeps a save made before its direct watch is registered', { time
   await next();
   assert.ok((await next()).timings.incremental);
   assert.match(code(), /answer=777/);
+  await stop();
+});
+
+test('watch CLI writes the maps, assets and bytecode of a clean build', { timeout: 60000 }, async (t) => {
+  // Bytecode that repeats its input, and a map that leads to the end of each line.
+  const compiler = `#!${process.execPath}
+const fs = require('node:fs');
+const args = process.argv.slice(2), out = args[args.indexOf('-out') + 1], code = fs.readFileSync(args.at(-1));
+const head = Buffer.alloc(8);
+head.writeBigUInt64LE(0x1f1903c103bc1fc6n);
+fs.writeFileSync(out, Buffer.concat([head, code]));
+const lines = String(code).split('\\n').length;
+fs.writeFileSync(out + '.map', JSON.stringify({ version: 3, sources: ['app.js'], names: [],
+  mappings: ['AAA+wT', ...Array(lines - 1).fill('CACA')].join(',') }));
+`;
+  const image = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  const pkg = (name) => ({ data: JSON.stringify({ name }) });
+  const names = (dir) => ({
+    code: path.join(dir, 'main.js'),
+    map: path.join(dir, 'main.js.map'),
+    assets: path.join(dir, 'assets'),
+    hbc: path.join(dir, 'main.hbc'),
+    hbcMap: path.join(dir, 'main.hbc.map'),
+  });
+  const flags = ({ map, assets, hbc, hbcMap }) => [
+    ...['--map', map, '--assets', assets, '--hbc', hbc, '--hbc-map', hbcMap],
+  ];
+  const { dir, file, next, stop } = await watchCli(t, '', {
+    files: {
+      'package.json': { data: '{}' },
+      'lib.js': { data: 'export const twice = (value) => {\n  return value * 2;\n};\n' },
+      'other.js': { data: 'globalThis.other = true;' },
+      'icon.png': { data: image },
+      'node_modules/react-native/asset-registry.js': { data: 'exports.registerAsset = (asset) => asset;' },
+      'node_modules/hermes-compiler/package.json': pkg('hermes-compiler'),
+      'node_modules/hermes-compiler/hermesc/osx-bin/hermesc': { data: compiler, mode: 0o755 },
+    },
+    args: (dir) => ['--out', names(dir).code, ...flags(names(dir))],
+  });
+  const read = (target) => ({
+    ...Object.fromEntries(
+      ['code', 'map', 'hbc', 'hbcMap'].map((name) => [name, fs.readFileSync(target[name], 'latin1')]),
+    ),
+    assets: Object.fromEntries(
+      (fs.existsSync(target.assets)
+        ? fs.readdirSync(target.assets, { recursive: true, withFileTypes: true })
+        : []
+      )
+        .filter((item) => item.isFile())
+        .map((item) => path.join(item.parentPath, item.name))
+        .map((item) => [path.relative(target.assets, item), fs.readFileSync(item, 'latin1')]),
+    ),
+  });
+  const watched = names(dir);
+  const clean = names(path.join(dir, 'clean'));
+  const same = () => {
+    require('node:child_process').execFileSync(
+      process.execPath,
+      [
+        require.resolve('../bundle/cli.cjs'),
+        '--root',
+        path.dirname(file),
+        '--workers',
+        '1',
+        '--out',
+        clean.code,
+        ...flags(clean),
+      ],
+      { env: { ...process.env, RATTLEPACK_CACHE_DIR: path.join(dir, 'clean-cache') } },
+    );
+    const result = read(watched);
+    assert.deepEqual(result, read(clean));
+    return result;
+  };
+  await next();
+  assert.deepEqual(same().assets, {});
+  const save = async (source, name = file) => {
+    fs.writeFileSync(name, source);
+    const { timings, hbcCached } = await next();
+    assert.equal(hbcCached, false);
+    return { timings, result: same() };
+  };
+  const added = await save(
+    "import { twice } from './lib';\nglobalThis.answer = [twice(21), require('./icon.png')];\n",
+  );
+  assert.deepEqual(added.result.assets, { 'assets/icon.png': image.toString('latin1') });
+  assert.match(added.result.hbcMap, /return value \* 2/);
+  // A longer module moves the sections after it.
+  fs.rmSync(watched.assets, { recursive: true });
+  const longer = await save(
+    "import { twice } from './lib';\n\n\nglobalThis.answer = [\n  twice(22),\n  require('./icon.png'),\n];\nglobalThis.more = 1;\n",
+  );
+  assert.ok(longer.timings.incremental);
+  assert.notEqual(longer.result.map, added.result.map);
+  // Another import, and the same assets.
+  const imported = await save("import './other';\nglobalThis.answer = require('./icon.png');\n");
+  assert.ok(imported.timings.relink);
+  assert.match(imported.result.map, /other = true/);
+  const changed = Buffer.concat([image, Buffer.from('more')]);
+  const { result } = await save(changed, path.join(path.dirname(file), 'icon.png'));
+  assert.deepEqual(result.assets, { 'assets/icon.png': changed.toString('latin1') });
   await stop();
 });
 

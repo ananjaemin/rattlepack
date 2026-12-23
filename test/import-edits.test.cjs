@@ -12,7 +12,7 @@ function fixture(t, workers = 1) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rp-imports-')));
   const root = path.join(dir, 'app');
   fs.mkdirSync(root);
-  const options = { root, workers, cacheDir: path.join(dir, 'cache') };
+  const options = { root, workers, sourceMap: 'out.map', cacheDir: path.join(dir, 'cache') };
   const watch = incremental(options);
   t.after(async () => {
     await watch.close();
@@ -31,6 +31,7 @@ function fixture(t, workers = 1) {
     const clean = await bundle({ ...options, cacheDir: false });
     assert.equal(result.modules, clean.modules);
     assert.ok(Buffer.from(result.code).equals(Buffer.from(clean.code)), 'bundle differs from clean build');
+    assert.ok(Buffer.from(result.map).equals(clean.map), 'map differs from clean build');
   }
   return { write, build, compare, options };
 }
