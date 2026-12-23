@@ -119,7 +119,7 @@ breakpoints and readable errors, without a fallback to Metro.
 - [x] Start with prebuild projects: our server plus `expo run:* --no-bundler`, and a
   config plugin for release builds.
 - [x] Add React Compiler and NativeWind fixtures. See [NativeWind](docs/nativewind.md).
-- [ ] Publish a compatibility table generated from tests.
+- [x] Publish a [compatibility table](docs/compatibility.md) generated from tests.
 
 `expo start` has no supported way to replace Metro. Rollipop patches a private
 class and has to pin SDK versions. We decide on that after the prebuild route works.
@@ -219,7 +219,7 @@ its test is missing.
 | Incremental JS equals clean build | Partial | Maps and assets are not covered |
 | Transform cache | Partial | Some Babel plugin inputs are not tracked, see [the limits](docs/babel-cache.md) |
 | Cache corruption and atomic writes | Done | |
-| Metro comparison | Partial | The template, RNTester and small cases, without drawing anything |
+| Metro comparison | Partial | The template, RNTester, small cases and popular libraries, without drawing anything |
 | Babel and Worklets | Partial | Checked with one small Reanimated app by hand, the automated tests use stubs |
 | React Native CLI, Xcode, Gradle | Partial | Checked with the 0.89.1 template only |
 | React Native DevTools | Partial | Checked by hand with 0.89.1 on a simulator and an emulator |

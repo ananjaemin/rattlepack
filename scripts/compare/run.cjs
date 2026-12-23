@@ -4,25 +4,33 @@
 const fs = require('node:fs'), path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const {bundle} = require('../../bundle/index.cjs');
+const table = require('./table.cjs');
 
-const [appArg,host,out] = process.argv.slice(2);
+const [appArg,host,out,only] = process.argv.slice(2);
 const app = fs.realpathSync(appArg);
 fs.mkdirSync(out,{recursive:true});
 // The default engine runs every import where it stands, so Metro must too.
 fs.writeFileSync(path.join(app,'metro.config.js'),`const {getDefaultConfig,mergeConfig} = require('@react-native/metro-config');
 module.exports = mergeConfig(getDefaultConfig(__dirname),{
+  // Metro keeps results of an older Babel configuration otherwise.
+  cacheVersion:'${process.pid}',
   transformer:{getTransformOptions:async()=>({transform:{inlineRequires:false}})},
 });
 `);
-// React Native's preset deletes Flow enums before its own plugin sees them.
+// React Native's preset deletes Flow enums before its own plugin sees them, and
+// it has none for export * as, which Zod 4 uses.
 fs.writeFileSync(path.join(app,'babel.config.js'),`module.exports = {
   presets:['module:@react-native/babel-preset'],
-  plugins:['babel-plugin-transform-flow-enums'],
+  plugins:['babel-plugin-transform-flow-enums'${only ? ",'@babel/plugin-transform-export-namespace-from','react-native-worklets/plugin'" : ''}],
 };
 `);
 process.chdir(app);
 
-const entries = [
+// Screens with worklets of their own or of a package need Babel in both.
+const worklets = /^(reanimated|bottom-sheet|gesture-handler|keyboard-controller)$/;
+const entries = only ? fs.readdirSync('libraries').filter(file=>file.endsWith('.js')).map(file=>path.basename(file,'.js'))
+  .filter(name=>only==='all' || only.split(',').includes(name))
+  .map(name=>({name,entry:'libraries/'+name+'.js',run:'__compare()',babel:worklets.test(name)})) : [
   {name:'template',entry:'index.js',run:'__compare()'},
   {name:'language',entry:'language/index.js',run:'__language()'},
   {name:'rntester',entry:'tester/compare.js',run:'__compare()'},
@@ -43,7 +51,9 @@ const known = [
   {files:/jsx-(dev-)?runtime/,modes:['dev']},
   // Imports that nothing uses once JSX and Codegen have run.
   {files:/^only Metro resolves react in .*\.tsx$/},
-  {files:/^only Metro resolves react-native\/Libraries\/Utilities\/codegenNativeComponent in /},
+  {files:/^only Metro resolves react-native\/Libraries\/Utilities\/codegenNative(Component|Commands) in /},
+  // A function that only development reaches, with nothing left that calls it.
+  {files:/^only Metro resolves react-native\/Libraries\/Utilities\/HMRClient in node_modules\/react-native-worklets\//,modes:['release','minified']},
   // Warnings that only Metro and its Babel preset print.
   {lines:/^log \d (Deep imports from the 'react-native' package are deprecated|Require cycle:)/,modes:['dev']},
   // SWC replaces process.env.NODE_ENV even where process is a parameter.
@@ -79,9 +89,11 @@ const list = set=>[...set].sort().join(' and ');
 function compareGraphs(metro,native,mode) {
   const problems = [];
   let same = 0;
+  // Where nothing in Metro imports a file, no request below stands for it.
+  const imported = new Set([...metro.values()].flatMap(edges=>[...edges.values()].flatMap(targets=>[...targets])));
   for (const [file,edges] of metro) {
     const other = native.get(file);
-    if (!other) { if (!helper(file)) problems.push('only Metro includes '+file); continue; }
+    if (!other) { if (!helper(file) && !imported.has(file)) problems.push('only Metro includes '+file); continue; }
     for (const [request,targets] of edges) {
       const found = other.get(request);
       if (!found) { if (!helper(request)) problems.push(`only Metro resolves ${request} in ${file}`); }
@@ -100,18 +112,18 @@ function run(bundleFile,platform,script) {
 }
 
 (async()=>{
-  let failed = false;
+  const different = {};
   for (const platform of ['ios','android']) {
     fs.writeFileSync(path.join(out,platform+'.js'),`globalThis.PLATFORM = '${platform}';\n`);
   }
-  for (const {name,entry,run:code} of entries) for (const platform of ['ios','android']) for (const mode of modes) {
+  for (const {name,entry,run:code,babel} of entries) for (const platform of ['ios','android']) for (const mode of modes) {
     const script = path.join(out,name+'-run.js');
     fs.writeFileSync(script,code+';\n');
     const results = {};
     for (const engine of ['metro','rattle']) {
       const base = path.join(out,[name,platform,mode.name,engine].join('-'));
       let files;
-      const built = await bundle({root:app,entry,platform,dev:!!mode.dev,minify:!!mode.minify,engine,workers:4,
+      const built = await bundle({root:app,entry,platform,dev:!!mode.dev,minify:!!mode.minify,engine,workers:4,babel:babel && engine!=='metro',
         capture:({graph})=>{ files = graphOf(graph); }});
       fs.writeFileSync(base+'.js',built.code);
       const text = run(base+'.js',platform,script);
@@ -130,8 +142,12 @@ function run(bundleFile,platform,script) {
     if (!aligned) problems.push(`${rattle.lines.length} lines here`);
     console.log(`${problems.length ? 'DIFFERENT' : 'same'}  ${name} ${platform} ${mode.name}: ${same} requests, ${metro.lines.length} lines`);
     for (const problem of problems) console.log('  '+problem);
-    failed ||= problems.length>0;
+    if (problems.length) {
+      different[name] ??= [];
+      different[name].push(platform+' '+mode.name);
+    }
   }
+  if (only==='all') table.write(entries.map(({name,babel})=>({name,babel,different:different[name] ?? []})));
   // Metro leaves its workers behind.
-  process.exit(failed ? 1 : 0);
+  process.exit(Object.keys(different).length ? 1 : 0);
 })().catch(error=>{ console.error(error); process.exit(1); });

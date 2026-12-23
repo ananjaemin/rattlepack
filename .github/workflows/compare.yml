@@ -1,0 +1,29 @@
+name: Library compatibility
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  pull_request:
+    paths: [scripts/compare/**, docs/compatibility.md, .github/workflows/compare.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: compare-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  libraries:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run setup
+      - run: npm run compare -- --libraries
+      # The page has to say what this run found.
+      - run: git diff --exit-code docs/compatibility.md

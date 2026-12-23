@@ -15,6 +15,8 @@
   the same as from NativeWind's, and saving a class or the stylesheet updates the app.
 - An app that depends on `expo` is now built as an Expo app. A React Native app that
   only uses packages from Expo needs `"expo": false` in `rattlepack.json`.
+- Add a [compatibility table](docs/compatibility.md) for 40 packages, from comparing a screen of
+  each with Metro on both platforms.
 
 ## 0.7.0-alpha.0 · React Native CLI, Reanimated and DevTools
 

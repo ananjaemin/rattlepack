@@ -187,7 +187,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 | ネイティブコア | [CLI、リゾルバー、FileMap](docs/reference.md) · [グラフの不変条件と証明](docs/invariants.md) |
 | 増分ビルド | [デーモンと差分更新](graph/daemon.md) · [複数ディレクトリの監視](docs/watch.md) · [Babel キャッシュ](docs/babel-cache.md) |
 | その他のベンチマーク | [リゾルバー](bench/README.md) · [グラフ](bench/graph.md) · [増分更新](bench/incremental.md) · [10 万ノードの負荷テスト](bench/scale.md) |
-| 互換性 | [変換と HMR](docs/hot.md) · [Metro との違い](docs/metro.md) · [バンドルの比較](bench/bundle.md) |
+| 互換性 | [変換と HMR](docs/hot.md) · [Metro との違い](docs/metro.md) · [ライブラリ](docs/compatibility.md) · [バンドルの比較](bench/bundle.md) |
 | プロジェクト | [リリースノート](CHANGELOG.md) · [コントリビューション](CONTRIBUTING.md) |
 
 ## ソースから開発する
