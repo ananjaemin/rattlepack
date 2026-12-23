@@ -187,8 +187,8 @@ function development(g, records, load, execute) {
   };
 }
 
-function prelude(dev) {
-  return ';(' + boot.toString() + ')(globalThis,' + (dev ? development.toString() : 'null') + ');\n';
+function prelude(dev, extra = '') {
+  return ';(' + boot.toString() + ')(globalThis,' + (dev ? development.toString() : 'null') + ');\n' + extra;
 }
 
 module.exports = {prelude};

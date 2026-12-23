@@ -4,17 +4,17 @@ const { createInterface } = require('node:readline');
 const { spawn } = require('node:child_process');
 const { metroDependency, orderedModules, swcHelper } = require('../standalone/index.cjs');
 const { link } = require('./link.cjs');
-const { aliases, extensions } = require('../graph/index.cjs');
+const { extensions } = require('../graph/index.cjs');
 const sibling = /^\.\/[\w.-]+\.[cm]?[jt]sx?$/;
 const binary = require('node:path').resolve(__dirname, '../.darwin/rattlepack');
 
 // Only one batch is in flight per serialized watch session. A resolver
 // failure invalidates the entire batch and falls back to full discovery.
-function createResolver(sourceExts) {
+function createResolver(session = {}) {
   let child, lines, closed;
   function start() {
     if (!child) {
-      child = spawn(binary, ['watch-stream', ...extensions(sourceExts)], {
+      child = spawn(binary, ['watch-stream', ...extensions(session.sourceExts, session.options?.expo)], {
         stdio: ['pipe', 'pipe', 'inherit'],
       });
       const proc = child;
@@ -48,7 +48,15 @@ function createResolver(sourceExts) {
 
 // Resolve only changed importers and their new descendants. Special modules
 // and optional misses use the normal discovery pipeline.
-async function expand(found, outputs, platform, resolve, transform, submit, rename = aliases()) {
+async function expand(
+  found,
+  outputs,
+  platform,
+  resolve,
+  transform,
+  submit,
+  route = (from, request) => [{ from, request }],
+) {
   let batch = outputs;
   const targets = new Map();
   let continuation = false;
@@ -74,9 +82,12 @@ async function expand(found, outputs, platform, resolve, transform, submit, rena
         const key = file.slice(0, file.lastIndexOf('/')) + '\t' + edge.mode + '\t' + edge.request;
         let group = targets.get(key);
         if (!group) {
-          group = { edges: [] };
+          // When the first place has no answer, full discovery asks the others.
+          const [place] = route(file, edge.request);
+          if (!place) return false;
+          group = { edges: [], request: place.request };
           targets.set(key, group);
-          rows.push([file, rename(edge.request), platform, edge.mode].join('\t'));
+          rows.push([place.from, place.request, platform, edge.mode].join('\t'));
           edges.push(group);
         }
         if (group.path) edge.path = group.path;
@@ -124,7 +135,7 @@ async function expand(found, outputs, platform, resolve, transform, submit, rena
     const receive = (path, i, regular = false) => {
       if (!valid) return;
       const group = edges[i];
-      const file = path || swcHelper(rename(group.edges[0].request));
+      const file = path || swcHelper(group.request);
       if (!file) {
         valid = false;
         return;

@@ -6,6 +6,7 @@ const {start} = require('./server.cjs');
 const {listenForKeys} = require('./keys.cjs');
 const {ignoredConfig,warn} = require('../bundle/warnings.cjs');
 const {readConfig} = require('../bundle/config.cjs');
+const {usesExpo} = require('../standalone/expo.cjs');
 async function main() {
   const {values,positionals} = parseArgs({allowPositionals:true,options:{
     root:{type:'string',default:'.'},port:{type:'string',default:'8081'},
@@ -17,12 +18,12 @@ async function main() {
   if (positionals.length > 1 || !/^[\w-][\w.-]*\.[jt]sx?$/.test(entry))
     throw Error('Expected a single entry filename in the app root');
   const root = fs.realpathSync(values.root);
-  const {alias,sourceExts,...config} = readConfig(root);
+  const {alias,sourceExts,expo=usesExpo(root),...config} = readConfig(root);
   const watchFolders = [...config.watchFolders,...(values['watch-folder'] ?? []).map(file=>fs.realpathSync(file))];
   process.chdir(root);
-  warn(ignoredConfig(root,{babel:values.babel || values.worklets}));
+  warn(ignoredConfig(root,{babel:values.babel || values.worklets || expo}));
   const server = await start({entry,root,watchFolders,port:Number(values.port),lan:values.lan,workers:Number(values.workers),
-    resetCache:values['reset-cache'],babel:values.babel,worklets:values.worklets,alias,sourceExts,
+    resetCache:values['reset-cache'],babel:values.babel,worklets:values.worklets,alias,sourceExts,expo,
     polyfills:[...config.polyfills,...(values.polyfill ?? [])]});
   console.log('Rattlepack HMR http://127.0.0.1:' + server.port + '/' + entry + '.bundle?platform=ios');
   if (values.lan) {

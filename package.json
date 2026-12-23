@@ -13,6 +13,7 @@
     "check": "npm test && ./scripts/test.sh",
     "prove:graph": "bash scripts/prove-graph.sh",
     "test:rn": "./scripts/rn-smoke.sh",
+    "test:expo": "./scripts/expo-smoke.sh",
     "compare": "./scripts/compare/run.sh",
     "lint": "biome lint .",
     "format": "biome format --write .",
@@ -21,6 +22,7 @@
     "test:package": "bash scripts/package-smoke.sh"
   },
   "devDependencies": {
+    "@babel/core": "7.29.21",
     "@biomejs/biome": "2.6.11",
     "metro-resolver": "0.88.2"
   },

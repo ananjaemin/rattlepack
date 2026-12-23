@@ -7,18 +7,18 @@ const { Worker } = require('node:worker_threads');
 const { expand, linkWatch, reindex, createResolver } = require('./relink.cjs');
 const { bundle } = require('./index.cjs');
 const { TransformCache } = require('./cache.cjs');
-const { named, aliases } = require('../graph/index.cjs');
+const { named } = require('../graph/index.cjs');
 
 // Only a serialized watch session with a complete batch of changed paths can
 // skip discovery. The disk snapshot always remains the last fully linked build.
 function incremental(options, { reuseOutput = false } = {}) {
   const cache = new TransformCache();
-  const resolver = createResolver(options.sourceExts);
-  const rename = aliases(options.alias);
   // Match the transform cache's source identity without retaining source strings.
   const hashes = new WeakMap();
   const bodies = new WeakMap();
+  // A build adds its options, its route and its source extensions.
   const session = { pool: [] };
+  const resolver = createResolver(session);
   const workerStopped = Symbol('worker stopped');
   cache.watch = session;
   let layout,
@@ -167,7 +167,7 @@ function incremental(options, { reuseOutput = false } = {}) {
         return new Map(results);
       },
       session.options.babel ? null : submit,
-      rename,
+      session.route,
     );
     if (!ok || [...outputs.keys()].some((file) => inputs.has(file))) return full();
     const transformed = performance.now();

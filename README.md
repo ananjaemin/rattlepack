@@ -178,6 +178,7 @@ The last command assumes a `packages` directory next to the app. The graph comes
 
 - The React Native 0.89.1 template was checked on an iOS simulator and an Android emulator: release rendering, and component state after an HMR update. The release build was also launched on an Android phone. No iPhone has been checked.
 - The dev server ignores your project’s Babel configuration unless you [pass `--babel`](docs/hot.md#babel-and-worklets).
+- [Expo apps](docs/expo.md) can be bundled, but the dev server does not support them yet.
 - Custom Metro serializers are not supported.
 - [Setup](scripts/setup.sh) downloads a community Rattle compiler and runtime and checks their SHA-256 digests. The native binary is built with `--unproved`, so it carries no formal guarantee.
 - Use Rattlepack only with projects you trust. Builds and HMR run project code.
@@ -189,7 +190,7 @@ The last command assumes a `packages` directory next to the app. The graph comes
 | Native core | [CLI, resolver and FileMap](docs/reference.md) · [Graph invariants and proofs](docs/invariants.md) |
 | Incremental builds | [Daemon and deltas](graph/daemon.md) · [Multi-root watching](docs/watch.md) · [Babel cache](docs/babel-cache.md) |
 | More benchmarks | [Resolver](bench/README.md) · [Graph](bench/graph.md) · [Incremental updates](bench/incremental.md) · [100k-node scale test](bench/scale.md) |
-| Setup | [React Native CLI](docs/react-native-cli.md) · [rattlepack.json](docs/config.md) |
+| Setup | [React Native CLI](docs/react-native-cli.md) · [Expo](docs/expo.md) · [rattlepack.json](docs/config.md) |
 | Compatibility | [Transforms and HMR](docs/hot.md) · [Differences from Metro](docs/metro.md) · [Bundle parity](bench/bundle.md) |
 | Project | [Release notes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) |
 
@@ -204,7 +205,7 @@ npm run doctor
 npm run check
 ```
 
-`npm run test:rn` runs the integration suite in a temporary React Native app.
+`npm run test:rn` runs the integration suite in a temporary React Native app, and `npm run test:expo` compares a temporary Expo app with Expo's own build.
 
 ## License
 

@@ -36,6 +36,8 @@ copy, in `paths` and `moduleNameMapper`.
 
 The extensions to try for an import without one, in this order. It is Metro's
 `resolver.sourceExts` and replaces the default list: `js`, `jsx`, `json`, `ts`, `tsx`.
+[Expo apps](expo.md) start with Expo's list: `ts`, `tsx`, `mjs`, `js`, `jsx`, `json`, `cjs`,
+`scss`, `sass`, `css`.
 Each of them is tried with `.ios` or `.android`, then `.native`, then alone, before the
 next one.
 
@@ -52,3 +54,9 @@ such as the packages of a monorepo. `--watch-folder` adds more.
 ## polyfills
 
 Modules that run before the entry, in order. `--polyfill` adds more after them.
+
+## expo
+
+Whether to build as an [Expo app](expo.md). The default is `true` when `package.json`
+depends on `expo`. Set it to `false` for a React Native app that uses packages from
+Expo but not its preset, app config or `.env` files.

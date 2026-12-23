@@ -31,18 +31,20 @@ function densities(file,platform) {
   return variants;
 }
 
-function assetData(file,root,platform) {
+function assetData(file,root,platform,expo) {
   const {dir,ext,name} = parts(file);
   const type = ext.slice(1);
   const variants = densities(file,platform);
   if (!variants.size) throw Error('Missing asset '+file);
   const scales = [...variants.keys()].sort((a,b)=>a-b);
   const files = scales.map(scale=>variants.get(scale).file);
-  const hash = createHash('sha256');
+  const hash = createHash('md5');
+  const fileHashes = [];
   let width,height;
   for (const [i,target] of files.entries()) {
     const bytes = fs.readFileSync(target);
     hash.update(bytes);
+    fileHashes.push(createHash('md5').update(bytes).digest('hex'));
     if (!i && /^(png|jpg|jpeg|webp|bmp|gif|avif|heic|svg)$/i.test(type)) {
       const size = require('image-size').imageSize(bytes);
       width = size.width/scales[0];
@@ -51,7 +53,8 @@ function assetData(file,root,platform) {
   }
   const relative = path.relative(root,dir).split(path.sep).map(part=>part==='..'?'_up':part).join('/');
   return {__packager_asset:true,name,type,width,height,files,scales,hash:hash.digest('hex'),
-    fileSystemLocation:dir,httpServerLocation:path.posix.join('/assets',relative)};
+    // The name of each file in an update.
+    ...(expo && {fileHashes}),fileSystemLocation:dir,httpServerLocation:path.posix.join('/assets',relative)};
 }
 
 // The app computes the same folders from @react-native/asset-utils.

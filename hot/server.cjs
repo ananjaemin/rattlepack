@@ -148,7 +148,7 @@ async function settled(files, action) {
 }
 
 async function start({root,port=8081,lan=false,entry='index.js',workers=4,watch=true,watchFolders=[],resetCache=false,
-                      babel=false,worklets=false,polyfills=[],alias,sourceExts}) {
+                      babel=false,worklets=false,polyfills=[],alias,sourceExts,expo}) {
   root = fs.realpathSync(root);
   const build = createBundler(root);
   const states = new Map(), compilers = new Map();
@@ -254,7 +254,7 @@ async function start({root,port=8081,lan=false,entry='index.js',workers=4,watch=
   async function fresh(platform) {
     let state;
     const result = await build({entry,platform,workers,engine:'rattle',dev:true,minify:false,assets:true,
-      babel,worklets,polyfills,alias,sourceExts,resetCache:resetCache && !states.has(platform),
+      babel,worklets,polyfills,alias,sourceExts,expo,resetCache:resetCache && !states.has(platform),
       capture:info => { state = snapshot(info); }});
     state.platform = platform;
     state.code = result.code;
@@ -288,7 +288,7 @@ async function start({root,port=8081,lan=false,entry='index.js',workers=4,watch=
     const build = async platform => {
       let captured;
       const {map} = await bundle({root,entry,platform,workers,engine:'rattle',dev:true,minify:false,
-        babel,worklets,polyfills,alias,sourceExts,sourceMap:'index.map',capture:info => { captured = info; }});
+        babel,worklets,polyfills,alias,sourceExts,expo,sourceMap:'index.map',capture:info => { captured = info; }});
       const {sections,graph,opts} = captured;
       return {sections,map,paths:new Map([...graph.dependencies.keys()].map(file=>[opts.createModuleId(file),file]))};
     };

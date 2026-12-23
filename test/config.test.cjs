@@ -39,9 +39,9 @@ test('settings are resolved from the app root',t=>{
   assert.deepEqual(readConfig(root),{watchFolders:[],polyfills:[]});
   fs.mkdirSync(path.join(base,'shared'));
   write('rattlepack.json',{alias:{'@':'./src',ui:'../shared',old:'@scope/new'},sourceExts:['e2e.ts','js'],
-    watchFolders:['../shared'],polyfills:['./polyfill']});
+    watchFolders:['../shared'],polyfills:['./polyfill'],expo:false});
   assert.deepEqual(readConfig(root),{alias:{'@':path.join(root,'src'),ui:path.join(base,'shared'),old:'@scope/new'},
-    sourceExts:['e2e.ts','js'],watchFolders:[path.join(base,'shared')],polyfills:['./polyfill']});
+    sourceExts:['e2e.ts','js'],watchFolders:[path.join(base,'shared')],polyfills:['./polyfill'],expo:false});
 });
 
 test('a setting that would have no effect is an error',t=>{
@@ -49,7 +49,7 @@ test('a setting that would have no effect is an error',t=>{
   for (const [config,message] of [
     ['{',/^rattlepack\.json: .*JSON/],
     [[],/expects an object/],
-    [{aliases:{}},/unknown setting "aliases"\. Expected alias, sourceExts, watchFolders, polyfills/],
+    [{aliases:{}},/unknown setting "aliases"\. Expected alias, sourceExts, watchFolders, polyfills, expo/],
     [{alias:['@']},/alias expects an object/],
     [{alias:{'@':1}},/"@" expects a path or a package/],
     [{alias:{'@/*':'./src/*'}},/"@\/\*" is a name, without/],
@@ -60,6 +60,7 @@ test('a setting that would have no effect is an error',t=>{
     [{sourceExts:['js','svg']},/"svg"\. Those files are assets/],
     [{watchFolders:['../missing']},/watchFolders names \.\.\/missing, which does not exist/],
     [{polyfills:'a'},/polyfills expects a list/],
+    [{expo:'yes'},/expo expects true or false/],
   ]) {
     write('rattlepack.json',config);
     assert.throws(()=>readConfig(root),{message});

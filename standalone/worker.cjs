@@ -8,6 +8,9 @@ const {quote,separate,untag} = require('./dual.cjs');
 const {at,check} = require('../transform/calls.cjs');
 
 const inputs = options.babel && require('./babel-inputs.cjs').track();
+// Expo's preset and the project's plugins read variables of the .env files. A
+// worker has its own copy of the environment.
+if (options.expo) Object.assign(process.env,options.expo.env);
 if (!options.dev) options.compact = require('./compact.cjs')[options.minify?'compact':'slots'];
 
 async function transform(source,file,separated=false) {
@@ -57,6 +60,7 @@ function located({message,loc},file) {
 }
 
 async function compileFile(path,source) {
+  if (options.expo) source = require('./expo.cjs').replace(path,source,options);
   if (options.minify && options.compact && !options.sourcemap && !options.babel && path.includes('/node_modules/') && path.endsWith('.js')) {
     const fast = esm(source);
     if(fast)return fast;

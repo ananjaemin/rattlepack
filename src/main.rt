@@ -99,10 +99,13 @@ type Package = (Value, exports::Index);
 struct Cache {
     packages: HashMap<String, Option<Package>>,
     owners: HashMap<String, Option<PathBuf>>,
+    // Expo turns two defaults of Metro 0.88 off: a nested manifest hides the
+    // exports of its package, and package maps apply before exports, not after.
+    closest: bool,
 }
 
 impl Cache {
-    fn new() -> Self { Self { packages: HashMap::new(), owners: HashMap::new() } }
+    fn new(closest: bool) -> Self { Self { packages: HashMap::new(), owners: HashMap::new(), closest: closest } }
 }
 
 fn cached<'a>(cache: &'a mut Cache, dir: &Path) -> Option<&'a Package> {
@@ -123,6 +126,7 @@ use std::collections::HashMap;
 // importers in a directory and by all platforms in this filesystem snapshot.
 enum Probe {
     Empty,
+    Final(PathBuf),
     Exact(PathBuf),
     Source(PathBuf),
     Legacy(PathBuf),
@@ -234,6 +238,18 @@ fn source(files: &mut FileMap, cache: &mut Cache, base: &Path, platform: &str) -
     None
 }
 
+// What the nearest manifest exports for a path inside a package.
+fn exported_by_closest(cache: &mut Cache, root: &Path, path: &Path, mode: &str) -> Option<PathBuf> {
+    let mut dir = path.to_path_buf();
+    while cached(cache, &dir).is_none() {
+        if dir == root || !dir.pop() { return None; }
+    }
+    let rest = path.strip_prefix(&dir).ok()?.to_str()?.to_string();
+    let sub = if rest.is_empty() { String::from(".") } else { format!("./{}", rest) };
+    let (data, index) = cached(cache, &dir)?;
+    exports::target(&dir, data, index, &sub, mode)
+}
+
 // Defer directory checks until all source candidates have failed.
 fn module_probes(files: &mut FileMap, cache: &mut Cache, path: PathBuf, directory: bool,
                  probes: &mut Vec<Probe>) -> PathBuf {
@@ -323,6 +339,18 @@ fn plan(files: &mut FileMap, cache: &mut Cache, parent: &Path,
             if rest.is_empty() && !directory { probes.push(Probe::Source(root)); }
             continue;
         }
+        if cache.closest {
+            let target = if rest.is_empty() { root.clone() } else { normalize(&root.join(rest.trim_start_matches('/'))) };
+            let (path, slash) = match redirect(files, cache, &target) {
+                Redirect::Keep => (target, directory),
+                Redirect::Empty => { probes.push(Probe::Empty); break; }
+                Redirect::To(name) => (PathBuf::from(name), false),
+            };
+            if let Some(file) = exported_by_closest(cache, &root, &path, mode) { probes.push(Probe::Final(file)); }
+            let base = module_probes(files, cache, path, slash, &mut probes);
+            if files.is_dir(&base) && files.file(&base.join("package.json")).is_some() { break; }
+            continue;
+        }
         let mut exported = false;
         if let Some((data, index)) = cached(cache, &root) {
             exported = !matches!(data.get("exports"), None | Some(Value::Null));
@@ -364,6 +392,7 @@ fn probe_files(files: &mut FileMap, cache: &mut Cache, probes: &[Probe], platfor
     for probe in probes {
         let found = match probe {
             Probe::Empty => Some(PathBuf::from(EMPTY)),
+            Probe::Final(path) => files.file(path),
             Probe::Exact(path) => match files.file(path) {
                 None => None,
                 Some(file) => match redirect(files, cache, &file) {
@@ -407,9 +436,10 @@ fn probe_files(files: &mut FileMap, cache: &mut Cache, probes: &[Probe], platfor
 fn main() -> u8 {
     let mut search = Search { origins: HashMap::new(), ids: HashMap::new(), dirs: Vec::new() };
     let cwd = std::env::current_dir().unwrap();
-    let mut cache = Cache::new();
     let args: Vec<String> = std::env::args().collect();
-    let stream = args.len() >= 2 && args.len() <= 3 &&
+    let closest = args.len() == 4 && args[3] == "closest";
+    let mut cache = Cache::new(closest);
+    let stream = args.len() >= 2 && (args.len() <= 3 || closest) &&
         (args[1] == "stream" || args[1] == "observe" || args[1] == "watch-stream");
     let extensions = if stream { args.get(2) } else { None };
     let mut files = FileMap::new(extensions);
@@ -427,7 +457,7 @@ fn main() -> u8 {
             if text.is_empty() && args[1] == "watch-stream" {
                 search = Search { origins: HashMap::new(), ids: HashMap::new(), dirs: Vec::new() };
                 files = FileMap::new(extensions);
-                cache = Cache::new();
+                cache = Cache::new(closest);
                 continue;
             }
             if args[1] == "watch-stream" && text.starts_with("patch-v1\t") && !text.ends_with("\timport") && !text.ends_with("\trequire") {
