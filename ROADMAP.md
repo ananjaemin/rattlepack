@@ -1,6 +1,6 @@
 # Rattlepack roadmap
 
-Updated 2026-12-23. Checked against the code after 0.5.0-alpha.2. Milestones are
+Updated 2026-12-23. Checked against the code for 0.7.0-alpha.0. Milestones are
 ordered and have no dates. Each one ships when its exit check passes.
 
 ## Where we are
@@ -206,7 +206,7 @@ its test is missing.
 
 | Area | Status | What is missing |
 |---|---|---|
-| Module resolution | Partial | Custom extensions and conditions |
+| Module resolution | Partial | Custom conditions |
 | ESM and CommonJS interop, cycles | Done | |
 | Optional dependencies | Done | |
 | Assets | Partial | Custom extensions |
@@ -220,7 +220,7 @@ its test is missing.
 | Babel and Worklets | Partial | Checked with one small Reanimated app by hand, the automated tests use stubs |
 | React Native CLI, Xcode, Gradle | Partial | Checked with the 0.89.1 template only |
 | React Native DevTools | Partial | Checked by hand with 0.89.1 on a simulator and an emulator |
-| LAN | Missing | |
+| LAN | Partial | A development build on a physical device |
 | Expo | Missing | |
 | Proofs | Partial | Not in CI, mostly models |
 | License, contributing guide | Done | MIT |

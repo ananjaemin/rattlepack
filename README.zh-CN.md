@@ -3,7 +3,7 @@
 <p align="center"><b>面向 Apple 芯片的 React Native 构建工具，无需加载 Metro 即可打包和热更新</b></p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.5.0-alpha.2"></a>
+  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.7.0-alpha.0"></a>
   <a href="#现状与限制"><img src="https://img.shields.io/badge/macOS_13%2B-arm64-1a9c7b?style=flat-square&labelColor=0c1222" alt="macOS 13+ arm64"></a>
   <a href="#现状与限制"><img src="https://img.shields.io/badge/React_Native-0.88_%7C_0.89-1a9c7b?style=flat-square&labelColor=0c1222" alt="React Native 0.88 and 0.89"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a9c7b?style=flat-square&labelColor=0c1222" alt="MIT license"></a>
@@ -172,7 +172,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 
 ## 现状与限制
 
-0.5.0-alpha.2 是公开预览版，已在 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2 上测试。
+0.7.0-alpha.0 是公开预览版，已在 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2 上测试。
 
 - 已在 iOS 模拟器和 Android 模拟器上用 React Native 0.89.1 模板验证发布版界面，以及热更新后的组件状态保留。尚未在真机上验证。
 - 开发服务器只有在[指定 `--babel`](docs/hot.md#babel-and-worklets) 时才运行项目的 Babel 配置。
