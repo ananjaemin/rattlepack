@@ -1,0 +1,19 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from RattleGenerated.Prelude use Some, length, ℕ, ℤ, ◌+◌, ◌-◌, ◌<◌, ◌<ℤ◌, ◌≡◌, ◌≤◌
+from native.List use get_elem?
+from Rattle.linker.crate.given use linked-given
+from Rattle.linker.specs use Sorted
+
+abbrev pub linked {𝓁} : linked-given {𝓁, _}
+linked = record {
+  loop-i = λ now. 1 ≤ now.i × ((j k : ℕ) (a b : ℤ) → j < k → k < now.i →
+    get_elem? now.modules.now j ≡ Some a → get_elem? now.modules.now k ≡ Some b → a <ℤ b);
+  loop-i-measure = λ now. length now.modules - now.i;
+  loop-next = λ now. now.at ≤ length now.modules.now
+    × ((j : ℕ) (id : ℤ) → j < now.next → get_elem? now.references.now j ≡ Some id →
+      (k : ℕ) × (get_elem? now.modules.now k ≡ Some id))
+    × (Sorted now.references.now → (j k : ℕ) (a b : ℤ) → j < now.at → now.next ≤ k →
+      get_elem? now.modules.now j ≡ Some a → get_elem? now.references.now k ≡ Some b → a <ℤ b);
+  loop-next-measure = λ now. (length now.modules - now.at) + (length now.references - now.next);
+}

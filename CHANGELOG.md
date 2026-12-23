@@ -33,6 +33,9 @@
 - With a Babel configuration, as in Expo apps, a file only goes through the plugins that
   change it. SWC does the rest. A first build and the first save in a dev session take
   less time, and `--minify` gives smaller bundles. [Which plugins run](docs/babel-cache.md#which-plugins-run)
+- The check that a bundle is complete is now [proved](docs/invariants.md#rattle-proof-for-the-linker):
+  if it accepts, no module ID occurs twice and every reference has its module.
+  [What is proved, and what is not](docs/proofs.md) lists the rest.
 - Add [benchmarks of three real apps](https://github.com/ananjaemin/rattlepack/tree/main/bench/apps)
   with Metro and Metro + SWC.
 - Add a [compatibility table](docs/compatibility.md) for 40 packages, from comparing a screen of

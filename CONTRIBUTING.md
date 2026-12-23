@@ -36,6 +36,10 @@ runs the full checks, publishes to npm under the `alpha` tag with provenance and
 creates the GitHub Release. npm trusts the workflow by its file name, so renaming
 `release.yml` breaks publishing. The npm `latest` tag is moved by hand.
 
+After a change to `src/graph_rules.rt`, `src/linker.rt` or `verification`, run
+`npm run prove:graph` and `npm run prove:wrong`. [What is proved](docs/proofs.md)
+has to stay true, so update it together with a contract.
+
 The package smoke test needs a checkout with `npm run setup` complete.
 It installs the archive into a disposable project with lifecycle scripts
 disabled, checks the compiler and library checksums using the local downloads,

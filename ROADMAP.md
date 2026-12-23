@@ -142,7 +142,7 @@ iOS and Android.
   compiler download from `setup`.
 - [ ] Test each new React Native minor and publish a support window. CI covers
   only RN 0.89.1 on Node 24 today.
-- [ ] Add a security policy.
+- [x] Add a [security policy](SECURITY.md).
 - [ ] Have three outside projects use it for a release cycle.
 
 **Exit:** those three projects ship with it, with no open wrong-output bugs.
@@ -172,13 +172,13 @@ so it is not a useful baseline for current apps.
 
 The proofs cover the graph, incremental patching, search order, batching and reuse
 of the last build.
-Most are about models. `graph_rules.rt` is the part that also runs in production.
+Most are about models. `graph_rules.rt` and `linker.rt` are the parts that also run
+in production.
 
-- [ ] Run `prove:graph` in CI, including deliberately wrong variants that must
-  fail. Today it runs only by hand.
-- [ ] Prove the linker's ID and reference checks next. An error there breaks
-  the bundle.
-- [ ] List every assumption and unproved part in one document.
+- [x] Run `prove:graph` in CI, including deliberately wrong variants that must
+  fail.
+- [x] Prove the linker's ID and reference checks. An error there breaks the bundle.
+- [x] List every assumption and unproved part [in one document](docs/proofs.md).
 
 The ARM64 binary is linked with `--unproved`. Only the x86-64 Linux backend
 carries proofs to machine code. Say so wherever proofs are mentioned.
@@ -235,6 +235,6 @@ its test is missing.
 | React Native DevTools | Partial | Checked by hand with 0.89.1 on a simulator and an emulator |
 | LAN | Partial | A development build on a physical device |
 | Expo | Partial | The default app of SDK 58, on an iOS simulator and, as a release, an Android emulator |
-| Proofs | Partial | Not in CI, mostly models |
+| Proofs | Partial | [Mostly models](docs/proofs.md), and not for the ARM64 binary |
 | License, contributing guide | Done | MIT |
-| Security policy, provenance, release pipeline | Missing | |
+| Security policy, provenance, release pipeline | Done | |
