@@ -330,6 +330,11 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
       }
       await Promise.all(closed);
     } else {
+      if (success && workers.length && pipeline?.keep) {
+        const worker = workers.pop();
+        for (const event of ['message', 'error', 'exit']) worker.removeAllListeners(event);
+        pipeline.keep(worker);
+      }
       await Promise.all([...closed, ...workers.map(worker => worker.terminate())]);
     }
   });

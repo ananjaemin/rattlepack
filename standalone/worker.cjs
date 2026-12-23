@@ -20,13 +20,24 @@ if (!options.dev) options.compact = require('./compact.cjs')[options.minify?'com
 const client = /\/(react-native\/Libraries\/Utilities\/HMRClient|expo\/build\/async-require\/hmr)\.js$/;
 const bridge = 'const noop=function(){};module.exports={__esModule:true,default:{setup:noop,enable:noop,disable:noop,registerBundle:noop,log:noop}};';
 
-async function transform(source,file,separated=false) {
+async function transform(source,file) {
   if (options.babel) {
-    const output = require('./babel.cjs').transform(source,file,options);
-    return {...output,local:!/(^|[/\\])node_modules[/\\]/.test(file)};
+    const babel = require('./babel.cjs');
+    return {...reduced(babel,source,file) ?? babel.transform(source,file,options),local:!/(^|[/\\])node_modules[/\\]/.test(file)};
   }
   const app = await compile(source,file,options);
-  if (app) return {...app,local:true};
+  return app ? {...app,local:true} : vendor(source,file,options);
+}
+
+// The whole configuration also takes what this cannot read, and reports errors.
+function reduced(babel,source,file) {
+  try {
+    const output = babel.reduce(source,file,options);
+    return output && vendor(output.source,file,{...options,plain:output.plain,inputMap:output.map});
+  } catch { return null; }
+}
+
+function vendor(source,file,options,separated=false) {
   if (/\bimport\s*\([^)]*[`+]/.test(source)) source = quote(source,file);
   const {transformVendor} = require('./vendor.cjs');
   const {code,sourcemap} = transformVendor(source,file,options);
@@ -49,7 +60,7 @@ async function transform(source,file,separated=false) {
       if ((modes.get(request) ?? mode)!==mode) {
         if (separated) throw Error('Cannot separate import and require of '+JSON.stringify(request));
         const tagged = separate(source,file);
-        const output = await transform(tagged.source,file,true);
+        const output = vendor(tagged.source,file,options,true);
         if (output.sourcemap) output.sourcemap = tagged.restore(output.sourcemap);
         return output;
       }

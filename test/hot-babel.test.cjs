@@ -119,6 +119,17 @@ test('in bundle mode an app update cannot reach the code of a worklet, so that r
   assert.equal((await save({'shared.js':'exports.value = 2'}))[0].type,'reload');
 });
 
+test('edits go through a worker that has the configuration loaded',async t=>{
+  const {root,save} = await fixture(t,{'babel.config.js':`
+    require('node:fs').appendFileSync(__dirname+'/loads','.');
+    module.exports = source => source;
+  `,'index.js':"require('./a')",'a.js':'exports.value = 1'});
+  const loads = () => fs.readFileSync(path.join(root,'loads'),'utf8');
+  assert.equal(loads(),'.');
+  assert.equal((await save({'a.js':'exports.value = 2'}))[0].type,'update');
+  assert.equal(loads(),'.');
+});
+
 test('a transform worker that stopped is replaced',async t=>{
   const {root} = await fixture(t,{'babel.config.js':`module.exports = source => {
     if (source==='stop') process.exit();

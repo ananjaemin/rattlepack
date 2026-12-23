@@ -4,12 +4,13 @@ const {named} = require('../graph/index.cjs');
 
 // Loading Babel with a project's presets takes most of a second, so an edit
 // cannot wait for a new worker. Plugins keep state between files. Requests
-// therefore run one at a time, in order.
-function transformWorker(options) {
+// therefore run one at a time, in order. A worker that a build is done with has
+// everything loaded.
+function transformWorker(options,used) {
   const inputs = new Set();
-  let worker, closed = false, tail = Promise.resolve();
-  function start() {
-    const current = new Worker(require.resolve('../standalone/worker.cjs'),{workerData:options});
+  let worker = used && watch(used), closed = false, tail = Promise.resolve();
+  const start = ()=>watch(new Worker(require.resolve('../standalone/worker.cjs'),{workerData:options}));
+  function watch(current) {
     const stopped = () => { if (worker===current) worker = null; };
     // It can also stop between two edits. The next one then starts another.
     return current.on('error',stopped).on('exit',stopped);
