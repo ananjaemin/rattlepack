@@ -39,6 +39,8 @@
   parser before, such as `-readonly` in the mapped types of React Native's nightly builds.
 - A first build takes less memory and CPU time. Workers clean up earlier, files for Babel go
   to workers that have it loaded, and packages without `require` are parsed once less.
+  What a parser was only loaded for to find a name or a type is now read off the text,
+  and the parser still looks at files where that is not certain.
 - `bundle` and `start` begin their work while React Native's CLI is still loading. A first
   build of Expo apps loads Babel while it looks for native modules.
 - The check that a bundle is complete is now [proved](docs/invariants.md#rattle-proof-for-the-linker):

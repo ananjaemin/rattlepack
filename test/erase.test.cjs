@@ -2,7 +2,7 @@
 const {test} = require('node:test');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const {eraseComponentTypes,eraseTypeImports,required} = require('../transform/erase.cjs');
+const {eraseComponentTypes,eraseTypeImports,required,called} = require('../transform/erase.cjs');
 const {inlinePlatform,inlineText} = require('../transform/platform.cjs');
 const {spec} = require('../standalone/codegen.cjs');
 const {transformVendor} = require('../standalone/vendor.cjs');
@@ -46,6 +46,15 @@ test('required names come from the text only when it is certain',()=>{
   for (const source of ["import a from 'a';require('a');","import {type A, b} from 'a';\nrequire('a');","require(a);","require.resolve('a');",
     "require/**/('a');","require?.('a');","require(`a`);","import('a');","\\u0072equire('a');","require('a');'a';",
     "export {type, a} from 'a';\nrequire('a');"]) assert.equal(names(source),null,source);
+});
+
+test('the names in compiled code come from the text only when it is certain',()=>{
+  const names = code=>called(code) && [...called(code)];
+  assert.deepEqual(names('const a = _interop(require("a"));\n// require("b")\nconst b = "c", d = /*#__PURE__*/ e(require(\'d\'))(require("a"));\n`c`'),['a','d']);
+  assert.deepEqual(names('/* a */ requireNative("a");\nconst b = a._require("c");'),[]);
+  for (const code of ['const a = `\nrequire("a")`;','const a = "\\"require("b")";','const a = "\\\nrequire("b")";','/*\nrequire("a")\n*/','/*/ require("a") */',
+    'const a = /"/, b = require("a");',"const a = 'require(\"a\")';",'a.require("a");','new require("a");','$require("a");','require(a);','require.resolveWeak("a");',
+    'function require() {}','require("\\x61");','r\\u0065quire("a");','a();'.repeat(300)+'require("a");']) assert.equal(names(code),null,code);
 });
 
 test('React Native\'s own Platform.OS is replaced without a parser',()=>{
