@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="Rattlepack" width="100%"></p>
+<p align="center"><img src="docs/banner.webp" alt="Rattlepack" width="100%"></p>
 
 <p align="center"><b>Metro 없이 React Native 번들을 만들고 HMR까지 제공하는 Apple Silicon용 빌드 도구</b></p>
 
@@ -15,7 +15,7 @@
 
 Rattlepack은 iOS·Android 번들을 만들고, 로컬 HMR을 제공하고, 모노레포의 의존성 그래프를 분석합니다. 모듈 리졸버와 그래프 코어, 링커는 Rattle로 작성한 네이티브 코드이고, 앱 코드는 SWC가 병렬로 변환합니다.
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare"><img src="docs/benchmark.svg" alt="파일 저장부터 번들 재생성까지 걸린 시간의 중앙값. 앱 진입 파일 수정은 Rattlepack 4.9ms, Metro 427ms, Re.Pack 3,399ms. lodash-es 첫 import는 각각 78ms, 2,766ms, 4,702ms." width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="iOS 앱 3개에서 측정한 Rattlepack, Metro, Metro + SWC의 중앙값. 수정 후 릴리스 빌드는 React Native 템플릿에서 Rattlepack 447ms, Metro 1,111ms, Expo에서 781ms와 1,889ms, Rocket.Chat에서 1,403ms와 3,941ms. 개발 서버 시작과 HMR 업데이트도 Metro보다 빠름." width="100%"></a></p>
 
 - **빠른 재빌드.** watch 모드에서는 바뀐 파일만 변환해 번들을 다시 연결합니다. import를 추가하거나 지울 때도 마찬가지입니다.
 - **로컬 HMR.** 개발 서버가 바뀐 모듈을 WebSocket으로 보내면 React Refresh가 교체 가능한 컴포넌트를 갱신합니다.
@@ -66,22 +66,20 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 ## 벤치마크
 
-### 최소 앱의 watch 재빌드
-
-파일을 저장한 순간부터 압축된 iOS 번들이 디스크에 기록될 때까지의 시간입니다. 파일 감지 시간도 포함하며, 각 값은 10회 측정의 중앙값입니다.
-
-| 저장한 변경 | Rattlepack | Metro 0.87.2 | Re.Pack 5.5.1 | Metro 대비 |
-|---|---:|---:|---:|---:|
-| 앱 진입 파일 수정 | **4.9 ms** | 427 ms | 3,399 ms | 87× |
-| lodash-es 첫 import | **78 ms** | 2,766 ms | 4,702 ms | 35× |
-| 해당 import 제거 | **5.3 ms** | 399 ms | 3,688 ms | 75× |
-| 다시 추가 | **51 ms** | 492 ms | 4,501 ms | 9.7× |
-
-M1 Max, React Native 0.88.2, Node 24.22.1에서 측정했습니다. Rattlepack과 Metro는 워커 3개, Re.Pack은 기본 설정을 사용했습니다. 최초 빌드, HMR, Hermes, 기기 새로고침은 제외했습니다. Metro는 실행마다 편차가 컸습니다. [전체 측정값과 재현 방법](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
-
 ### 실제 앱
 
 React Native 템플릿, Expo 기본 앱, 모듈 5,922개인 [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative)의 iOS 릴리스 빌드와 개발 서버를 측정했습니다. Metro + SWC는 [react-native-swc](https://github.com/oblador/react-native-swc)를 적용한 Metro로, Babel만 바꿨을 때의 효과를 보여 줍니다.
+
+0.7.0-alpha.0 이후의 `main` 브랜치를 다른 작업도 실행 중인 M1 Max에서 5회 측정한 중앙값입니다. 이 버전은 아직 npm에 배포하지 않았습니다. 릴리스에는 소스맵과 에셋이 포함되고 Hermes는 빠집니다. 개발 서버는 첫 번들을 받을 때까지, HMR은 클라이언트가 업데이트를 받을 때까지입니다.
+
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="캐시가 없는 첫 릴리스 빌드. 템플릿은 Rattlepack 1.2초, Metro 3.2초, Metro + SWC 1.7초. Expo는 각각 4.2초, 9.9초, 3.1초. Rocket.Chat은 Rattlepack 18.9초, Metro 21.0초." width="100%"></a></p>
+
+- **첫 빌드 시간은 대부분 Babel이 씁니다.** Rattlepack은 Expo와 Rocket.Chat의 Babel 플러그인을 그대로 실행하므로, 캐시가 없으면 차이가 작습니다.
+- **캐시가 없는 Expo 빌드는 Metro + SWC가 더 빠르고** 메모리도 적게 씁니다. 다만 앱이 켜 둔 React Compiler를 실행하지 않습니다. Rocket.Chat은 빌드하지 못합니다.
+- **개발 서버를 켠 뒤 첫 저장은 Rattlepack이 더 느립니다.** Expo는 138 ms(Metro 106 ms), Rocket.Chat은 244 ms(Metro 219 ms)입니다. 맨 위 차트와 표에는 그다음 저장들의 값을 실었습니다.
+
+<details>
+<summary>전체 시간</summary>
 
 | 앱과 작업 | Rattlepack | Metro | Metro + SWC |
 |---|---:|---:|---:|
@@ -98,13 +96,24 @@ React Native 템플릿, Expo 기본 앱, 모듈 5,922개인 [Rocket.Chat](https:
 | Rocket.Chat · 개발 서버 시작, 캐시 있음 | **800 ms** | 4,443 ms | – |
 | Rocket.Chat · 저장 후 HMR 업데이트 | **106 ms** | 230 ms | – |
 
-현재 `main` 브랜치를 다른 작업도 실행 중인 M1 Max에서 5회 측정한 중앙값입니다. 릴리스에는 소스맵과 에셋이 포함되고 Hermes는 빠집니다. 개발 서버는 첫 번들을 받을 때까지, HMR은 클라이언트가 업데이트를 받을 때까지입니다.
-
-- **첫 빌드 시간은 대부분 Babel이 씁니다.** Rattlepack은 Expo와 Rocket.Chat의 Babel 플러그인을 그대로 실행하므로, 캐시가 없으면 차이가 작습니다.
-- **캐시가 없는 Expo 빌드는 Metro + SWC가 더 빠릅니다.** 다만 앱이 켜 둔 React Compiler를 실행하지 않습니다. Rocket.Chat은 빌드하지 못합니다.
-- **개발 서버를 켠 뒤 첫 저장은 Rattlepack이 더 느립니다.** Expo는 138 ms(Metro 106 ms), Rocket.Chat은 244 ms(Metro 219 ms)입니다. 표에는 그다음 저장들의 값을 실었습니다.
+</details>
 
 [전체 결과, 메모리, 측정 방법](https://github.com/ananjaemin/rattlepack/tree/main/bench/apps) · 이전 측정: [재빌드](bench/babel-speed.md), [watch 모드](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
+
+### 최소 앱의 watch 재빌드
+
+파일을 저장한 순간부터 압축된 iOS 번들이 디스크에 기록될 때까지의 시간입니다. 파일 감지 시간도 포함하며, 각 값은 10회 측정의 중앙값입니다.
+
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare"><img src="docs/benchmark.svg" alt="파일 저장부터 번들 재생성까지 걸린 시간의 중앙값. 앱 진입 파일 수정은 Rattlepack 4.9ms, Metro 427ms, Re.Pack 3,399ms. lodash-es 첫 import는 각각 78ms, 2,766ms, 4,702ms." width="100%"></a></p>
+
+| 저장한 변경 | Rattlepack | Metro 0.87.2 | Re.Pack 5.5.1 | Metro 대비 |
+|---|---:|---:|---:|---:|
+| 앱 진입 파일 수정 | **4.9 ms** | 427 ms | 3,399 ms | 87× |
+| lodash-es 첫 import | **78 ms** | 2,766 ms | 4,702 ms | 35× |
+| 해당 import 제거 | **5.3 ms** | 399 ms | 3,688 ms | 75× |
+| 다시 추가 | **51 ms** | 492 ms | 4,501 ms | 9.7× |
+
+M1 Max, React Native 0.88.2, Node 24.22.1에서 측정했습니다. Rattlepack과 Metro는 워커 3개, Re.Pack은 기본 설정을 사용했습니다. 최초 빌드, HMR, Hermes, 기기 새로고침은 제외했습니다. Metro는 실행마다 편차가 컸습니다. [전체 측정값과 재현 방법](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
 
 ### 번들 크기
 

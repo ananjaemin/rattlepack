@@ -48,8 +48,12 @@ test('README watch tables and chart match the recorded benchmark runs',()=>{
   }
 });
 
-test('README and report tables match the recorded builds of real apps',()=>{
-  const {samples} = require('../bench/apps/results.json');
+test('README and report tables and charts match the recorded builds of real apps',()=>{
+  const results = require('../bench/apps/results.json');
+  const {samples} = results;
+  const {chart,charts} = require('../bench/apps/charts.cjs');
+  for (const file of Object.keys(charts))
+    assert.equal(fs.readFileSync(path.join(root,'docs',file),'utf8'),chart(results,file));
   const {report,cells} = require('../bench/apps/summary.cjs');
   assert.ok(fs.readFileSync(path.join(root,'bench/apps/README.md'),'utf8').includes(report(samples)));
   for (const file of files) {

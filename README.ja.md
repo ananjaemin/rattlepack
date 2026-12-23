@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="Rattlepack" width="100%"></p>
+<p align="center"><img src="docs/banner.webp" alt="Rattlepack" width="100%"></p>
 
 <p align="center"><b>Metro を読み込まずに React Native のバンドルと HMR を実現する Apple Silicon 向けビルドツール</b></p>
 
@@ -15,7 +15,7 @@
 
 Rattlepack は iOS と Android のバンドル生成、ローカル HMR、モノレポの依存関係グラフの解析を行います。モジュールリゾルバー、グラフコア、リンカーは Rattle で書かれたネイティブコードで、アプリのコードは SWC が並列に変換します。
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare"><img src="docs/benchmark.svg" alt="ファイル保存からバンドル再生成までの時間の中央値。アプリのエントリー編集は Rattlepack 4.9 ms、Metro 427 ms、Re.Pack 3,399 ms。lodash-es の初回インポートはそれぞれ 78 ms、2,766 ms、4,702 ms。" width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="3 つの iOS アプリで測定した Rattlepack、Metro、Metro + SWC の中央値。編集後のリリースビルドは、React Native テンプレートで Rattlepack 447 ms、Metro 1,111 ms、Expo で 781 ms と 1,889 ms、Rocket.Chat で 1,403 ms と 3,941 ms。開発サーバーの起動と HMR 更新も Metro より高速。" width="100%"></a></p>
 
 - **高速な再ビルド。** watch モードでは変更されたファイルだけを変換し、バンドルを再リンクします。インポートの追加や削除にも対応します。
 - **ローカル HMR。** 開発サーバーが変更されたモジュールを WebSocket で送り、React Refresh が更新可能なコンポーネントを差し替えます。
@@ -66,22 +66,20 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 ## ベンチマーク
 
-### 最小構成アプリの watch 再ビルド
-
-ファイルを保存してから、圧縮済みの iOS バンドルがディスクに書き込まれるまでの時間です。ファイル監視の遅延を含み、各値は 10 回の中央値です。
-
-| 保存した変更 | Rattlepack | Metro 0.87.2 | Re.Pack 5.5.1 | Metro 比 |
-|---|---:|---:|---:|---:|
-| アプリのエントリーを編集 | **4.9 ms** | 427 ms | 3,399 ms | 87× |
-| lodash-es を初めてインポート | **78 ms** | 2,766 ms | 4,702 ms | 35× |
-| そのインポートを削除 | **5.3 ms** | 399 ms | 3,688 ms | 75× |
-| 再び追加 | **51 ms** | 492 ms | 4,501 ms | 9.7× |
-
-M1 Max、React Native 0.88.2、Node 24.22.1 で測定しました。Rattlepack と Metro はワーカー 3 個、Re.Pack は既定の設定です。初回ビルド、HMR、Hermes、実機の更新は含みません。Metro の時間は実行ごとのばらつきが大きくなりました。 [全測定値と再現方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
-
 ### 実際のアプリ
 
 React Native テンプレート、Expo の標準アプリ、5,922 モジュールの [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) で、iOS のリリースビルドと開発サーバーを測定しました。Metro + SWC は [react-native-swc](https://github.com/oblador/react-native-swc) を使う Metro で、Babel だけを置き換えた場合の効果を示します。
+
+0.7.0-alpha.0 より後の `main` ブランチを、他の処理も動いている M1 Max で 5 回測定した中央値です。このバージョンはまだ npm に公開していません。リリースにはソースマップとアセットを含み、Hermes は含みません。開発サーバーは最初のバンドルを受け取るまで、HMR はクライアントが更新を受け取るまでの時間です。
+
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="キャッシュのない初回リリースビルド。テンプレートは Rattlepack 1.2 秒、Metro 3.2 秒、Metro + SWC 1.7 秒。Expo は 4.2 秒、9.9 秒、3.1 秒。Rocket.Chat は Rattlepack 18.9 秒、Metro 21.0 秒。" width="100%"></a></p>
+
+- **初回ビルドの大半は Babel の処理です。** Rattlepack は Expo と Rocket.Chat の Babel プラグインをそのまま実行するため、キャッシュがない場合の差は小さくなります。
+- **キャッシュのない Expo のビルドは Metro + SWC の方が高速**で、メモリ使用量も少なくなります。ただし、アプリで有効な React Compiler を実行しません。Rocket.Chat はビルドできません。
+- **開発サーバー起動後の最初の保存は Rattlepack の方が遅くなります。** Expo は 138 ms（Metro は 106 ms）、Rocket.Chat は 244 ms（Metro は 219 ms）です。冒頭のグラフと表の値は 2 回目以降の保存です。
+
+<details>
+<summary>すべての時間</summary>
 
 | アプリと作業 | Rattlepack | Metro | Metro + SWC |
 |---|---:|---:|---:|
@@ -98,13 +96,24 @@ React Native テンプレート、Expo の標準アプリ、5,922 モジュー�
 | Rocket.Chat · 開発サーバーの起動、キャッシュあり | **800 ms** | 4,443 ms | – |
 | Rocket.Chat · 保存から HMR 更新まで | **106 ms** | 230 ms | – |
 
-現在の `main` ブランチを、他の処理も動いている M1 Max で 5 回測定した中央値です。リリースにはソースマップとアセットを含み、Hermes は含みません。開発サーバーは最初のバンドルを受け取るまで、HMR はクライアントが更新を受け取るまでの時間です。
-
-- **初回ビルドの大半は Babel の処理です。** Rattlepack は Expo と Rocket.Chat の Babel プラグインをそのまま実行するため、キャッシュがない場合の差は小さくなります。
-- **キャッシュのない Expo のビルドは Metro + SWC の方が高速です。** ただし、アプリで有効な React Compiler を実行しません。Rocket.Chat はビルドできません。
-- **開発サーバー起動後の最初の保存は Rattlepack の方が遅くなります。** Expo は 138 ms（Metro は 106 ms）、Rocket.Chat は 244 ms（Metro は 219 ms）です。表の値は 2 回目以降の保存です。
+</details>
 
 [すべての結果、メモリ、測定方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/apps) · 以前の測定：[再ビルド](bench/babel-speed.md)、[watch モード](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
+
+### 最小構成アプリの watch 再ビルド
+
+ファイルを保存してから、圧縮済みの iOS バンドルがディスクに書き込まれるまでの時間です。ファイル監視の遅延を含み、各値は 10 回の中央値です。
+
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare"><img src="docs/benchmark.svg" alt="ファイル保存からバンドル再生成までの時間の中央値。アプリのエントリー編集は Rattlepack 4.9 ms、Metro 427 ms、Re.Pack 3,399 ms。lodash-es の初回インポートはそれぞれ 78 ms、2,766 ms、4,702 ms。" width="100%"></a></p>
+
+| 保存した変更 | Rattlepack | Metro 0.87.2 | Re.Pack 5.5.1 | Metro 比 |
+|---|---:|---:|---:|---:|
+| アプリのエントリーを編集 | **4.9 ms** | 427 ms | 3,399 ms | 87× |
+| lodash-es を初めてインポート | **78 ms** | 2,766 ms | 4,702 ms | 35× |
+| そのインポートを削除 | **5.3 ms** | 399 ms | 3,688 ms | 75× |
+| 再び追加 | **51 ms** | 492 ms | 4,501 ms | 9.7× |
+
+M1 Max、React Native 0.88.2、Node 24.22.1 で測定しました。Rattlepack と Metro はワーカー 3 個、Re.Pack は既定の設定です。初回ビルド、HMR、Hermes、実機の更新は含みません。Metro の時間は実行ごとのばらつきが大きくなりました。[全測定値と再現方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
 
 ### バンドルサイズ
 
