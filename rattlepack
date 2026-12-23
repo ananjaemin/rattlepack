@@ -7,12 +7,24 @@ while [[ -L $script ]]; do
 done
 root=$(cd "$(dirname "$script")" && pwd)
 bin="$root/.darwin/rattlepack"
+compiler="$root/.darwin/rattle-aarch64-macos"
+# The npm package contains the binary. With the compiler installed, it follows
+# the sources. The path is relative because it ends up in the binary.
+build() { (cd "$root" && ./rattle-darwin build src/main.rt -o .darwin/rattlepack); }
+native() {
+    [[ -x $bin || -x $compiler ]] || { echo 'Run rattlepack setup first' >&2; exit 1; }
+    [[ -x $compiler ]] || return 0
+    local source
+    for source in "$root"/src/*.rt "$root/rattle-darwin" "$compiler"; do
+        if [[ ! -x $bin || $source -nt $bin ]]; then build; return; fi
+    done
+}
 case ${1:-} in
     --help|-h|help|'')
         cat <<'HELP'
 Rattlepack · React Native tools for Apple Silicon
 
-  setup
+  setup [--from-source]
   doctor
   start [ENTRY] [--root DIR --watch-folder DIR --port 8081 --workers 4 --babel --worklets --polyfill MODULE --reset-cache --lan --no-interactive]
   bundle [ENTRY] [--engine rattle|metro] --out FILE [--root DIR --platform ios|android --assets DIR --map FILE --hbc FILE --hbc-compact --babel --worklets --polyfill MODULE --dev --no-minify --reset-cache --watch --watch-folder DIR]
@@ -28,23 +40,27 @@ For react-native start and bundle, see docs/react-native-cli.md.
 HELP
         exit 0 ;;
     --version|-v) exec node -p 'require(process.argv[1]).version' "$root/package.json" ;;
-    setup) exec "$root/rattle-darwin" setup ;;
+    setup)
+        if [[ ${2:-} != --from-source && -x $bin && ! -x $compiler ]]; then
+            echo 'Nothing to set up. This package contains the native binary.'
+            echo 'setup --from-source downloads the compiler and builds it here instead.'
+            exit 0
+        fi
+        "$root/rattle-darwin" setup
+        build
+        exit 0 ;;
     doctor)
         echo "System $(uname -sm)"
         node -v
         [[ $(uname -sm) == 'Darwin arm64' ]] || exit 1
-        [[ -x "$root/.darwin/rattle-aarch64-macos" ]] || { echo 'Run ./rattlepack setup' >&2; exit 1; }
+        native
         (cd "$root" && node -e 'for (const name of Object.keys(require("./package.json").dependencies)) console.log(name,require.resolve(name))')
         node "$root/scripts/check-transform.cjs"
-        "$root/rattle-darwin" run "$root/examples/hello.rt"
+        "$bin" resolve ./package.json --from "$root/rattlepack" --platform ios
+        [[ ! -x $compiler ]] || "$root/rattle-darwin" run "$root/examples/hello.rt"
         exit 0 ;;
 esac
-for source in "$root"/src/*.rt "$root/rattle-darwin" "$root/.darwin/rattle-aarch64-macos"; do
-  if [[ ! -x $bin || $source -nt $bin ]]; then
-    "$root/rattle-darwin" build "$root/src/main.rt" -o "$bin"
-    break
-  fi
-done
+native
 case $1 in
     start) shift; exec node "$root/hot/cli.cjs" "$@" ;;
     bundle) shift; exec node "$root/bundle/cli.cjs" "$@" ;;

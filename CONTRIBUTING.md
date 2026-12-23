@@ -23,16 +23,17 @@ adopt formatting separately to keep functional diffs readable.
 
 Run `npm run pack:alpha` to build an installable archive in `dist/`. The script
 uses the package allowlist and stages the lockfile as `transform-lock.json`.
-The checkout and archive retain the private publishing guard. No install
-scripts run automatically. After installing the archive, run
-`npx rattlepack setup` and `npx rattlepack doctor` on Apple Silicon.
+It also builds the native binary and puts it into the archive. The checkout and
+archive retain the private publishing guard. No install scripts run
+automatically. After installing the archive, run `npx rattlepack doctor` on
+Apple Silicon.
 
 To release, open a pull request that bumps the version in `package.json`,
 `package-lock.json` and the four READMEs, and renames the `Unreleased` section of
 [CHANGELOG.md](CHANGELOG.md) to `<version> · <title>`. After it is merged and `main`
 is green, push a tag for that commit, for example `git tag v0.7.0-alpha.0` then
 `git push origin v0.7.0-alpha.0`. The [release workflow](.github/workflows/release.yml)
-runs the full checks, publishes to npm under the `alpha` tag with provenance and
+runs the full checks, builds the native binary on a Mac, publishes both to npm under the `alpha` tag with provenance and
 creates the GitHub Release. npm trusts the workflow by its file name, so renaming
 `release.yml` breaks publishing. The npm `latest` tag is moved by hand.
 
@@ -42,8 +43,13 @@ has to stay true, so update it together with a contract.
 
 The package smoke test needs a checkout with `npm run setup` complete.
 It installs the archive into a disposable project with lifecycle scripts
-disabled, checks the compiler and library checksums using the local downloads,
-runs the installed CLI, and verifies an identical cached rebuild.
+disabled, runs the installed CLI without any setup, and verifies an identical
+cached rebuild. Then it builds the binary from the sources in the archive, after
+checking the checksums of the local compiler and library, and compares it.
+
+`test/portable.test.cjs` builds a fixture in several ways and compares the bytes
+with committed digests. When a change is meant to change the output, for example
+an SWC update, replace the digests and say so in the pull request.
 
 The RN smoke test downloads a disposable community template, installs its
 dependencies with lifecycle scripts disabled, emits iOS and Android assets,

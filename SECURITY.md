@@ -25,6 +25,8 @@ your account can, and that is not a vulnerability. We do want to hear about thes
 - A request reads a file outside the project and its watch folders.
 - A build writes outside its output and cache folders.
 - `setup` accepts a download with the wrong SHA-256 digest.
+- The native binary in the npm package differs from one that you
+  [build from its sources](#the-native-binary).
 - A release leaks something from the build machine into the app.
 - A bundle differs from its sources in a way that weakens the app.
 
@@ -33,3 +35,18 @@ With `--lan`, anyone on the same network can load the bundle and its source maps
 
 The cache and the build folder are trusted as well. Whoever can write there can change
 your app.
+
+## The native binary
+
+After 0.7, the npm package contains the native binary, so nobody has to download a
+compiler. The release workflow builds it on a Mac in a job that installs no npm
+packages, and npm's provenance names the commit and the workflow. The workflow prints the
+digest. You can also build the binary yourself in a checkout of the release:
+
+```sh
+./rattlepack setup --from-source
+shasum -a 256 .darwin/rattlepack
+```
+
+The build gives the same bytes in every folder and at every time. The pinned compiler
+links on its own and uses nothing from Xcode.

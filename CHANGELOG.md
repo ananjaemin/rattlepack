@@ -36,6 +36,8 @@
 - The check that a bundle is complete is now [proved](docs/invariants.md#rattle-proof-for-the-linker):
   if it accepts, no module ID occurs twice and every reference has its module.
   [What is proved, and what is not](docs/proofs.md) lists the rest.
+- The npm package contains the native binary. `setup` no longer downloads a compiler, and
+  you can leave it out. `setup --from-source` still builds the binary on your Mac.
 - `--watch` compiles only the edited modules with `--map`, `--assets` and `--hbc` too.
 - Add `--hbc-map FILE`, a source map for the bytecode from `--hbc`. It is the same as
   from React Native's `compose-source-maps.js`.

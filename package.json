@@ -55,6 +55,7 @@
     "url": "git+https://github.com/ananjaemin/rattlepack.git"
   },
   "files": [
+    ".darwin/rattlepack",
     "rattlepack",
     "rattle-darwin",
     "metro.cjs",
