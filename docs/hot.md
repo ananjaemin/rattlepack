@@ -41,8 +41,9 @@ Both commands use the standalone engine by default. The optional
   the [standalone module registry](../standalone/runtime.cjs) and React Refresh. Inverse edges let updates
   propagate to accepting parents. An edit that imports something new brings the
   modules that the app does not have yet. That rebuilds the graph first, so it
-  takes longer than other edits. Missing boundaries and edits to assets and other
-  modules that are not app code reload the app. Files
+  takes longer than other edits. A module that the app stopped importing stays in
+  its memory, so if it comes back with other code the app reloads. So do missing
+  boundaries and edits to assets and other modules that are not app code. Files
   outside the bundle cause a rebuild, and only a different result reaches the app. A reconnect can replay one missed update (up to 1 MiB per route)
   if the client's revision exactly matches its base. Otherwise the client
   reloads. Error messages retain the previous valid patch.

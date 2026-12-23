@@ -177,6 +177,7 @@ The last command assumes a `packages` directory next to the app. The graph comes
 0.7.0-alpha.0 is a public preview, tested with Node.js 24, React Native 0.88.2 and 0.89.1, and Metro 0.87.2 and 0.88.2.
 
 - The React Native 0.89.1 template was checked on an iOS simulator and an Android emulator: release rendering, and component state after an HMR update. The release build was also launched on an Android phone. No iPhone has been checked.
+- [Rocket.Chat](docs/compatibility.md#rocketchat), an app of 5,800 modules, passes 65 of its 76 Android tests on an emulator. The guide lists why the others did not. Push notifications and touch on iOS were not checked.
 - The dev server ignores your project’s Babel configuration unless you [pass `--babel`](docs/hot.md#babel-and-worklets).
 - [Expo apps](docs/expo.md) work in debug and release builds, without Expo Go, `expo-dev-client` and EAS Update.
 - Custom Metro serializers are not supported.
