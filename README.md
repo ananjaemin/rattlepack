@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="Rattlepack" width="100%"></p>
+<p align="center"><img src="docs/banner.webp" alt="Rattlepack" width="100%"></p>
 
 <p align="center"><b>React Native bundling and hot updates without loading Metro, built for Apple Silicon</b></p>
 
@@ -15,7 +15,7 @@
 
 Rattlepack builds iOS and Android bundles, serves local HMR and analyzes monorepo dependency graphs. Its module resolver, graph core and linker are native code written in Rattle, and SWC transforms your app in parallel.
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare"><img src="docs/benchmark.svg" alt="Median time from file save to rebuilt bundle. Editing the app entry takes 4.9 ms with Rattlepack, 427 ms with Metro and 3,399 ms with Re.Pack. Importing lodash-es for the first time takes 78 ms, 2,766 ms and 4,702 ms." width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="Median times of Rattlepack, Metro and Metro + SWC in three iOS apps. A release build after an edit takes 447 ms with Rattlepack and 1,111 ms with Metro in the React Native template, 781 and 1,889 ms in Expo, and 1,403 and 3,941 ms in Rocket.Chat. The dev server start and HMR updates are faster than with Metro too." width="100%"></a></p>
 
 - **Fast rebuilds.** Watch mode transforms only what changed and relinks the bundle, including when you add or remove an import.
 - **Local HMR.** The dev server sends changed modules over WebSocket and React Refresh updates the components that accept them.
@@ -66,22 +66,20 @@ Load `http://127.0.0.1:8081/index.bundle?platform=ios` from a development client
 
 ## Benchmarks
 
-### Watch rebuilds in a minimal app
-
-Time from saving a file to the minified iOS bundle on disk, including file watching. Each value is the median of 10 runs.
-
-| After saving | Rattlepack | Metro 0.87.2 | Re.Pack 5.5.1 | vs Metro |
-|---|---:|---:|---:|---:|
-| Edit the app entry | **4.9 ms** | 427 ms | 3,399 ms | 87× |
-| First import of lodash-es | **78 ms** | 2,766 ms | 4,702 ms | 35× |
-| Remove that import | **5.3 ms** | 399 ms | 3,688 ms | 75× |
-| Add it back | **51 ms** | 492 ms | 4,501 ms | 9.7× |
-
-Measured on an M1 Max with React Native 0.88.2 and Node 24.22.1. Rattlepack and Metro used three workers, and Re.Pack used its defaults. Initial builds, HMR, Hermes and device refresh are excluded. Metro times varied widely between runs. [All samples and how to reproduce them](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
-
 ### Real apps
 
 Release builds and the dev server on iOS for the React Native template, Expo’s default app and [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) with 5,922 modules. Metro + SWC is Metro with [react-native-swc](https://github.com/oblador/react-native-swc), which shows how much comes from replacing Babel alone.
+
+Medians of five rounds on a shared M1 Max, with the `main` branch after 0.7.0-alpha.0. This version is not on npm yet. A release includes the source map and assets, but not Hermes. The dev server time ends with the first bundle, and HMR ends when the client receives the update.
+
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="First release build with an empty cache. The template takes 1.2 s with Rattlepack, 3.2 s with Metro and 1.7 s with Metro + SWC. Expo takes 4.2, 9.9 and 3.1 s. Rocket.Chat takes 18.9 s with Rattlepack and 21.0 s with Metro." width="100%"></a></p>
+
+- **Most of a first build is Babel.** Rattlepack runs the Babel plugins of Expo and Rocket.Chat, so an empty cache gains less there.
+- **Metro + SWC is faster for Expo with an empty cache** and uses less memory. It leaves out React Compiler, which the app turns on. It cannot build Rocket.Chat.
+- **The first save in a dev session takes longer** with Rattlepack for Expo (138 ms, Metro 106 ms) and Rocket.Chat (244 ms, Metro 219 ms). The chart at the top and the table show later saves.
+
+<details>
+<summary>All times</summary>
 
 | App and task | Rattlepack | Metro | Metro + SWC |
 |---|---:|---:|---:|
@@ -98,13 +96,24 @@ Release builds and the dev server on iOS for the React Native template, Expo’s
 | Rocket.Chat · dev server start, warm cache | **800 ms** | 4,443 ms | – |
 | Rocket.Chat · save to HMR update | **106 ms** | 230 ms | – |
 
-Medians of five rounds with the current `main` branch on a shared M1 Max. A release includes the source map and assets, but not Hermes. The dev server row ends with the first bundle, and HMR ends when the client receives the update.
-
-- **Most of a first build is Babel.** Rattlepack runs the Babel plugins of Expo and Rocket.Chat, so an empty cache gains less there.
-- **Metro + SWC is faster for Expo with an empty cache.** It leaves out React Compiler, which the app turns on. It cannot build Rocket.Chat.
-- **The first save in a dev session takes longer** with Rattlepack for Expo (138 ms, Metro 106 ms) and Rocket.Chat (244 ms, Metro 219 ms). The table has the saves after it.
+</details>
 
 [All results, memory and method](https://github.com/ananjaemin/rattlepack/tree/main/bench/apps) · Older runs: [rebuilds](bench/babel-speed.md), [watch mode](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
+
+### Watch rebuilds in a minimal app
+
+Time from saving a file to the minified iOS bundle on disk, including file watching. Each value is the median of 10 runs.
+
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare"><img src="docs/benchmark.svg" alt="Median time from file save to rebuilt bundle. Editing the app entry takes 4.9 ms with Rattlepack, 427 ms with Metro and 3,399 ms with Re.Pack. Importing lodash-es for the first time takes 78 ms, 2,766 ms and 4,702 ms." width="100%"></a></p>
+
+| After saving | Rattlepack | Metro 0.87.2 | Re.Pack 5.5.1 | vs Metro |
+|---|---:|---:|---:|---:|
+| Edit the app entry | **4.9 ms** | 427 ms | 3,399 ms | 87× |
+| First import of lodash-es | **78 ms** | 2,766 ms | 4,702 ms | 35× |
+| Remove that import | **5.3 ms** | 399 ms | 3,688 ms | 75× |
+| Add it back | **51 ms** | 492 ms | 4,501 ms | 9.7× |
+
+Measured on an M1 Max with React Native 0.88.2 and Node 24.22.1. Rattlepack and Metro used three workers, and Re.Pack used its defaults. Initial builds, HMR, Hermes and device refresh are excluded. Metro times varied widely between runs. [All samples and how to reproduce them](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
 
 ### Bundle size
 

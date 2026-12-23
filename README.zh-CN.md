@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="Rattlepack" width="100%"></p>
+<p align="center"><img src="docs/banner.webp" alt="Rattlepack" width="100%"></p>
 
 <p align="center"><b>面向 Apple 芯片的 React Native 构建工具，无需加载 Metro 即可打包和热更新</b></p>
 
@@ -15,7 +15,7 @@
 
 Rattlepack 可以构建 iOS 和 Android 包、提供本地热更新（HMR），并分析 monorepo 的依赖图。模块解析器、依赖图核心和链接器是用 Rattle 编写的原生代码，应用代码由 SWC 并行转换。
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare"><img src="docs/benchmark.svg" alt="从保存文件到重新生成包的耗时中位数。修改应用入口：Rattlepack 4.9 ms，Metro 427 ms，Re.Pack 3,399 ms。首次导入 lodash-es：分别为 78 ms、2,766 ms 和 4,702 ms。" width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="Rattlepack、Metro 和 Metro + SWC 在三个 iOS 应用中的耗时中位数。修改后的发布构建：React Native 模板中 Rattlepack 447 ms，Metro 1,111 ms；Expo 中为 781 ms 和 1,889 ms；Rocket.Chat 中为 1,403 ms 和 3,941 ms。开发服务器启动和 HMR 更新也比 Metro 快。" width="100%"></a></p>
 
 - **快速重新构建。** watch 模式只转换变更的文件并重新链接，添加或删除导入时也是如此。
 - **本地热更新。** 开发服务器通过 WebSocket 发送变更的模块，由 React Refresh 更新可替换的组件。
@@ -66,22 +66,20 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 ## 基准测试
 
-### 最小应用的 watch 重新构建
-
-从保存文件到压缩后的 iOS 包写入磁盘的时间，包括文件监听延迟。每个数值为 10 次运行的中位数。
-
-| 保存的变更 | Rattlepack | Metro 0.87.2 | Re.Pack 5.5.1 | 相比 Metro |
-|---|---:|---:|---:|---:|
-| 修改应用入口 | **4.9 ms** | 427 ms | 3,399 ms | 87× |
-| 首次导入 lodash-es | **78 ms** | 2,766 ms | 4,702 ms | 35× |
-| 删除该导入 | **5.3 ms** | 399 ms | 3,688 ms | 75× |
-| 重新添加 | **51 ms** | 492 ms | 4,501 ms | 9.7× |
-
-测试环境为 M1 Max、React Native 0.88.2 和 Node 24.22.1。Rattlepack 和 Metro 使用 3 个 worker，Re.Pack 使用默认设置。不包括首次构建、HMR、Hermes 和设备刷新。Metro 各次运行的耗时波动较大。 [全部数据与复现方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
-
 ### 真实应用
 
 在 iOS 上测量了 React Native 模板、Expo 默认应用和包含 5,922 个模块的 [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) 的发布构建和开发服务器。Metro + SWC 是使用 [react-native-swc](https://github.com/oblador/react-native-swc) 的 Metro，用来显示仅替换 Babel 的效果。
+
+以上为 0.7.0-alpha.0 之后的 `main` 分支在同时运行其他任务的 M1 Max 上测量 5 次的中位数。该版本尚未发布到 npm。发布构建包含 source map 和资源，不包含 Hermes。开发服务器计时到收到第一个包为止，HMR 计时到客户端收到更新为止。
+
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="无缓存的首次发布构建。模板：Rattlepack 1.2 秒，Metro 3.2 秒，Metro + SWC 1.7 秒。Expo：4.2 秒、9.9 秒和 3.1 秒。Rocket.Chat：Rattlepack 18.9 秒，Metro 21.0 秒。" width="100%"></a></p>
+
+- **首次构建的大部分时间用于 Babel。** Rattlepack 会照常运行 Expo 和 Rocket.Chat 的 Babel 插件，因此无缓存时差距较小。
+- **无缓存构建 Expo 时，Metro + SWC 更快**，内存占用也更低。但它不运行该应用启用的 React Compiler，也无法构建 Rocket.Chat。
+- **启动开发服务器后的第一次保存，Rattlepack 更慢。** Expo 为 138 ms（Metro 为 106 ms），Rocket.Chat 为 244 ms（Metro 为 219 ms）。顶部图表和表格显示的是之后各次保存的结果。
+
+<details>
+<summary>全部耗时</summary>
 
 | 应用和任务 | Rattlepack | Metro | Metro + SWC |
 |---|---:|---:|---:|
@@ -98,13 +96,24 @@ npx rattlepack start index.js --root "$APP" --port 8081
 | Rocket.Chat · 启动开发服务器，有缓存 | **800 ms** | 4,443 ms | – |
 | Rocket.Chat · 保存到 HMR 更新 | **106 ms** | 230 ms | – |
 
-以上为当前 `main` 分支在同时运行其他任务的 M1 Max 上测量 5 次的中位数。发布构建包含 source map 和资源，不包含 Hermes。开发服务器计时到收到第一个包为止，HMR 计时到客户端收到更新为止。
-
-- **首次构建的大部分时间用于 Babel。** Rattlepack 会照常运行 Expo 和 Rocket.Chat 的 Babel 插件，因此无缓存时差距较小。
-- **无缓存构建 Expo 时，Metro + SWC 更快。** 但它不运行该应用启用的 React Compiler，也无法构建 Rocket.Chat。
-- **启动开发服务器后的第一次保存，Rattlepack 更慢。** Expo 为 138 ms（Metro 为 106 ms），Rocket.Chat 为 244 ms（Metro 为 219 ms）。表中是之后各次保存的结果。
+</details>
 
 [全部结果、内存和测量方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/apps) · 以前的测量：[重新构建](bench/babel-speed.md)、[watch 模式](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch)
+
+### 最小应用的 watch 重新构建
+
+从保存文件到压缩后的 iOS 包写入磁盘的时间，包括文件监听延迟。每个数值为 10 次运行的中位数。
+
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare"><img src="docs/benchmark.svg" alt="从保存文件到重新生成包的耗时中位数。修改应用入口：Rattlepack 4.9 ms，Metro 427 ms，Re.Pack 3,399 ms。首次导入 lodash-es：分别为 78 ms、2,766 ms 和 4,702 ms。" width="100%"></a></p>
+
+| 保存的变更 | Rattlepack | Metro 0.87.2 | Re.Pack 5.5.1 | 相比 Metro |
+|---|---:|---:|---:|---:|
+| 修改应用入口 | **4.9 ms** | 427 ms | 3,399 ms | 87× |
+| 首次导入 lodash-es | **78 ms** | 2,766 ms | 4,702 ms | 35× |
+| 删除该导入 | **5.3 ms** | 399 ms | 3,688 ms | 75× |
+| 重新添加 | **51 ms** | 492 ms | 4,501 ms | 9.7× |
+
+测试环境为 M1 Max、React Native 0.88.2 和 Node 24.22.1。Rattlepack 和 Metro 使用 3 个 worker，Re.Pack 使用默认设置。不包括首次构建、HMR、Hermes 和设备刷新。Metro 各次运行的耗时波动较大。[全部数据与复现方法](https://github.com/ananjaemin/rattlepack/tree/main/bench/watch/compare)
 
 ### 包大小
 

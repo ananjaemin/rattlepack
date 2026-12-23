@@ -4,6 +4,10 @@ Release builds and the dev server of three iOS apps, started with the commands t
 and a debug build use. Each value is the median of five rounds, with the range in
 parentheses. [All samples](results.json) · [Script](run.cjs)
 
+![Release builds after an edit, dev server starts and HMR updates](../../docs/apps.svg)
+
+![Time, CPU time and memory of a first release build](../../docs/first-build.svg)
+
 ### Template
 
 | | Rattlepack | Metro | Metro + SWC |
@@ -96,6 +100,7 @@ discarded 58 measurements: 23 of Metro, 9 of Metro + SWC and 26 of Rattlepack.
 bash bench/apps/prepare.sh /tmp/apps
 node bench/apps/run.cjs /tmp/apps 5 results.json
 node bench/apps/summary.cjs results.json
+node bench/apps/charts.cjs # docs/apps.svg and docs/first-build.svg, from bench/apps/results.json
 ```
 
 `prepare.sh` downloads the apps and their packages. They run their own code while building.

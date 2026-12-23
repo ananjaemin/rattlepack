@@ -45,17 +45,22 @@ function report(samples) {
   return lines.join('\n').trim();
 }
 
-// The three medians of a row in the READMEs, with the lowest one in bold.
-function cells(samples, app, row) {
-  const medians = Object.keys(tools).map((tool) => {
+// The median of each tool, or null where it cannot build the app.
+function medians(samples, app, row) {
+  return Object.keys(tools).map((tool) => {
     const all = values(samples, app, tool, row);
     return all.length ? median(all) : null;
   });
-  const best = Math.min(...medians.filter((value) => value !== null));
-  return medians
+}
+
+// The three medians of a row in the READMEs, with the lowest one in bold.
+function cells(samples, app, row) {
+  const all = medians(samples, app, row);
+  const best = Math.min(...all.filter((value) => value !== null));
+  return all
     .map((value) => (value === null ? '–' : value === best ? `**${format(value)} ms**` : `${format(value)} ms`))
     .join(' | ');
 }
 
-module.exports = { report, cells };
+module.exports = { report, cells, medians, format, tools, apps };
 if (require.main === module) console.log(report(JSON.parse(fs.readFileSync(process.argv[2])).samples));

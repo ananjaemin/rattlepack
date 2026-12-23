@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="836" viewBox="0 0 1200 836" role="img" aria-labelledby="title desc">
+  <title id="title">Everyday work in real apps</title>
+  <desc id="desc">Release build after an edit. Template: Rattlepack 447 ms, Metro 1,111 ms, Metro + SWC 994 ms; Expo: Rattlepack 781 ms, Metro 1,889 ms, Metro + SWC 1,859 ms; Rocket.Chat: Rattlepack 1,403 ms, Metro 3,941 ms. Dev server start to first bundle, warm cache. Template: Rattlepack 431 ms, Metro 1,134 ms, Metro + SWC 1,177 ms; Expo: Rattlepack 405 ms, Metro 1,421 ms, Metro + SWC 1,303 ms; Rocket.Chat: Rattlepack 800 ms, Metro 4,443 ms. Save to HMR update, after the first save. Template: Rattlepack 4.2 ms, Metro 111 ms, Metro + SWC 105 ms; Expo: Rattlepack 25.9 ms, Metro 102 ms, Metro + SWC 92 ms; Rocket.Chat: Rattlepack 106 ms, Metro 230 ms.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".3"><stop stop-color="#0c1222"/><stop offset="1" stop-color="#102b34"/></linearGradient>
+    <linearGradient id="mint"><stop stop-color="#42e5b8"/><stop offset="1" stop-color="#9dfad8"/></linearGradient>
+  </defs>
+  <rect width="1200" height="836" rx="24" fill="url(#bg)"/>
+  <g font-family="Inter,Helvetica Neue,Arial,sans-serif">
+    <text x="62" y="74" font-size="36" font-weight="700" fill="#f2fbff" text-anchor="start">Everyday work in real apps</text>
+    <text x="62" y="110" font-size="22" font-weight="400" fill="#abbdcd" text-anchor="start">Median on iOS, lower is better, bars scaled per app. Green is the gain over Metro.</text>
+    <rect x="700" y="54" width="20" height="20" rx="5" fill="#42e5b8"/>
+    <text x="729" y="71" font-size="21" font-weight="700" fill="#f2fbff" text-anchor="start">Rattlepack</text>
+    <rect x="868" y="54" width="20" height="20" rx="5" fill="#7089a1"/>
+    <text x="897" y="71" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Metro</text>
+    <rect x="981" y="54" width="20" height="20" rx="5" fill="#40566b"/>
+    <text x="1010" y="71" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Metro + SWC</text>
+    <path stroke="#2a4654" d="M62 140H1138"/>
+    <text x="62" y="176" font-size="24" font-weight="600" fill="#f2fbff" text-anchor="start">Release build after an edit</text>
+    <text x="62" y="216" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Template</text>
+    <text x="390" y="216" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">2.5×</text>
+    <rect x="62" y="230" width="90" height="22" rx="5" fill="url(#mint)"/>
+    <text x="163" y="248" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">447 ms</text>
+    <rect x="62" y="262" width="224" height="22" rx="5" fill="#7089a1"/>
+    <text x="297" y="280" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,111 ms</text>
+    <rect x="62" y="294" width="200" height="22" rx="5" fill="#40566b"/>
+    <text x="273" y="312" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">994 ms</text>
+    <text x="436" y="216" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Expo</text>
+    <text x="764" y="216" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">2.4×</text>
+    <rect x="436" y="230" width="93" height="22" rx="5" fill="url(#mint)"/>
+    <text x="540" y="248" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">781 ms</text>
+    <rect x="436" y="262" width="224" height="22" rx="5" fill="#7089a1"/>
+    <text x="671" y="280" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,889 ms</text>
+    <rect x="436" y="294" width="220" height="22" rx="5" fill="#40566b"/>
+    <text x="667" y="312" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,859 ms</text>
+    <text x="810" y="216" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Rocket.Chat</text>
+    <text x="1138" y="216" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">2.8×</text>
+    <rect x="810" y="230" width="80" height="22" rx="5" fill="url(#mint)"/>
+    <text x="901" y="248" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">1,403 ms</text>
+    <rect x="810" y="262" width="224" height="22" rx="5" fill="#7089a1"/>
+    <text x="1045" y="280" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">3,941 ms</text>
+    <text x="810" y="312" font-size="19" font-weight="400" fill="#abbdcd" text-anchor="start">Metro + SWC cannot build it</text>
+    <path stroke="#2a4654" d="M62 350H1138"/>
+    <text x="62" y="386" font-size="24" font-weight="600" fill="#f2fbff" text-anchor="start">Dev server start to first bundle, warm cache</text>
+    <text x="62" y="426" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Template</text>
+    <text x="390" y="426" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">2.6×</text>
+    <rect x="62" y="440" width="82" height="22" rx="5" fill="url(#mint)"/>
+    <text x="155" y="458" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">431 ms</text>
+    <rect x="62" y="472" width="216" height="22" rx="5" fill="#7089a1"/>
+    <text x="289" y="490" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,134 ms</text>
+    <rect x="62" y="504" width="224" height="22" rx="5" fill="#40566b"/>
+    <text x="297" y="522" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,177 ms</text>
+    <text x="436" y="426" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Expo</text>
+    <text x="764" y="426" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">3.5×</text>
+    <rect x="436" y="440" width="64" height="22" rx="5" fill="url(#mint)"/>
+    <text x="511" y="458" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">405 ms</text>
+    <rect x="436" y="472" width="224" height="22" rx="5" fill="#7089a1"/>
+    <text x="671" y="490" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,421 ms</text>
+    <rect x="436" y="504" width="205" height="22" rx="5" fill="#40566b"/>
+    <text x="652" y="522" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,303 ms</text>
+    <text x="810" y="426" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Rocket.Chat</text>
+    <text x="1138" y="426" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">5.6×</text>
+    <rect x="810" y="440" width="40" height="22" rx="5" fill="url(#mint)"/>
+    <text x="861" y="458" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">800 ms</text>
+    <rect x="810" y="472" width="224" height="22" rx="5" fill="#7089a1"/>
+    <text x="1045" y="490" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">4,443 ms</text>
+    <text x="810" y="522" font-size="19" font-weight="400" fill="#abbdcd" text-anchor="start">Metro + SWC cannot build it</text>
+    <path stroke="#2a4654" d="M62 560H1138"/>
+    <text x="62" y="596" font-size="24" font-weight="600" fill="#f2fbff" text-anchor="start">Save to HMR update, after the first save</text>
+    <text x="62" y="636" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Template</text>
+    <text x="390" y="636" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">27×</text>
+    <rect x="62" y="650" width="8" height="22" rx="4" fill="url(#mint)"/>
+    <text x="81" y="668" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">4.2 ms</text>
+    <rect x="62" y="682" width="224" height="22" rx="5" fill="#7089a1"/>
+    <text x="297" y="700" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">111 ms</text>
+    <rect x="62" y="714" width="212" height="22" rx="5" fill="#40566b"/>
+    <text x="285" y="732" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">105 ms</text>
+    <text x="436" y="636" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Expo</text>
+    <text x="764" y="636" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">3.9×</text>
+    <rect x="436" y="650" width="57" height="22" rx="5" fill="url(#mint)"/>
+    <text x="504" y="668" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">25.9 ms</text>
+    <rect x="436" y="682" width="224" height="22" rx="5" fill="#7089a1"/>
+    <text x="671" y="700" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">102 ms</text>
+    <rect x="436" y="714" width="202" height="22" rx="5" fill="#40566b"/>
+    <text x="649" y="732" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">92 ms</text>
+    <text x="810" y="636" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Rocket.Chat</text>
+    <text x="1138" y="636" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">2.2×</text>
+    <rect x="810" y="650" width="104" height="22" rx="5" fill="url(#mint)"/>
+    <text x="925" y="668" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">106 ms</text>
+    <rect x="810" y="682" width="224" height="22" rx="5" fill="#7089a1"/>
+    <text x="1045" y="700" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">230 ms</text>
+    <text x="810" y="732" font-size="19" font-weight="400" fill="#abbdcd" text-anchor="start">Metro + SWC cannot build it</text>
+    <text x="62" y="802" font-size="19" font-weight="400" fill="#abbdcd" text-anchor="start">Five rounds on an Apple M1 Max, Rattlepack at 9d5cab8. Metro + SWC is Metro with react-native-swc.</text>
+  </g>
+</svg>

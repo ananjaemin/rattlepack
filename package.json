@@ -74,6 +74,7 @@
     "transform-lock.json",
     "docs/*.md",
     "docs/*.svg",
+    "docs/*.webp",
     "CHANGELOG.md",
     "README*.md"
   ],
