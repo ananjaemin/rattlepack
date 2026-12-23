@@ -8,8 +8,11 @@ ordered and have no dates. Each one ships when its exit check passes.
 Builds are fast and the output is measured. The React Native 0.89.1 template runs
 on an iOS simulator and an Android emulator through the usual CLI, Xcode and
 Gradle commands, and its release build runs on an Android phone. The
-dev server also runs a small app with Reanimated. No larger app and no iPhone has
-been checked.
+dev server also runs a small app with Reanimated.
+
+Expo's default app runs in both places too, and so does Rocket.Chat, a chat app of
+5,800 modules. Its release build passes most of its own Android tests on an emulator.
+No iPhone has been checked.
 
 The default engine could also produce a wrong bundle without any warning. The
 three cases we reproduced are fixed, and 0.6 covers the remaining causes before
@@ -110,8 +113,10 @@ breakpoints and readable errors, without a fallback to Metro.
 
 ## 0.8 · Real apps and Expo
 
-- [ ] Run Rocket.Chat on both platforms: login, navigation, gestures,
-  notifications. We already build its bundles.
+- [x] Run Rocket.Chat on both platforms: login, navigation, messages and settings,
+  and its own end-to-end tests on Android. See [what passed](docs/compatibility.md#rocketchat).
+- [ ] Check its push notifications, and touch on iOS. Push needs a Firebase and an
+  Apple account. The iOS check sends commands to the app instead of tapping.
 - [x] Support `require.context`, which Expo Router finds its routes with.
 - [x] Support what else Expo projects need in `bundle`: `EXPO_PUBLIC_*` variables,
   Expo's Babel preset and its virtual modules. See [Expo apps](docs/expo.md).

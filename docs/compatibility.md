@@ -66,3 +66,49 @@ The others work with the default engine, which does not read it.
 Zod 4 uses `export * as`. React Native's Babel preset does not compile that, so with
 Metro or `--babel` the app needs `@babel/plugin-transform-export-namespace-from`. The default
 engine needs nothing.
+
+## Rocket.Chat
+
+[Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) is a chat app of about
+5,800 modules. We built version 4.80.0 (commit `69a5449`) with Rattlepack and ran it
+against a local server, version 8.9.3. Its app code was not changed.
+
+It needs `--worklets` and this `rattlepack.json`:
+
+```json
+{
+  "expo": false,
+  "alias": { "storybook": false, "@storybook": false },
+  "sourceExts": ["mock.ts", "js", "jsx", "json", "ts", "tsx", "mjs"],
+  "polyfills": ["expo/virtual/streams.js"]
+}
+```
+
+### Android
+
+The app has 76 end-to-end tests for Android. With its release build on an emulator, 65 of
+them have passed, over several runs: some failed until we added the users and rooms they
+expect to the server. We only changed the server address in the test helpers. The tests
+cover login, deep links, rooms, threads, search, attachments, teams, screen lock and
+messages sent and received while offline.
+
+| Tests that did not pass | Reason |
+|---|---|
+| Encrypted rooms | Read receipts need a paid server license. It stops at the same step with Metro. |
+| Custom categories (2) | Needs a paid server license |
+| Button kit, polls | Need apps installed on the server |
+| CAS login, client certificate | Need a login service or a certificate that we did not set up |
+| Jump to a message | Needs a room with exactly the expected messages |
+| Connect to a workspace | Uses an AI agent, which we did not run |
+| SAML login, share extension | The app's authors skip them on Android |
+
+### iOS
+
+The release build ran on a simulator. Login, the room list, formatted messages that
+arrive live, four settings screens and the dark theme work, and the session is kept
+after a relaunch. We sent commands to the app instead of tapping, so touch was not checked.
+
+In a debug build, adding a file with its import, editing it and removing it again
+updated the settings screen without a reload.
+
+Push notifications were not checked, and neither was a phone.
