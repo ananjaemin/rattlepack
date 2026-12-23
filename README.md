@@ -178,7 +178,7 @@ The last command assumes a `packages` directory next to the app. The graph comes
 
 - The React Native 0.89.1 template was checked on an iOS simulator and an Android emulator: release rendering, and component state after an HMR update. The release build was also launched on an Android phone. No iPhone has been checked.
 - The dev server ignores your project’s Babel configuration unless you [pass `--babel`](docs/hot.md#babel-and-worklets).
-- [Expo apps](docs/expo.md) work with `start` and `bundle`. Their release builds still use Expo's bundler.
+- [Expo apps](docs/expo.md) work in debug and release builds, without Expo Go, `expo-dev-client` and EAS Update.
 - Custom Metro serializers are not supported.
 - [Setup](scripts/setup.sh) downloads a community Rattle compiler and runtime and checks their SHA-256 digests. The native binary is built with `--unproved`, so it carries no formal guarantee.
 - Use Rattlepack only with projects you trust. Builds and HMR run project code.

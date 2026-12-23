@@ -58,6 +58,8 @@
     "rattle-darwin",
     "metro.cjs",
     "commands.cjs",
+    "native.cjs",
+    "app.plugin.js",
     "src/*.rt",
     "bundle/*.cjs",
     "graph/*.cjs",

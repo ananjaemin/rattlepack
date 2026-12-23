@@ -6,9 +6,12 @@
 #   run.sh android          uses the device in ANDROID_SERIAL, or the only one
 #   run.sh android-build APK [ABI]   only builds the release, for x86_64 or ABI
 #   run.sh android-release APK    only runs it, on any system with adb
+#
+# With CHECK_APP=expo it runs Expo's default template instead.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 repo=$PWD
+kind=${CHECK_APP:-react-native}
 target=${1-} apk=${2-} abi=${3-x86_64}
 port=8081
 case $target in
@@ -25,7 +28,8 @@ if [[ ${CHECK_OUT-} ]]; then mkdir -p "$CHECK_OUT"; out=$(cd "$CHECK_OUT" && pwd
 app="$work/package/template"
 log="$work/device.log"
 udid= server= stream= built=()
-if [[ $target == ios ]]; then id=org.reactjs.native.example.HelloWorld; else id=com.helloworld; fi
+if [[ $kind == expo ]]; then id=com.rattlepack.check
+elif [[ $target == ios ]]; then id=org.reactjs.native.example.HelloWorld; else id=com.helloworld; fi
 
 cleanup() {
   status=$?
@@ -52,7 +56,14 @@ screenshot() {
   else adb exec-out screencap -p > "$1"; fi
 }
 
+link() {
+  npm install --ignore-scripts --no-audit --no-fund
+  ln -s "$repo" node_modules/rattlepack
+  export RATTLEPACK_CACHE_DIR="$work/cache"
+}
+
 template() {
+  if [[ $kind == expo ]]; then expo_template; return; fi
   archive=$(cd "$work" && npm pack --silent @react-native-community/template@0.89.1)
   tar -xzf "$work/$archive" -C "$work"
   cp scripts/device/index.js scripts/device/Label.js "$app/"
@@ -67,9 +78,32 @@ template() {
   # shellcheck disable=SC2016
   echo 'export CLI_PATH="$PROJECT_DIR/../node_modules/react-native/cli.js"' >> "$app/ios/.xcode.env"
   cd "$app"
-  npm install --ignore-scripts --no-audit --no-fund
-  ln -s "$repo" node_modules/rattlepack
-  export RATTLEPACK_CACHE_DIR="$work/cache"
+  link
+}
+
+expo_template() {
+  archive=$(cd "$work" && npm pack --silent expo-template-default@58.0.41)
+  app="$work/package"
+  tar -xzf "$work/$archive" -C "$work"
+  cp scripts/device/Label.js "$app/"
+  # Our routes show the template's screens.
+  mv "$app/src/app/index.tsx" "$app/src/components/home.tsx"
+  mv "$app/src/app/explore.tsx" "$app/src/components/explore.tsx"
+  cp scripts/device/expo/*.js "$app/src/app/"
+  echo EXPO_PUBLIC_CHECK=env > "$app/.env"
+  cd "$app"
+  # The setup from docs/expo.md.
+  node -e '
+    const fs = require("node:fs");
+    const {expo} = JSON.parse(fs.readFileSync("app.json","utf8"));
+    Object.assign(expo,{name:"check",slug:"check"});
+    expo.ios = {...expo.ios,bundleIdentifier:process.argv[1]};
+    expo.android = {...expo.android,package:process.argv[1]};
+    expo.plugins.push("rattlepack");
+    fs.writeFileSync("app.json",JSON.stringify({expo}));' "$id"
+  link
+  export EXPO_NO_TELEMETRY=1
+  CI=1 node_modules/.bin/expo prebuild --no-install --platform "${target%%-*}"
 }
 
 cli() { node node_modules/react-native/cli.js "$@"; }
@@ -116,7 +150,15 @@ expect() {
 }
 
 run() {
-  if [[ $target == ios ]]; then
+  if [[ $kind == expo && $target == ios ]]; then
+    (cd ios && xcodebuild -quiet -workspace check.xcworkspace -scheme check -configuration "$1" -destination "id=$udid" \
+      -derivedDataPath "$work/derived" ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO)
+    xcrun simctl install "$udid" "$work/derived/Build/Products/$1-iphonesimulator/check.app"
+  elif [[ $kind == expo ]]; then
+    variant=$(tr '[:lower:]' '[:upper:]' <<< "${1:0:1}")${1:1}
+    (cd android && ./gradlew ":app:install$variant" -PreactNativeArchitectures="$(adb shell getprop ro.product.cpu.abi)" --console=plain)
+    adb reverse tcp:$port tcp:$port
+  elif [[ $target == ios ]]; then
     cli run-ios --udid "$udid" --mode "$1" --no-packager --port $port \
       --extra-params "ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO"
     # On a slow Mac the CLI can miss the simulator in Xcode's list of devices. It
@@ -130,14 +172,19 @@ run() {
 # Replace the file in one step, as editors do.
 label() { sed "$1" Label.js > Label.next && mv Label.next Label.js; }
 
-release() {
+ready() {
   launch
-  expect 'ready release'
+  if [[ $kind == expo ]]; then
+    expect "ready $1 env"
+    expect explore
+  else expect "ready $1"; fi
 }
 
 development() {
   # Not through cli, which would make this the process of a subshell.
-  node node_modules/react-native/cli.js start --port $port > "$work/server.log" 2>&1 &
+  start=(node_modules/react-native/cli.js start)
+  [[ $kind != expo ]] || start=(node_modules/rattlepack/hot/cli.cjs)
+  node "${start[@]}" --port $port > "$work/server.log" 2>&1 &
   server=$!
   for ((i=0; i<30; i++)); do
     if curl -fs "localhost:$port/status" >/dev/null; then break; fi
@@ -145,8 +192,7 @@ development() {
   done
   kill -0 "$server" 2>/dev/null || { cat "$work/server.log" >&2; return 1; }
   run "$1"
-  launch
-  expect 'ready dev'
+  ready dev
   state=$(sed -n 's/.*\[check\] label one \([0-9]*\).*/\1/p' "$log" | tail -1)
   [[ $state ]] || { echo "The app logged no state" >&2; return 1; }
   label 's/label one/label two/'
@@ -167,15 +213,17 @@ case $target in
   ios)
     template
     # The CocoaPods that is installed, not the one from the Gemfile.
-    rm Gemfile
+    rm -f Gemfile
     (cd ios && LANG=en_US.UTF-8 pod install)
-    # run-ios only finds what it built in Xcode's own folder. Remove that later,
-    # and the one the project gets when it is read without its workspace.
-    for source in '-workspace HelloWorld.xcworkspace' '-project HelloWorld.xcodeproj'; do
-      # shellcheck disable=SC2086
-      built+=("$(cd ios && xcodebuild $source -scheme HelloWorld -showBuildSettings 2>/dev/null |
-        sed -n 's/^ *BUILD_DIR = \(.*\/DerivedData\/HelloWorld-[a-z]*\)\/Build\/Products$/\1/p' | head -1)")
-    done
+    if [[ $kind != expo ]]; then
+      # run-ios only finds what it built in Xcode's own folder. Remove that later,
+      # and the one the project gets when it is read without its workspace.
+      for source in '-workspace HelloWorld.xcworkspace' '-project HelloWorld.xcodeproj'; do
+        # shellcheck disable=SC2086
+        built+=("$(cd ios && xcodebuild $source -scheme HelloWorld -showBuildSettings 2>/dev/null |
+          sed -n 's/^ *BUILD_DIR = \(.*\/DerivedData\/HelloWorld-[a-z]*\)\/Build\/Products$/\1/p' | head -1)")
+      done
+    fi
     udid=$(xcrun simctl create rattlepack-check "$(xcrun simctl list -j devicetypes runtimes | node -e '
       const {devicetypes,runtimes} = JSON.parse(require("node:fs").readFileSync(0,"utf8"));
       const {supportedDeviceTypes} = runtimes.filter(({platform,isAvailable})=>platform==="iOS" && isAvailable).at(-1);
@@ -183,13 +231,13 @@ case $target in
       console.log(devicetypes.find(({identifier,productFamily})=>productFamily==="iPhone" && known.has(identifier)).identifier);')")
     xcrun simctl bootstatus "$udid" -b >/dev/null
     run Release
-    release
+    ready release
     development Debug ;;
   android)
     adb get-state >/dev/null
     template
     run release
-    release
+    ready release
     development debug ;;
   android-build)
     template
@@ -198,6 +246,6 @@ case $target in
     cp app/build/outputs/apk/release/app-release.apk "$apk" ;;
   android-release)
     adb install -r "$apk"
-    release ;;
+    ready release ;;
 esac
 echo "Passed: $target"

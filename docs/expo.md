@@ -1,8 +1,10 @@
 # Expo apps
 
 Rattlepack bundles Expo apps, including Expo Router, and serves them to debug
-builds with Fast Refresh. It needs Expo SDK 58 or newer. Release builds made by
-Xcode, Gradle or `expo run:*` still use Expo's own bundler.
+builds with Fast Refresh. It needs Expo SDK 58 or newer, and native projects made by
+`expo prebuild` or kept in your repository.
+
+## Development
 
 ```sh
 npx rattlepack start
@@ -10,13 +12,45 @@ npx expo run:ios --no-bundler
 ```
 
 The first command serves the app on port 8081, where a debug build looks for it.
-The second builds and starts the app without Expo's own server.
+The second builds and starts the app without Expo's own server. This needs no setup.
+
+## Release builds
+
+Xcode and Gradle ask Expo's CLI for the release bundle. Add the config plugin to
+`app.json` to have them ask Rattlepack:
+
+```json
+{"expo": {"plugins": ["rattlepack"]}}
+```
+
+Then run `npx expo prebuild`, with or without `--clean`, and build as usual. The
+plugin changes one setting in each native project. If you maintain them yourself,
+set these instead:
+
+```sh
+# ios/.xcode.env
+export CLI_PATH="$PROJECT_DIR/../node_modules/rattlepack/native.cjs"
+```
+
+```groovy
+// android/app/build.gradle, in the react block
+cliFile = file("../../node_modules/rattlepack/native.cjs")
+```
+
+A flag that Rattlepack does not support stops the build with an error. Hermes
+compilation and source maps stay with React Native's scripts.
+
+`expo run:ios --configuration Release` and `expo run:android --variant release` first
+make a bundle with Expo's own bundler. The app does not use it, but it takes time.
+Build with Xcode or `./gradlew` to avoid that.
+
+You can also make only the bundle:
 
 ```sh
 npx rattlepack bundle --platform ios --out main.jsbundle --assets ios-assets
 ```
 
-Without an entry, both commands start where Expo does: at `main` in `package.json`,
+Without an entry, `start` and `bundle` start where Expo does: at `main` in `package.json`,
 or at `App` in the app root.
 
 An app is an Expo app when its `package.json` depends on `expo`. A React Native app
@@ -45,6 +79,8 @@ installed.
 - CSS is left out, as Expo does for native apps. NativeWind has not been checked.
 - `metro.config.js` is not read. Put aliases and extensions in `rattlepack.json`.
 - Expo Go, development builds with `expo-dev-client`, EAS Update and Expo Web.
+- Android builds on EAS Build. They run on Linux, and Rattlepack installs only on Macs
+  with Apple Silicon.
 - `start` does not generate the types of typed routes.
 
 ## How it is checked
@@ -56,5 +92,8 @@ the same modules, and the same image and font files. The exceptions are listed i
 each bundler's own runtime, and two icons of Expo Router that exist both as `x.png`
 and as `x@1x.png`. We take the first, Expo the second.
 
-The iOS release bundle was also run on a simulator. Android bundles compile with
-Hermes, but have not been run in an app.
+The same app, set up as above, runs on an iOS simulator and an Android emulator for
+every pull request. Both check the release build: the first screen, an image, an
+`EXPO_PUBLIC_*` value and navigation to a second route. On iOS a debug build is then
+edited while it runs, and has to keep its state. Debug builds on Android and phones
+have not been checked.
