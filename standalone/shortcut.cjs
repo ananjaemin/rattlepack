@@ -179,4 +179,8 @@ function shortcut(resolved,source,file,project) {
     platform:{origin:keys.has('inline-platform'),name:keys.has('expo-minify-platform-select')},
   };
 }
-module.exports = {shortcut};
+
+// A guess, without the configuration, at whether Babel has to run for a file.
+// It only decides which worker gets the file.
+const likely = (source,file)=>!/[/\\]node_modules[/\\]/.test(file) || worklets.test(source);
+module.exports = {shortcut,likely};

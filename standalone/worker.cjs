@@ -3,7 +3,7 @@ const {hash} = require('node:crypto');
 const {parentPort,workerData:options} = require('node:worker_threads');
 const {esm}=require('./esm.cjs');
 const {compactDefault} = require('./simple.cjs');
-const {compile,wrap,importModes} = require('../transform/engine.cjs');
+const {compile,wrap} = require('../transform/engine.cjs');
 const {quote,separate,untag} = require('./dual.cjs');
 const {at,check} = require('../transform/calls.cjs');
 const {section} = require('../bundle/sources.cjs');
@@ -37,6 +37,12 @@ function reduced(babel,source,file) {
   } catch { return null; }
 }
 
+// A file that never says `require` imports every module it asks for, apart from
+// the ones that the compiler adds. Neither parser has to look at it then.
+const unclear = /\brequire\b|\\[ux]|\bcodegenNative|@swc\/helpers|\/jsx-(?:dev-)?runtime|flow-enums-runtime/;
+const added = /^@swc\/helpers\/|\/jsx-(?:dev-)?runtime$|^flow-enums-runtime$/;
+const imported = {get:name=>added.test(name) ? undefined : 'import'};
+
 function vendor(source,file,options,separated=false) {
   if (/\bimport\s*\([^)]*[`+]/.test(source)) source = quote(source,file);
   const {transformVendor} = require('./vendor.cjs');
@@ -44,15 +50,9 @@ function vendor(source,file,options,separated=false) {
   check(code,source,file);
   const modes = new Map();
   if (/\b(import|export)\b/.test(source)) {
-    // Plain ESM dependencies only need static module metadata. Keep the
-    // scope-aware path for mixed CommonJS and nonstandard syntax.
-    if (/\.[cm]?js$/.test(file) && !/\brequire\b|\\u|@flow\b/.test(source)) {
-      const metadata = importModes(source,file);
-      if (metadata && options.minify && options.compact && !sourcemap) {
-        const simple = compactDefault(code,metadata);
-        if (simple) return simple;
-      }
-      if (metadata) return wrap(code,metadata,sourcemap,false,options.compact);
+    if (!unclear.test(source)) {
+      const simple = options.minify && options.compact && !sourcemap && compactDefault(code,imported);
+      return simple || wrap(code,imported,sourcemap,false,options.compact);
     }
     // Flow declarations may not be representable in the TypeScript AST.
     const {extract} = require('../graph/extract.cjs');
