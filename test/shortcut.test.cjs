@@ -104,11 +104,18 @@ test('React Refresh runs in every app file',t=>{
 });
 
 test('class fields without a value stay out, as in Babel',()=>{
-  const vendor = (source,file='/app/a.ts') => transformVendor(source,file,{dev:false,platform:'ios',plain:{platform:{}}}).code;
+  const vendor = (source,file='/app/a.ts',minify=false) =>
+    transformVendor(source,file,{dev:false,minify,platform:'ios',plain:{platform:{}}}).code;
   const fields = vendor("class A {\n  plain;\n  '';\n  [KEY]: string;\n  static shared;\n  kept = 1;\n  #own;\n  read() { return this.#own; }\n}\nnew A();");
   assert.doesNotMatch(fields,/plain|KEY|shared|""/);
   assert.match(fields,/kept/);
   assert.match(fields,/#own|_own/);
+  // One name for each, because any of them alone makes the difference.
+  for (const field of ['plain',"'plain'",'[plain]','static plain','other = 1;\n  plain']) {
+    const small = vendor('export class A {\n  '+field+';\n  kept = 1;\n}','/app/a.js',true);
+    assert.doesNotMatch(small,/plain/,field);
+    assert.match(small,/kept/);
+  }
   assert.doesNotMatch(vendor('class A {\n  plain\n  other = 2\n}\nnew A();','/app/a.js'),/plain/);
 });
 
