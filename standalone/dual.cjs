@@ -1,6 +1,7 @@
 'use strict';
 const {encode,decode} = require('@jridgewell/sourcemap-codec');
 const {weakCall} = require('../transform/calls.cjs');
+const {parseFlow} = require('../transform/flow.cjs');
 
 // SWC turns imports into require calls, so one specifier used both ways would
 // end up as a single dependency. Tag the import side until the slots are
@@ -40,7 +41,7 @@ function references(root) {
 
 function parse(source,file) {
   if (!/\.[cm]?tsx?$/.test(file))
-    return require('hermes-parser').parse(source,{sourceFilename:file,babel:true,flow:'all'});
+    return parseFlow(source,file);
   const plugins = ['typescript','decorators-legacy'];
   if (/x$/.test(file)) plugins.push('jsx');
   return require('@babel/parser').parse(source,{sourceType:'unambiguous',plugins});

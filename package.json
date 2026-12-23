@@ -34,7 +34,7 @@
     "@jridgewell/sourcemap-codec": "1.6.0",
     "@swc/core": "1.16.32",
     "@swc/helpers": "0.5.24",
-    "hermes-parser": "0.37.0",
+    "flow-parser": "0.348.0",
     "image-size": "2.4.0",
     "oxc-parser": "0.163.0",
     "ws": "8.23.4"

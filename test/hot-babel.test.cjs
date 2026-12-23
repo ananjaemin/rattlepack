@@ -84,10 +84,10 @@ test('the dev server runs the Babel config on the first build and on every edit'
   const app = path.join(root,'app.js');
   [message] = await save({'app.js':'\nexports.text = ((;'});
   assert.equal(message.type,'error');
-  assert.ok(message.message.startsWith('SyntaxError: '+app+': invalid expression (2:17)'),message.message);
+  assert.ok(message.message.startsWith('SyntaxError: '+app+': Unexpected token `;` (2:17)'),message.message);
   // A changed config takes the full build, which reports errors the same way.
   [message] = await save({'babel.config.js':config('.'),'app.js':'\n\nexports.text = ((;'});
-  assert.ok(message.message.startsWith('SyntaxError: '+app+': invalid expression (3:17)'),message.message);
+  assert.ok(message.message.startsWith('SyntaxError: '+app+': Unexpected token `;` (3:17)'),message.message);
   [message] = await save({'app.js':'exports.text = "fixed " + TARGET'});
   assert.equal(message.type,'update');
   assert.match(message.modules[0][1],/fixed .*two\./);

@@ -3,6 +3,7 @@ const swc = require('@swc/core');
 const {expand} = require('./codegen.cjs');
 const {joinAttributes} = require('../transform/attributes.cjs');
 const {inlinePlatform} = require('../transform/platform.cjs');
+const {parseFlow} = require('../transform/flow.cjs');
 const {es2018,es2020,assumptions,commonjs,compress} = require('../transform/target.cjs');
 
 function lowerEnums(ast) {
@@ -30,7 +31,7 @@ const erased = node=>node.type==='ImportDeclaration' && node.specifiers.length>0
 
 function eraseTypeImports(source,filename) {
   if (!typed.test(source)) return source;
-  const {program} = require('hermes-parser').parse(source,{sourceFilename:filename,flow:'all',babel:true});
+  const {program} = parseFlow(source,filename);
   for (const node of program.body.filter(erased)) {
     const blank = source.slice(node.start,node.end).replace(/[^\r\n]/g,' ');
     source = source.slice(0,node.start)+blank+source.slice(node.end);
@@ -42,7 +43,7 @@ function eraseTypeImports(source,filename) {
 function dropFields(source,filename) {
   const ts = /\.tsx?$/.test(filename);
   const program = ts ? require('oxc-parser').parseSync(filename,source,{lang:filename.endsWith('x') ? 'tsx' : 'ts'}).program :
-    require('hermes-parser').parse(source,{sourceFilename:filename,flow:'all',babel:true}).program;
+    parseFlow(source,filename).program;
   const visit = node=>{
     if (/^(?:ClassProperty|PropertyDefinition)$/.test(node.type) && !node.value && !node.decorators?.length && node.key.type!=='PrivateIdentifier') {
       source = source.slice(0,node.start)+';'+source.slice(node.start+1,node.end).replace(/[^\r\n]/g,' ')+source.slice(node.end);
@@ -73,7 +74,7 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform,
       assumptions:plain && !plain.looseFields ? undefined : assumptions,
       parser:ts ? {syntax:'typescript',tsx:filename.endsWith('.tsx')} :
         // Babel only reads f<T>(x) as Flow in Expo's files with the pragma. Types
-        // that need none go through the Hermes parser below.
+        // that need none go through the Flow parser below.
         plain && !plain.flow ? {syntax:'ecmascript',jsx:true} : {syntax:'flow',all:true,jsx:true},
       externalHelpers:!dev && !filename.includes('/@swc/helpers/'),
       // Flow only erases imports marked as types. An unused value import still
@@ -90,13 +91,13 @@ function transformVendor(source,filename,{dev,minify,sourcemap,codegen,platform,
   try { if (!ast) result = swc.transformSync(ts ? source : eraseTypeImports(source,filename),opts); }
   catch (error) {
     if (ts) throw error;
-    // Hermes lowers Flow component/hook declarations to ordinary functions.
-    ast = require('hermes-parser').parse(source,{sourceFilename:filename,flow:'all',babel:true});
+    // The parser lowers Flow component/hook declarations to ordinary functions.
+    ast = parseFlow(source,filename);
   }
   if (ast) {
     lowerEnums(ast);
     if (!ts) ast.program.body = ast.program.body.filter(node=>!erased(node));
-    // Hermes accepts literal '>' and '}' in JSX text. SWC needs entities.
+    // Flow accepts literal '>' and '}' in JSX text. SWC needs entities.
     require('@babel/types').traverseFast(ast,node=>{
       if (node.type==='JSXText' && /[>}]/.test(node.value)) {
         const raw = node.extra?.raw ?? node.value.replaceAll('&','&amp;');

@@ -7,6 +7,7 @@ const {es2020,commonjs,compress} = require('../transform/target.cjs');
 const {TAG,references,text} = require('./dual.cjs');
 const {check} = require('../transform/calls.cjs');
 const {inlinePlatform} = require('../transform/platform.cjs');
+const {parseFlow} = require('../transform/flow.cjs');
 const {shortcut} = require('./shortcut.cjs');
 
 // The plugin has to match the runtime that React Native loads.
@@ -68,7 +69,7 @@ function reduce(source,filename,options) {
 const DOM = "DOM components ('use dom') are not supported";
 function parse(babel,source,filename,config,{expo}) {
   if (/\.[cm]?tsx?$/.test(filename) || expo && !source.includes(' @flow')) return babel.parseSync(source,config);
-  return require('hermes-parser').parse(source,{sourceFilename:filename,babel:true,flow:'all'});
+  return parseFlow(source,filename);
 }
 
 function transform(source,filename,options) {
