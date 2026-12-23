@@ -55,6 +55,12 @@ such as the packages of a monorepo. `--watch-folder` adds more.
 
 Modules that run before the entry, in order. `--polyfill` adds more after them.
 
+## inlineRem
+
+How many pixels a `rem` is in an app with [NativeWind](nativewind.md), or `false` to
+decide while the app runs. The default is 14, as in NativeWind. Set it here if you pass
+`inlineRem` to `withNativeWind`.
+
 ## expo
 
 Whether to build as an [Expo app](expo.md). The default is `true` when `package.json`

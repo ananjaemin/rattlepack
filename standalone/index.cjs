@@ -9,6 +9,7 @@ const {openCache} = require('./cache.cjs');
 const {prelude} = require('./runtime.cjs');
 const expoApp = require('./expo.cjs');
 const {contextModule} = require('./context.cjs');
+const nativewind = require('./nativewind.cjs');
 const {link} = require('../bundle/link.cjs');
 const {packageDir} = require('../bundle/packages.cjs');
 const {sourceFiles,contents} = require('../bundle/sources.cjs');
@@ -110,7 +111,7 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
       }
       line += code.split('\n').length;
     }
-    if (capture) deps.set(file,{path:file,output:[{data:{rattle:output.local,code:output.code}}],
+    if (capture) deps.set(file,{path:file,output:[{data:{rattle:output.local,styles:output.styles,code:output.code}}],
       dependencies:new Map(mod.dependencies.map(edge=>[edge.key,edge]))});
   }
   if (sourceMap) sections.post += '\n//# sourceMappingURL='+(sourceMapUrl || encodeURIComponent(path.basename(sourceMap)));
@@ -121,7 +122,7 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
 }
 
 async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,
-                      babel,worklets,polyfills,alias,sourceExts,expo:enabled,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
+                      babel,worklets,polyfills,alias,sourceExts,inlineRem,expo:enabled,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
   const start = performance.now();
   const main = fs.realpathSync(path.resolve(root,entry));
   const roots = bootstrap(root);
@@ -147,7 +148,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   roots.push(...(polyfills ?? []).map(file=>fs.realpathSync(app.resolve(file))));
   if (expo) expo.scripts = [...roots];
   roots.push(...late);
-  const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root,late,expo,...findCodegen(app)};
+  const options = {dev,minify,platform,sourcemap:!!sourceMap,babel,worklets,root,late,expo,inlineRem,...findCodegen(app)};
   const bypass = babel && process.env.RATTLEPACK_BABEL_CACHE==='0';
   if (bypass) cacheDir = false;
   const store = openCache(root,{...options,main,roots,alias,sourceExts,url:sourceMap && (sourceMapUrl || path.basename(sourceMap))},
@@ -155,17 +156,19 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const session = cache?.watch;
   for (const file of inputs) store.inputs.add(file);
   const route = expoApp.router(root,alias,expo,dev);
-  if (session) Object.assign(session,{options,route,sourceExts});
+  const styles = nativewind.styles(options);
+  if (session) Object.assign(session,{options,route,sourceExts,styles});
   const previous = store.replay();
   if (previous) {
     if (cache) cache.transforms = previous;
     const {found,result} = previous.snapshot;
     if (capture) assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late,expo,replay:result});
-    return {...result,options,inputs:babel && store.inputs,engine:'standalone',transformed:0,hits:previous.entries.size,mapHit:!!sourceMap,
+    return {...result,options,styles,inputs:babel && store.inputs,engine:'standalone',transformed:0,hits:previous.entries.size,mapHit:!!sourceMap,
       timings:{replay:true,total:+(performance.now()-start).toFixed(2)}};
   }
   const observed = new Set([main,...roots]);
   const stats = {parsed:0,reused:0};
+  const sheets = [];
   const ready = performance.now();
   if (session) session.observed = observed;
   const found = await discover(main,platform,workers,null,stats,session,{
@@ -173,6 +176,17 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     prepare(file) {
       observed.add(file);
       if (media.test(file) || file.endsWith('.json')) return {result:special(file,root,platform,!!expo)};
+      if (styles.match(file)) {
+        // Tailwind reads the whole app, so the rest of the graph does not wait.
+        const output = {dependencies:styles.dependencies()};
+        const sheet = styles.compile(file).then(result=>{
+          Object.assign(output,result.output);
+          for (const input of result.inputs) observed.add(input);
+        });
+        sheet.catch(()=>{});
+        sheets.push(sheet);
+        return {result:output};
+      }
       if (metroDependency.test(file))
         throw Error('Unsupported Metro-specific dependency: '+file);
       return store.read(file);
@@ -197,6 +211,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
     },
     worker:()=>new Worker(require.resolve('./worker.cjs'),{workerData:options}),
   });
+  await Promise.all(sheets);
   const graphDone = performance.now();
   const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late,expo});
   const linked = performance.now();
@@ -208,7 +223,7 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   if (cache && !bypass) cache.transforms = state;
   const end = performance.now();
   const ms = (a,b)=>+(b-a).toFixed(2);
-  return {...result,options,inputs:babel && store.inputs,engine:'standalone',hits:stats.reused,transformed:stats.parsed,
+  return {...result,options,styles,inputs:babel && store.inputs,engine:'standalone',hits:stats.reused,transformed:stats.parsed,
     timings:{startup:ms(start,ready),graphAndTransforms:ms(ready,graphDone),
       linkAndMap:ms(graphDone,linked),cacheWrite:ms(linked,end),total:ms(start,end)}};
 }

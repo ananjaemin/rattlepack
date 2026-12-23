@@ -76,7 +76,8 @@ installed.
 
 - DOM components (`'use dom'`), React Server Components and server functions stop the build.
 - `import()` loads from the same bundle. `asyncRoutes` does not split it.
-- CSS is left out, as Expo does for native apps. NativeWind has not been checked.
+- CSS other than the stylesheet of [NativeWind](nativewind.md) is left out, as Expo does
+  for native apps.
 - `metro.config.js` is not read. Put aliases and extensions in `rattlepack.json`.
 - Expo Go, development builds with `expo-dev-client`, EAS Update and Expo Web.
 - Android builds on EAS Build. They run on Linux, and Rattlepack installs only on Macs
@@ -90,7 +91,8 @@ development and release, with Expo's CLI and with Rattlepack. Both bundles must 
 the same modules, and the same image and font files. The exceptions are listed in
 [check-expo.cjs](https://github.com/ananjaemin/rattlepack/blob/main/scripts/check-expo.cjs):
 each bundler's own runtime, and two icons of Expo Router that exist both as `x.png`
-and as `x@1x.png`. We take the first, Expo the second.
+and as `x@1x.png`. We take the first, Expo the second. React Compiler must have changed
+the same components, and with NativeWind added the styles must be the same.
 
 The same app, set up as above, runs on an iOS simulator and an Android emulator for
 every pull request. Both check the release build: the first screen, an image, an

@@ -333,6 +333,14 @@ function incremental(options, { reuseOutput = false } = {}) {
     if (previous && (files.size !== 1 || !files.has(previous.importer))) previous = null;
     const outputs = new Map();
     let changed = false;
+    // A stylesheet also depends on the class names in every other file.
+    const sheets = [...current.found]
+      .filter(([, mod]) => mod.output.styles)
+      .map(async ([file, mod]) => {
+        const { output } = await session.styles.compile(file);
+        return output.code !== mod.output.code && [file, output];
+      });
+    for (const sheet of sheets) sheet.catch(() => {});
     for (const file of files) {
       const source = fs.readFileSync(file, 'utf8');
       const alternate = previous?.layout.found.get(file)?.output;
@@ -346,6 +354,10 @@ function incremental(options, { reuseOutput = false } = {}) {
       if (current.inputs.has(file)) return full();
       outputs.set(file, output);
       if (!matches(current.found.get(file), output)) changed = true;
+    }
+    for (const sheet of (await Promise.all(sheets)).filter(Boolean)) {
+      outputs.set(...sheet);
+      previous = null;
     }
     if (changed) {
       if (!(await restore(current, outputs))) return relink(current, outputs, start);

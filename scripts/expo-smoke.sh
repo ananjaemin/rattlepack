@@ -1,6 +1,7 @@
 #!/bin/bash
 # Build the default Expo app with Expo's own CLI and with Rattlepack, and compare.
-# Pass a directory with the installed app to skip the download.
+# Then do the same with NativeWind added. Pass a directory with the installed app to
+# skip its download.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 fixture=$(mktemp -d)
@@ -38,3 +39,18 @@ for platform in ios android; do
   "$hermesc" -w -emit-binary -out "$fixture/$platform.hbc" "$fixture/$platform.js"
 done
 node scripts/check-expo.cjs "$fixture" "$app"
+
+styled="$fixture/nativewind"
+cp -cR "$app" "$styled"
+rm -rf "$styled/ios" "$styled/android"
+cp -R scripts/nativewind/ "$styled/"
+(cd "$styled" && npm install --ignore-scripts --no-audit --no-fund nativewind@4.2.7 tailwindcss@3.4.19)
+for platform in ios android; do
+  (
+    cd "$styled"
+    node_modules/.bin/expo export:embed --platform "$platform" --dev false --minify false --bytecode false \
+      --entry-file node_modules/expo-router/entry.js --bundle-output "$fixture/$platform-styles-expo.js"
+  )
+  ./rattlepack bundle --root "$styled" --platform "$platform" --no-minify --out "$fixture/$platform-styles.js"
+done
+node scripts/check-nativewind.cjs "$fixture"

@@ -53,7 +53,7 @@ test('batch updates are atomic and preserve the previous graph on changed edges'
   const built = [0,1].map(id=>[id,'__d(f,'+id+',[]);']);
   const state = {files:new Map(files.map((file,i)=>[file,{slot:i,id:i,keys:[],body:'__d(f);'}])),
     refs:new Map([[0,[]],[1,[]]]),parents:new Map([[0,[1]],[1,[0]]]),
-    sections:{modules:built},revision:'base',platform:'android'};
+    sections:{modules:built},sheets:new Set(),revision:'base',platform:'android'};
   fs.writeFileSync(files[0],'module.exports = 42');
   fs.writeFileSync(files[1],'require("x")');
   assert.equal(await patch(state,files),null);
