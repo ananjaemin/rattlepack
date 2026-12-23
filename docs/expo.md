@@ -63,7 +63,8 @@ Expo's own packages decide most of this, so the result follows the SDK you have
 installed.
 
 - `babel-preset-expo` with the options Expo passes to it, or your own Babel
-  configuration. `--babel` is not needed. React Compiler follows
+  configuration. `--babel` is not needed, and a file only goes through
+  [the plugins that change it](babel-cache.md#which-plugins-run). React Compiler follows
   `experiments.reactCompiler` in the app config.
 - `EXPO_PUBLIC_*` variables from `.env` files and the shell. Other variables never
   reach the bundle. With `start`, saving an `.env` file rebuilds and reloads the app.

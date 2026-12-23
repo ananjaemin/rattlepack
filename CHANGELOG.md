@@ -30,6 +30,9 @@
   first bundle after 0.8 s instead of 4.2 s.
 - Caches of more than 128 MiB are saved too, up to 1 GiB. Large apps used to start from
   nothing every time.
+- With a Babel configuration, as in Expo apps, a file only goes through the plugins that
+  change it. SWC does the rest. A first build and the first save in a dev session take
+  less time, and `--minify` gives smaller bundles. [Which plugins run](docs/babel-cache.md#which-plugins-run)
 - Add [benchmarks of three real apps](https://github.com/ananjaemin/rattlepack/tree/main/bench/apps)
   with Metro and Metro + SWC.
 - Add a [compatibility table](docs/compatibility.md) for 40 packages, from comparing a screen of
