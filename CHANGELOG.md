@@ -9,6 +9,8 @@
   iOS release bundle was run on a simulator.
 - `start` serves Expo apps to debug builds, with Fast Refresh. Saving an `.env` file
   reloads the app.
+- Add a config plugin for Expo apps. With `"plugins": ["rattlepack"]` in `app.json`,
+  release builds made by Xcode and Gradle use Rattlepack.
 - An app that depends on `expo` is now built as an Expo app. A React Native app that
   only uses packages from Expo needs `"expo": false` in `rattlepack.json`.
 

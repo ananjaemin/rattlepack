@@ -11,11 +11,15 @@ concurrency:
 jobs:
   # One job, because getting a Mac runner can take longer than the work.
   mac:
-    name: iOS, and the Android build
+    name: iOS, and the Android build (${{ matrix.app }})
     runs-on: macos-26
-    timeout-minutes: 60
-    outputs:
-      apk: ${{ steps.apk.outcome }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [react-native, expo]
+    env:
+      CHECK_APP: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -27,11 +31,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run setup
       - run: npm run build
-      - id: apk
-        run: scripts/device/run.sh android-build app.apk
+      - run: scripts/device/run.sh android-build app.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: apk
+          name: apk-${{ matrix.app }}
           path: app.apk
           retention-days: 7
       - run: scripts/device/run.sh ios
@@ -41,25 +44,32 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: ios
+          name: ios-${{ matrix.app }}
           path: out
           if-no-files-found: ignore
           retention-days: 7
   # The Mac runners cannot start an emulator, and Rattlepack only runs on a Mac.
   # So this covers the release build, not the dev server.
   android:
-    name: Android release
+    name: Android release (${{ matrix.app }})
     needs: mac
-    if: ${{ !cancelled() && needs.mac.outputs.apk == 'success' }}
+    # The iOS half may have failed. Without an APK, the download below fails.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [react-native, expo]
+    env:
+      CHECK_APP: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: apk
+          name: apk-${{ matrix.app }}
       - name: Let the emulator use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -74,7 +84,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: android-release
+          name: android-release-${{ matrix.app }}
           path: out
           if-no-files-found: ignore
           retention-days: 7
