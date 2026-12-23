@@ -17,15 +17,16 @@ test('hot server reloads only when a rebuild changes more than app code', async 
     return file;
   };
   const app = write('app.js','one'), data = write('data.json','{}');
-  let builds = 0, codes = ['app 1','data 1'], refs = [[1],[]];
+  let builds = 0, codes = ['app 1','data 1'];
+  const files = [app,data,path.join(root,'added.js')];
   const adapter = require('../bundle/index.cjs');
   t.mock.method(adapter,'createBundler',()=>async ({capture})=>{
     builds++;
-    const mods = [app,data].map((file,i)=>({path:file,dependencies:new Map(),
+    const mods = files.slice(0,codes.length).map((file,i)=>({path:file,dependencies:new Map(),
       output:[{data:i ? {} : {rattle:true,code:codes[0]}}]}));
     capture({sections:{pre:'',post:'',modules:codes.map((code,i)=>[i,code])},
       graph:{dependencies:new Map(mods.map(mod=>[mod.path,mod]))},
-      opts:{createModuleId:file=>file===app ? 0 : 1},main:app,refs:new Map(refs.entries())});
+      opts:{createModuleId:file=>files.indexOf(file)},main:app,refs:new Map([[0,[1]],[1,[]],[2,[]]])});
     return {code:'bootstrap'};
   });
   delete require.cache[require.resolve('../hot/server.cjs')];
@@ -61,8 +62,17 @@ test('hot server reloads only when a rebuild changes more than app code', async 
   assert.deepEqual(messages[0].modules,[[0,'app 2']]);
   codes = ['app 2','data 2'];
   assert.deepEqual(await change(data),['reload']);
-  refs = [[],[]];
-  assert.deepEqual(await change(write('other.js')),['reload']);
+  // An import that the app does not have yet comes along with the edit.
+  codes = ['app 3','data 2','added'];
+  assert.deepEqual(await change(write('other.js')),['update']);
+  assert.deepEqual(messages[0].added,[[2,'added']]);
+  assert.deepEqual(messages[0].modules,[[0,'app 3']]);
+  codes = ['app 2','data 2'];
+  assert.deepEqual(await change(write('other.js','2')),['update']);
+  assert.deepEqual(messages[0].added,[]);
+  // The app still has the module that it no longer imports.
+  codes = ['app 3','data 2','changed'];
+  assert.deepEqual(await change(write('other.js','3')),['reload']);
 });
 
 test('hot server reports a failed save once, with its location', async t => {

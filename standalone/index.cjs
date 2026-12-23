@@ -67,28 +67,34 @@ function special(file,root,platform,expo) {
     code:'__d(function(g,r,d,a,m,e,ids){m.exports=r(ids[0]).registerAsset('+JSON.stringify(descriptor)+')});'};
 }
 
-function orderedModules(found,roots,worklets) {
-  const ids = new Map();
-  const ordered = [];
+// A running app knows its modules by number. `ids` keeps those of earlier builds,
+// or an added import would renumber every module after it.
+function orderedModules(found,roots,worklets,ids = new Map()) {
+  const seen = new Set(), ordered = [];
   function add(file) {
+    if (seen.has(file)) return;
+    seen.add(file);
+    ordered.push(found.get(file));
     if (ids.has(file)) return;
-    let id = ordered.length;
+    let id = ids.size;
     if (worklets) {
       if (/\/react-native-worklets\/(src\/index\.ts|lib\/module\/index\.js)$/.test(file)) id = -2;
       const hash = file.match(workletFile);
       if (hash) id = Number(hash[1]);
     }
     ids.set(file,id);
-    ordered.push(found.get(file));
   }
   for (const file of roots) add(file);
   for (const mod of ordered) for (const edge of mod.dependencies) add(edge.path);
   return {ids,ordered};
 }
 
-function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late=[],expo,replay,linker=link}) {
-  const {ids,ordered} = orderedModules(found,[main,...roots],worklets);
-  if (worklets) ordered.sort((a,b)=>ids.get(a.path)-ids.get(b.path));
+function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late=[],expo,ids:kept,replay,linker=link}) {
+  const {ids,ordered} = orderedModules(found,[main,...roots],worklets,kept);
+  if (worklets || kept) ordered.sort((a,b)=>ids.get(a.path)-ids.get(b.path));
+  // Only a build with the usual numbers can stand in for a later one.
+  const usual = !kept || [...orderedModules(found,[main,...roots],worklets).ids].every(([file,id])=>ids.get(file)===id);
+  if (!usual) replay = null;
   const refs = new Map(), deps = new Map(), assets = [], maps = [];
   const sections = {pre:prelude(dev,expo && expoApp.prelude(expo)),modules:[],
     post:[...roots,main].map(file=>(worklets && file!==main && !late.includes(file) ? '__s(' : '__r(')+ids.get(file)+');').join('\n')};
@@ -118,11 +124,11 @@ function assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cach
   capture?.({sections,graph:{dependencies:deps},opts:{createModuleId:file=>ids.get(file)},main,roots,refs});
   if (replay) return replay;
   const code = linker(ids.get(main),sections,refs,cache);
-  return {code,assets,modules:ordered.length,map:sourceMap ? JSON.stringify({version:3,sections:maps}) : undefined};
+  return {code,assets,usual,modules:ordered.length,map:sourceMap ? JSON.stringify({version:3,sections:maps}) : undefined};
 }
 
 async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMapUrl,capture,cache,
-                      babel,worklets,polyfills,alias,sourceExts,inlineRem,expo:enabled,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
+                      babel,worklets,polyfills,alias,sourceExts,inlineRem,expo:enabled,ids,resetCache,cacheDir=process.env.RATTLEPACK_CACHE_DIR}) {
   const start = performance.now();
   const main = fs.realpathSync(path.resolve(root,entry));
   const roots = bootstrap(root);
@@ -161,8 +167,8 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   const previous = store.replay();
   if (previous) {
     if (cache) cache.transforms = previous;
-    const {found,result} = previous.snapshot;
-    if (capture) assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late,expo,replay:result});
+    let {found,result} = previous.snapshot;
+    if (capture || !result) result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late,expo,ids,replay:result});
     return {...result,options,styles,inputs:babel && store.inputs,engine:'standalone',transformed:0,hits:previous.entries.size,mapHit:!!sourceMap,
       timings:{replay:true,total:+(performance.now()-start).toFixed(2)}};
   }
@@ -213,13 +219,13 @@ async function build({root,entry,platform,workers,minify,dev,sourceMap,sourceMap
   });
   await Promise.all(sheets);
   const graphDone = performance.now();
-  const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late,expo});
+  const result = assemble(found,main,roots,{root,dev,sourceMap,sourceMapUrl,capture,cache,worklets,late,expo,ids});
   const linked = performance.now();
   for (const asset of result.assets) {
     observed.add(asset.fileSystemLocation);
     for (const file of asset.files) observed.add(file);
   }
-  const state = store.commit({found,result},observed);
+  const state = store.commit({found,result:result.usual ? result : null},observed);
   if (cache && !bypass) cache.transforms = state;
   const end = performance.now();
   const ms = (a,b)=>+(b-a).toFixed(2);

@@ -100,9 +100,14 @@ async function run(root,app,platform,original,reference) {
       const recovery = wait(ws,msg=>msg.type==='update');
       fs.writeFileSync('App.tsx',original);
       await recovery;
-      const reload = wait(ws,msg=>msg.type==='reload');
-      fs.writeFileSync('App.tsx',original+'\nrequire("./app.json");\n');
-      await reload;
+      const imports = wait(ws,msg=>msg.type==='reload' || msg.type==='update');
+      fs.writeFileSync('added.js','globalThis.addedByEdit = true;');
+      fs.writeFileSync('App.tsx',original+'\nrequire("./added");\n');
+      const msg = await imports;
+      assert.equal(msg.type,'update');
+      assert.equal(msg.added.length,1);
+      assert.ok(runtime.__rattleApply(msg));
+      assert.equal(runtime.addedByEdit,true);
     }
     const sorted = [...samples].sort((a,b)=>a-b);
     return {initialMs,samples,medianMs:+((sorted[4]+sorted[5])/2).toFixed(3)};
@@ -110,6 +115,7 @@ async function run(root,app,platform,original,reference) {
     ws?.terminate();
     await server.close();
     fs.writeFileSync('App.tsx',original);
+    fs.rmSync('added.js',{force:true});
   }
 }
 

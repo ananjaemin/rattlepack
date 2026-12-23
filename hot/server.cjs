@@ -42,7 +42,7 @@ function snapshot({sections,graph,opts,main,refs}) {
     }
   }
   return {sections, refs, files, sheets, parents, paths, main, inputs:new Set(graph.dependencies.keys()), entryId:opts.createModuleId(main),
-    hooks:hooksSource(own), revision:randomUUID(), dirty:false};
+    shared, dropped:new Map(), hooks:hooksSource(own), revision:randomUUID(), dirty:false};
 }
 
 function inverseFor(ids, parents) {
@@ -117,18 +117,32 @@ function ending({host,platform,entry,revision},hooks) {
 }
 
 // What a client on the previous build needs to reach the next one. Null means
-// a reload: the modules, their imports or something other than app code changed.
+// a reload: something other than app code changed, or a worklet needs a new module.
 function compare(previous, next) {
-  const fixed = ({sections:{pre,post,modules},refs,entryId}) =>
-    JSON.stringify([entryId,pre,post,modules.map(([id])=>[id,refs.get(id)])]);
+  const fixed = ({sections:{pre,post},entryId}) => JSON.stringify([entryId,pre,post]);
   if (fixed(previous) !== fixed(next)) return null;
   const app = new Set([...next.files.values()].map(meta=>meta.id));
-  const modules = next.sections.modules.filter(([,code],i)=>code !== previous.sections.modules[i][1]);
-  if (!modules.length) {
+  // A module that nothing imports any more stays in the app, so it can only come
+  // back as it was.
+  const dropped = new Map([...previous.dropped,...previous.sections.modules]);
+  const known = new Map(previous.sections.modules), added = [], modules = [];
+  for (const mod of next.sections.modules) {
+    const [id,code] = mod;
+    const old = dropped.get(id);
+    dropped.delete(id);
+    if (old === code && known.has(id)) continue;
+    if (old != null && old !== code) {
+      if (!known.has(id) || !app.has(id)) return null;
+      modules.push(mod);
+    } else if (next.shared.has(id)) return null;
+    else added.push(mod);
+  }
+  next.dropped = dropped;
+  if (!modules.length && !added.length) {
     next.revision = previous.revision;
     return {type:'unchanged'};
   }
-  return modules.every(([id])=>app.has(id)) ? update(next,previous.revision,modules) : null;
+  return {...update(next,previous.revision,modules),added};
 }
 
 function stamp(files) {
@@ -160,7 +174,7 @@ async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchF
   const source = entry || !expo ? ()=>entry : platform=>defaultEntry(root,platform);
   entry ??= 'index.js';
   const build = createBundler(root);
-  const states = new Map(), compilers = new Map();
+  const states = new Map(), compilers = new Map(), numbers = {ios:new Map(),android:new Map()};
   const outside = unwatched([root,...watchFolders].map(dir=>fs.realpathSync(dir)));
   let work = Promise.resolve(), timer, closing = false;
   const symbols = createSymbolicator(root);
@@ -263,7 +277,7 @@ async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchF
   async function fresh(platform) {
     let state;
     const result = await build({entry:source(platform),platform,workers,engine:'rattle',dev:true,minify:false,assets:true,
-      babel,worklets,polyfills,alias,sourceExts,inlineRem,expo,resetCache:resetCache && !states.has(platform),
+      babel,worklets,polyfills,alias,sourceExts,inlineRem,expo,ids:numbers[platform],resetCache:resetCache && !states.has(platform),
       capture:info => { state = snapshot(info); }});
     state.platform = platform;
     state.code = result.code;
@@ -298,7 +312,7 @@ async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchF
     const build = async platform => {
       let captured;
       const {map} = await bundle({root,entry:source(platform),platform,workers,engine:'rattle',dev:true,minify:false,
-        babel,worklets,polyfills,alias,sourceExts,inlineRem,expo,sourceMap:'index.map',capture:info => { captured = info; }});
+        babel,worklets,polyfills,alias,sourceExts,inlineRem,expo,ids:numbers[platform],sourceMap:'index.map',capture:info => { captured = info; }});
       const {sections,graph,opts} = captured;
       return {sections,map,paths:new Map([...graph.dependencies.keys()].map(file=>[opts.createModuleId(file),file]))};
     };
@@ -352,7 +366,7 @@ async function start({root,port=8081,lan=false,entry,workers=4,watch=true,watchF
           if (error) transport.broadcast({entry,platform,type:'clear'});
           continue;
         }
-        if (message) symbols.updated(next,message.modules,mapped(platform));
+        if (message) symbols.updated(next,[...(message.added ?? []),...message.modules],mapped(platform));
         transport.broadcast({entry,platform,revision:next.revision,...(message ?? {type:'reload'})});
       } catch (error) {
         state.failed = changed;
