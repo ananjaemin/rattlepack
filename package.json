@@ -16,6 +16,7 @@
     "test:rn": "./scripts/rn-smoke.sh",
     "test:expo": "./scripts/expo-smoke.sh",
     "compare": "./scripts/compare/run.sh",
+    "bench": "bash bench/run.sh",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",

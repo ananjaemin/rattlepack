@@ -14,7 +14,7 @@ disabled and applies the project's patches explicitly. It deletes the temporary
 checkout and compiled files on exit.
 
 ```sh
-bash bench/production.sh rocket-full
+npm run bench -- size
 ```
 
 To build an existing checkout with its dependencies and patches installed, use
