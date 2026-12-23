@@ -39,8 +39,10 @@ Both commands use the standalone engine by default. The optional
   The next full GET links the updated sections.
 - [Runtime](../hot/runtime.cjs) validates a batch before applying it through
   the [standalone module registry](../standalone/runtime.cjs) and React Refresh. Inverse edges let updates
-  propagate to accepting parents. Missing boundaries, changed dependency
-  lists, assets and other modules that are not app code reload the app. Files
+  propagate to accepting parents. An edit that imports something new brings the
+  modules that the app does not have yet. That rebuilds the graph first, so it
+  takes longer than other edits. Missing boundaries and edits to assets and other
+  modules that are not app code reload the app. Files
   outside the bundle cause a rebuild, and only a different result reaches the app. A reconnect can replay one missed update (up to 1 MiB per route)
   if the client's revision exactly matches its base. Otherwise the client
   reloads. Error messages retain the previous valid patch.

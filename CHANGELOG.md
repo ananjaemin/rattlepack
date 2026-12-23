@@ -18,6 +18,8 @@
   Expo's hot reload client.
 - An app that depends on `expo` is now built as an Expo app. A React Native app that
   only uses packages from Expo needs `"expo": false` in `rattlepack.json`.
+- Adding or removing an import updates the running app. It used to reload, also when an edit
+  used a syntax or hook that needs a helper from Babel for the first time.
 - Add a [compatibility table](docs/compatibility.md) for 40 packages, from comparing a screen of
   each with Metro on both platforms.
 

@@ -173,6 +173,55 @@ test('an app that loses the server ends up with the code on disk',{timeout:12000
   assert.ok(updates > 0);
 });
 
+test('an edit that adds or removes an import keeps the app running',async t=>{
+  const {root,write} = project(t);
+  // The new module comes before this one, which has to keep its number.
+  write('c','exports.name = "c";\n');
+  write('b',source(0)+'require("./c");\n');
+  const server = await start({root,port:0,workers:2,watch:false});
+  t.after(()=>server.close());
+  const app = launch(server.port);
+  t.after(app.close);
+  await app.load();
+  await until(()=>[...app.sockets][0]?.readyState === 1,()=>'No connection');
+  const value = async (text,expected,loads) => {
+    await server.change([write('a',text)]);
+    await until(()=>JSON.stringify(app.context?.values) === expected,()=>JSON.stringify(app.context?.values));
+    assert.equal(app.loads,loads);
+    assert.deepEqual(app.errors,[]);
+  };
+  const added = 'globalThis.values.a = require("./new").count;\nmodule.hot.accept();\n';
+  const count = 'globalThis.values.new = exports.count = (globalThis.values.new ?? 0)+1;\n';
+  write('new',count);
+  await value(added,'{"a":1,"b":0,"new":1}',1);
+  await value(source(5),'{"a":5,"b":0,"new":1}',1);
+  // It does not run again.
+  await value(added,'{"a":1,"b":0,"new":1}',1);
+  await value(source(6),'{"a":6,"b":0,"new":1}',1);
+  write('new',count.replace('+1','+7'));
+  await value(added,'{"new":7,"a":7,"b":0}',2);
+  const bundle = await (await fetch('http://localhost:'+server.port+'/index.bundle?platform=ios')).text();
+  const name = bundle.match(/sourceMappingURL=(.*)/g).at(-1).slice(17);
+  assert.deepEqual((await (await fetch(name)).json()).sections.flatMap(({map})=>map.sources).sort(),
+    ['a','b','c','index','new'].map(file=>'/[metro-project]/'+file+'.js'));
+  // The numbers of this session are not the ones a new server starts with. A
+  // build only stays in the cache if its files are older than the build.
+  await delay(20);
+  await server.change([path.join(root,'package.json')]);
+  await server.close();
+  const next = await start({root,port:0,workers:2,watch:false});
+  t.after(()=>next.close());
+  const fresh = launch(next.port);
+  t.after(fresh.close);
+  await fresh.load();
+  assert.equal(JSON.stringify(fresh.context.values),'{"new":7,"a":7,"b":0}');
+  await until(()=>[...fresh.sockets][0]?.readyState === 1,()=>'No connection');
+  await next.change([write('b','globalThis.values.b = require("./c").name;\nmodule.hot.accept();\n')]);
+  await until(()=>fresh.context.values.b !== 0,()=>'No update');
+  assert.equal(fresh.context.values.b,'c');
+  assert.equal(fresh.loads,1);
+});
+
 test('a long session does not collect watchers, sockets or workers',{timeout:120000},async t=>{
   t.mock.method(console,'error',()=>{});
   const {root,write} = project(t);

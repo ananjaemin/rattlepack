@@ -53,7 +53,7 @@ function createSymbolicator(root) {
   function updated({revision,paths,files},modules,transform) {
     for (const [id,code] of modules) {
       const file = paths.get(id);
-      updates.set(revision+'/'+id,{file,code,source:files.get(file).source,transform,maps:new Map()});
+      updates.set(revision+'/'+id,{file,code,source:files.get(file)?.source,transform,maps:new Map()});
     }
     for (const key of updates.keys()) {
       if (updates.size <= KEPT.updates) break;

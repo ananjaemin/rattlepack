@@ -24,6 +24,12 @@ function install(global, evaluated) {
       if (typeof accept !== 'function' || !Array.isArray(update.modules)) return false;
       const registry = metro && metro.getModules && metro.getModules();
       const inverse = update.inverseDependencies;
+      // What an edited module imports for the first time. It runs when that does.
+      for (const [id, code] of update.added || []) {
+        if (!registry || registry.has(id)) continue;
+        load(code, address + id)(global[prefix + '__d']);
+        if (!registry.has(id)) return false;
+      }
       const pending = new Map();
       for (const [id, code] of update.modules) {
         if (!Number.isSafeInteger(id) || id < 0 || pending.has(id) ||
