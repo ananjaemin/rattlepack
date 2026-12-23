@@ -1,5 +1,9 @@
 # Rattlepack release notes
 
+## Unreleased
+
+- `require.context` works, with Metro's modes and defaults. It used to fail the build.
+
 ## 0.7.0-alpha.0 · React Native CLI, Reanimated and DevTools
 
 **React Native CLI.** `rattlepack/commands.cjs` provides `start` and `bundle`

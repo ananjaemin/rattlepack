@@ -155,6 +155,13 @@ function discover(entry, platform, count, cache, stats, session, pipeline) {
       modules.get(file).dependencies = dependencies;
       const rows = [];
       for (const edge of dependencies) {
+        if (edge.context) {
+          const mod = pipeline.context(file, edge.context);
+          edge.path = mod.path;
+          modules.set(mod.path, mod);
+          for (const dep of mod.dependencies) add(dep.path);
+          continue;
+        }
         if (!edge.request || /[\0\r\n\t]/.test(file + edge.request))
           return reject(new Error('Unsupported control character in module path'));
         const request = rename(edge.request);

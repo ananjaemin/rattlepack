@@ -15,6 +15,50 @@ function literal(node) {
   return null;
 }
 
+const modes = ['sync','eager','lazy','lazy-once'];
+
+// Minifiers write void 0 for undefined and !0 for true.
+function omitted(node) {
+  return !node || node.type === 'Identifier' && node.name === 'undefined' ||
+    node.type === 'UnaryExpression' && node.operator === 'void';
+}
+
+function flag(node) {
+  if (typeof node.value === 'boolean') return node.value;
+  if (node.type === 'UnaryExpression' && node.operator === '!' && typeof node.argument.value === 'number') return !node.argument.value;
+}
+
+// New syntax is lowered to new RegExp("pattern", "flags").
+function regexp(node) {
+  if (node.type === 'RegExpLiteral') return [node.pattern, node.flags];
+  if (node.type !== 'NewExpression' || node.callee.name !== 'RegExp') return null;
+  const [pattern, flags] = node.arguments;
+  const parts = [literal(pattern), flags ? literal(flags) : ''];
+  return parts.includes(null) ? null : parts;
+}
+
+// The arguments of require.context, or what is wrong with them. The defaults
+// are Metro's.
+function contextOf([directory, recursive, filter, mode, extra]) {
+  const context = {directory: literal(directory), recursive: true, pattern: '.*', flags: '', mode: 'sync'};
+  if (context.directory == null)
+    return {problem: 'require.context needs one directory that is known at build time, such as require.context("./files")'};
+  if (!omitted(recursive)) {
+    context.recursive = flag(recursive);
+    if (context.recursive === undefined) return {problem: 'require.context needs true or false as its second argument'};
+  }
+  if (!omitted(filter)) {
+    const parts = regexp(filter);
+    if (!parts) return {problem: 'require.context needs a regular expression literal as its third argument'};
+    [context.pattern, context.flags] = parts;
+  }
+  if (!omitted(mode)) {
+    context.mode = literal(mode);
+    if (!modes.includes(context.mode)) return {problem: 'require.context needs one of ' + modes.join(', ') + ' as its fourth argument'};
+  }
+  return extra ? {problem: 'require.context takes four arguments at most'} : {context};
+}
+
 function typeOnly(kind) {
   return kind === 'type' || kind === 'typeof';
 }
@@ -49,8 +93,9 @@ function hermesKeys() {
 }
 
 // Calls whose module is unknown until they run are added to `computed`, and the
-// position of every other request to `positions`.
-function extract(source, filename, computed, positions) {
+// position of every other request to `positions`. Valid require.context calls go
+// to `contexts`.
+function extract(source, filename, computed, positions, contexts) {
   if (/\.json$/i.test(filename)) return [];
   let root, keys;
   if (/\.[cm]?tsx?$/i.test(filename)) {
@@ -75,7 +120,7 @@ function extract(source, filename, computed, positions) {
     for (; scope; scope = scope.parent) if (scope.bound) return false;
     return true;
   };
-  const unknown = [];
+  const unknown = [], known = [];
   function add(node, mode, async, scope, call, weak) {
     const request = literal(node);
     if (request == null) {
@@ -119,6 +164,10 @@ function extract(source, filename, computed, positions) {
             /^(context|resolveWeak|unstable_importMaybeSync)$/.test(node.callee.property.name)) {
           if (node.callee.property.name === 'resolveWeak') {
             add(node.arguments.length === 1 ? node.arguments[0] : null, 'require', false, scope, node, true);
+          } else if (node.callee.property.name === 'context') {
+            const {context, problem} = contextOf(node.arguments);
+            if (problem) unknown.push({scope, kind: 'require.context', problem, ...node.loc.start});
+            else known.push({scope, context, start: node.start ?? node.loc.rangeStart, end: node.end ?? node.loc.rangeEnd});
           } else unknown.push({scope, kind: 'require.' + node.callee.property.name, ...node.loc.start});
         }
         break;
@@ -161,6 +210,7 @@ function extract(source, filename, computed, positions) {
   walk(root, {fn: true, bound: false});
   // Delay filtering so declarations later in the same lexical scope count.
   computed?.push(...unknown.filter(call => free(call.scope)));
+  contexts?.push(...known.filter(call => free(call.scope)));
   return edges.filter((_, i) => free(scopes[i]));
 }
 

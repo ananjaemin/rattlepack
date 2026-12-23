@@ -41,11 +41,29 @@ function check(body, source, file) {
     if (vendor) return;
     throw new SyntaxError(file + ' Cannot tell which module a require() or import() loads. Use a plain string.');
   }
-  const {kind} = call;
-  const reason = kind !== 'require.context' && kind !== 'require.unstable_importMaybeSync' ?
+  const {kind, problem} = call;
+  const reason = problem ?? (kind !== 'require.unstable_importMaybeSync' ?
     kind + ' needs one path that is known at build time, such as ' + kind.replace(/\(?\)?$/, '("./file")') :
-    kind + ' is not supported';
+    kind + ' is not supported');
   throw new SyntaxError(at(file, call) + reason + excerpt(source, call.line));
+}
+
+// Turns require.context(...) into a plain require() of a name that stands for its
+// arguments. The text keeps its length, so that the source map stays right.
+function contexts(code) {
+  const found = new Map();
+  if (!/\brequire\s*\.\s*context\b/.test(code)) return {code, found};
+  const calls = [], names = new Map();
+  extract(code, 'output.js', undefined, undefined, calls);
+  for (const {context, start, end} of calls.sort((a, b) => b.start - a.start)) {
+    const key = JSON.stringify(context);
+    if (!names.has(key)) names.set(key, '#' + names.size);
+    found.set(names.get(key), context);
+    const call = 'require("' + names.get(key) + '"';
+    code = code.slice(0, start) + call +
+      code.slice(start + call.length, end - 1).replace(/[^\r\n]/g, ' ') + code.slice(end - 1);
+  }
+  return {code, found};
 }
 
 function unresolved(request, file) {
@@ -58,4 +76,4 @@ function unresolved(request, file) {
   } catch { return Error(message + ' from ' + file); }
 }
 
-module.exports = {at, check, unresolved, weakCall};
+module.exports = {at, check, contexts, unresolved, weakCall};

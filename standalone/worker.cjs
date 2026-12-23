@@ -63,6 +63,7 @@ async function compileFile(path,source) {
   }
   const output = await transform(source,path);
   output.dependencies = output.dependencies.map(({name,data})=>{
+    if (data.context) return {request:data.context.directory,mode:'require',key:data.key,context:data.context};
     const request = untag(name);
     if (request!==null) return {request,mode:'import',key:JSON.stringify([request,true])};
     return {request:name,mode:data.isESMImport?'import':'require',key:data.key};

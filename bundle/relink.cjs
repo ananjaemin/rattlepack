@@ -61,6 +61,7 @@ async function expand(found, outputs, platform, resolve, transform, submit, rena
       const previous = found.get(file)?.dependencies;
       found.set(file, { path: file, output, dependencies });
       for (const edge of dependencies) {
+        if (edge.context) return false;
         if (!edge.request || /[\0\r\n\t]/.test(file + edge.request)) return false;
         // A complete file batch excludes changes to resolver inputs.
         const known = previous?.find((old) => old.request === edge.request && old.mode === edge.mode);

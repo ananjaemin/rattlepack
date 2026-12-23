@@ -32,7 +32,7 @@ for (const dev of [true,false]) {
       ['globalThis.f=()=>\n  require(globalThis.name);',/index\.js:2:3 require\(\) needs one path/],
       ['globalThis.f=()=>require();',/index\.js:1:18 require\(\) needs one path/],
       ['globalThis.f=()=>import(globalThis.name);',/index\.js:1:18 import\(\) needs one path/],
-      ['globalThis.f=()=>require.context("./");',/index\.js:1:18 require\.context is not supported/],
+      ['globalThis.f=()=>require.context(globalThis.name);',/index\.js:1:18 require\.context needs one directory/],
       ['globalThis.f=()=>require.resolveWeak(globalThis.name);',/index\.js:1:18 require\.resolveWeak needs one path .* require\.resolveWeak\("\.\/file"\)/],
     ]) await assert.rejects(build({'index.js':source},dev),message);
     await assert.rejects(build({'index.ts':'const f = (name: string) => require(name);\nglobalThis.f = f;'},dev),

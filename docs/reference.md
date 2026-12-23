@@ -47,10 +47,14 @@ exports condition, so the two can load different files, as in Metro.
 
 In bundle builds, `require()` and `import()` need a path that is known at build
 time: a string, or strings joined with `+`. Any other path fails the build, except
-that `require()` inside `node_modules` throws when it runs, as in Metro. Two cases
-are stricter than Metro. A path held in a `const` variable fails development
-builds, and `require.context` in app code fails the build. `require.resolveWeak`
-always needs a known path. It puts the module in the bundle without running it.
+that `require()` inside `node_modules` throws when it runs, as in Metro. One case
+is stricter than Metro: a path held in a `const` variable fails development
+builds. `require.resolveWeak` always needs a known path. It puts the module in the
+bundle without running it.
+
+`require.context(directory, recursive, pattern, mode)` works as in Metro, with the
+modes `sync`, `eager`, `lazy` and `lazy-once`. The arguments must be known at build
+time too. `start` and `bundle --watch` pick up files added to the directory.
 
 See [differences from Metro](metro.md) for the rest of the bundle.
 
