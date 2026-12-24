@@ -1,22 +1,20 @@
 # Rattlepack roadmap
 
-Updated 2026-12-23. Checked against the code for 0.7.0-alpha.0. Milestones are
+Updated 2026-12-24. Checked against the code for 0.7.0-alpha.0. Milestones are
 ordered and have no dates. Each one ships when its exit check passes.
 
 ## Where we are
 
 Builds are fast and the output is measured. The React Native 0.89.1 template runs
 on an iOS simulator and an Android emulator through the usual CLI, Xcode and
-Gradle commands, and its release build runs on an Android phone. The
-dev server also runs a small app with Reanimated.
+Gradle commands, and its release build runs on an Android phone.
 
 Expo's default app runs in both places too, and so does Rocket.Chat, a chat app of
 5,800 modules. Its release build passes most of its own Android tests on an emulator.
 No iPhone has been checked.
 
-The default engine could also produce a wrong bundle without any warning. The
-three cases we reproduced are fixed, and 0.6 covers the remaining causes before
-new features.
+Builds after an edit and saves are faster than with Metro in all three apps. The output
+is compared with Metro's on Hermes: 40 popular packages, RNTester and small cases.
 
 **1.0 means** a React Native developer on Apple Silicon can install Rattlepack,
 run their usual iOS and Android commands, develop all day with it and ship
@@ -161,13 +159,17 @@ These run in parallel and do not block a release unless noted.
 - [x] Add Metro with [react-native-swc](https://github.com/oblador/react-native-swc)
   as a baseline, record peak memory, CPU time and cache size, and repeat the
   Rocket.Chat cold build. See [real apps](bench/apps/README.md).
-- [ ] Beat Metro + SWC on a cold build of the Expo app. Most of that time is Babel,
-  which also runs React Compiler.
-- [ ] Shorten the first save of a dev session. In Expo and Rocket.Chat it is slower
-  than with Metro.
-- [ ] Remeasure HMR up to the pixels changing on a device, once 0.6 allows it.
-  The published HMR numbers are from the old 0.2 series.
-- [ ] Add [Rollipop](https://github.com/rollipop-dev/rollipop). Re.Pack is already included.
+- [x] Beat Metro + SWC on a cold build of the Expo app, although it leaves out React
+  Compiler. Only the first dev bundle with an empty cache is still slower.
+- [x] Shorten the first save of a dev session. It was slower than with Metro in Expo and
+  Rocket.Chat and is now faster in both.
+- [x] Measure HMR up to the frame that shows the edit, on a simulator. It takes 35 ms, and
+  177 ms with Metro. See [real apps](bench/apps/README.md#until-the-screen-changes).
+- [ ] Repeat that on a physical device.
+- [x] Add [Rollipop](https://github.com/rollipop-dev/rollipop), with the template. Re.Pack is already
+  included.
+- [ ] Come closer to Rollipop on a cold build of the template. It takes 0.68 s and 1.2 s of
+  CPU time, and Rattlepack 0.76 s and 2.9 s. About 0.3 s of that is React Native's CLI loading.
 - [x] Reproduce each table in the README with one command, `npm run bench`.
 
 react-native-oxc replaces only the resolver and was built against Metro 0.80,
@@ -218,7 +220,7 @@ More first-import tuning waits until a real app shows a problem.
 
 ## Status today
 
-From reading the code and its tests on 2026-12-22. *Partial* means that a part or
+From reading the code and its tests on 2026-12-24. *Partial* means that a part or
 its test is missing.
 
 | Area | Status | What is missing |
@@ -228,14 +230,14 @@ its test is missing.
 | Optional dependencies | Done | |
 | Assets | Partial | Custom extensions |
 | JS source maps | Done | |
-| Polyfills and app registration | Partial | Run with the template and one small Reanimated app, and not on an iPhone |
+| Polyfills and app registration | Partial | Not run on an iPhone |
 | Fast Refresh | Partial | Physical devices |
 | Incremental JS equals clean build | Done | |
 | Transform cache | Partial | Some Babel plugin inputs are not tracked, see [the limits](docs/babel-cache.md) |
 | Cache corruption and atomic writes | Done | |
 | Metro comparison | Partial | The template, RNTester, small cases and popular libraries, without drawing anything |
-| Babel and Worklets | Partial | Checked with one small Reanimated app by hand, the automated tests use stubs |
-| React Native CLI, Xcode, Gradle | Partial | Checked with the 0.89.1 template only |
+| Babel and Worklets | Partial | Run in Expo's default app and Rocket.Chat, the automated tests use stubs |
+| React Native CLI, Xcode, Gradle | Partial | Checked with the 0.89.1 template, Expo's default app and Rocket.Chat |
 | React Native DevTools | Partial | Checked by hand with 0.89.1 on a simulator and an emulator |
 | LAN | Partial | A development build on a physical device |
 | Expo | Partial | The default app of SDK 58, on an iOS simulator and, as a release, an Android emulator |

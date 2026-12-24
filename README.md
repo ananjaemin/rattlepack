@@ -15,7 +15,7 @@
 
 Rattlepack builds iOS and Android bundles, serves local HMR and analyzes monorepo dependency graphs. Its module resolver, graph core and linker are native code written in Rattle, and SWC transforms your app in parallel.
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="Median times of Rattlepack, Metro and Metro + SWC in three iOS apps. A release build after an edit takes 447 ms with Rattlepack and 1,111 ms with Metro in the React Native template, 781 and 1,889 ms in Expo, and 1,403 and 3,941 ms in Rocket.Chat. The dev server start and HMR updates are faster than with Metro too." width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="Median times of Rattlepack, Metro and Metro + SWC in three iOS apps. A release build after an edit takes 347 ms with Rattlepack and 1,094 ms with Metro in the React Native template, 782 and 1,915 ms in Expo, and 1,172 and 3,917 ms in Rocket.Chat. The dev server start and HMR updates are faster than with Metro too." width="100%"></a></p>
 
 - **Fast rebuilds.** Watch mode transforms only what changed and relinks the bundle, including when you add or remove an import.
 - **Local HMR.** The dev server sends changed modules over WebSocket and React Refresh updates the components that accept them.
@@ -72,29 +72,30 @@ Release builds and the dev server on iOS for the React Native template, Expo’s
 
 Medians of five rounds on a shared M1 Max, with the `main` branch after 0.7.0-alpha.0. This version is not on npm yet. A release includes the source map and assets, but not Hermes. The dev server time ends with the first bundle, and HMR ends when the client receives the update.
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="First release build with an empty cache. The template takes 1.2 s with Rattlepack, 3.2 s with Metro and 1.7 s with Metro + SWC. Expo takes 4.2, 9.9 and 3.1 s. Rocket.Chat takes 18.9 s with Rattlepack and 21.0 s with Metro." width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="First release build with an empty cache. The template takes 0.8 s with Rattlepack, 3.2 s with Metro and 1.7 s with Metro + SWC. Expo takes 2.5, 8.8 and 3.1 s. Rocket.Chat takes 10.0 s with Rattlepack and 18.8 s with Metro." width="100%"></a></p>
 
-- **Most of a first build is Babel.** Rattlepack runs the Babel plugins of Expo and Rocket.Chat, so an empty cache gains less there.
-- **Metro + SWC is faster for Expo with an empty cache** and uses less memory. It leaves out React Compiler, which the app turns on. It cannot build Rocket.Chat.
-- **The first save in a dev session takes longer** with Rattlepack for Expo (138 ms, Metro 106 ms) and Rocket.Chat (244 ms, Metro 219 ms). The chart at the top and the table show later saves.
+- **Only the Babel plugins that change a file run on it.** SWC does the rest. A first build of Expo takes a third of Metro’s time, and Rocket.Chat about half.
+- **Metro + SWC has Expo’s first dev bundle sooner with an empty cache**, after 2.0 s instead of 2.6 s. It leaves out React Compiler, which the app turns on. It cannot build Rocket.Chat.
+- **[Rollipop](https://github.com/rollipop-dev/rollipop) is slightly faster for a first build of the template**, 0.68 s instead of 0.76 s, and uses the least CPU time and memory. We measured it with the template only.
+
 
 <details>
 <summary>All times</summary>
 
-| App and task | Rattlepack | Metro | Metro + SWC |
-|---|---:|---:|---:|
-| Template · release, empty cache | **1,179 ms** | 3,210 ms | 1,711 ms |
-| Template · release after an edit | **447 ms** | 1,111 ms | 994 ms |
-| Template · dev server start, warm cache | **431 ms** | 1,134 ms | 1,177 ms |
-| Template · save to HMR update | **4.2 ms** | 111 ms | 105 ms |
-| Expo · release, empty cache | 4,197 ms | 9,929 ms | **3,090 ms** |
-| Expo · release after an edit | **781 ms** | 1,889 ms | 1,859 ms |
-| Expo · dev server start, warm cache | **405 ms** | 1,421 ms | 1,303 ms |
-| Expo · save to HMR update | **25.9 ms** | 102 ms | 92 ms |
-| Rocket.Chat · release, empty cache | **18,901 ms** | 20,953 ms | – |
-| Rocket.Chat · release after an edit | **1,403 ms** | 3,941 ms | – |
-| Rocket.Chat · dev server start, warm cache | **800 ms** | 4,443 ms | – |
-| Rocket.Chat · save to HMR update | **106 ms** | 230 ms | – |
+| App and task | Rattlepack | Metro | Metro + SWC | Rollipop |
+|---|---:|---:|---:|---:|
+| Template · release, empty cache | 758 ms | 3,227 ms | 1,723 ms | **684 ms** |
+| Template · release after an edit | **347 ms** | 1,094 ms | 999 ms | 644 ms |
+| Template · dev server start, warm cache | **376 ms** | 1,084 ms | 1,107 ms | 1,089 ms |
+| Template · save to HMR update | **4.1 ms** | 117 ms | 113 ms | 76.9 ms |
+| Expo · release, empty cache | **2,539 ms** | 8,841 ms | 3,092 ms | – |
+| Expo · release after an edit | **782 ms** | 1,915 ms | 1,888 ms | – |
+| Expo · dev server start, warm cache | **397 ms** | 1,277 ms | 1,154 ms | – |
+| Expo · save to HMR update | **20.6 ms** | 106 ms | 90.8 ms | – |
+| Rocket.Chat · release, empty cache | **10,028 ms** | 18,777 ms | – | – |
+| Rocket.Chat · release after an edit | **1,172 ms** | 3,917 ms | – | – |
+| Rocket.Chat · dev server start, warm cache | **666 ms** | 3,690 ms | – | – |
+| Rocket.Chat · save to HMR update | **109 ms** | 231 ms | – | – |
 
 </details>
 
@@ -117,25 +118,25 @@ Measured on an M1 Max with React Native 0.88.2 and Node 24.22.1. Rattlepack and 
 
 ### Bundle size
 
-The full Rocket.Chat JS bundle is about 9% smaller than Metro’s. After Hermes compilation the difference is 3–4%. These sizes predate a minifier fix that adds about 1.5% to the JS and 0.5% to the bytecode of a small app.
+The full Rocket.Chat JS bundle is about 14% smaller than Metro’s. After Hermes compilation the difference is 6%, or 3% without debug information (`-g0`).
 
 <details>
 <summary>Sizes in bytes for each platform</summary>
 
 | Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
-| iOS · JS | 11,337,084 | 10,275,679 | −9.4% |
-| iOS · Hermes | 14,572,251 | 14,006,805 | −3.9% |
-| iOS · Hermes -g0 | 12,095,680 | 11,747,572 | −2.9% |
-| Android · JS | 11,355,861 | 10,294,515 | −9.3% |
-| Android · Hermes | 14,604,514 | 14,040,343 | −3.9% |
-| Android · Hermes -g0 | 12,122,384 | 11,775,308 | −2.9% |
+| iOS · JS | 11,337,084 | 9,695,947 | −14.5% |
+| iOS · Hermes | 14,572,251 | 13,755,910 | −5.6% |
+| iOS · Hermes -g0 | 12,095,680 | 11,731,872 | −3.0% |
+| Android · JS | 11,355,861 | 9,709,933 | −14.5% |
+| Android · Hermes | 14,604,514 | 13,793,737 | −5.6% |
+| Android · Hermes -g0 | 12,122,384 | 11,765,632 | −2.9% |
 
 Both tools use the same Hermes flags per row. A JS VM with mocked native modules verified app registration and one gesture worklet. The app was not run on a device.
 
 </details>
 
-[Rocket.Chat · 0.4.0](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
+[Rocket.Chat](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
 
 ## Usage
 

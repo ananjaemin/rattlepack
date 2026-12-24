@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="836" viewBox="0 0 1200 836" role="img" aria-labelledby="title desc">
   <title id="title">First release build, empty cache</title>
-  <desc id="desc">Time. Template: Rattlepack 1.2 s, Metro 3.2 s, Metro + SWC 1.7 s; Expo: Rattlepack 4.2 s, Metro 9.9 s, Metro + SWC 3.1 s; Rocket.Chat: Rattlepack 18.9 s, Metro 21.0 s. CPU time of all cores. Template: Rattlepack 4.6 s, Metro 14.1 s, Metro + SWC 4.7 s; Expo: Rattlepack 22.4 s, Metro 49.9 s, Metro + SWC 13.7 s; Rocket.Chat: Rattlepack 94.8 s, Metro 127 s. Peak memory. Template: Rattlepack 635 MB, Metro 1,948 MB, Metro + SWC 1,187 MB; Expo: Rattlepack 1,735 MB, Metro 2,622 MB, Metro + SWC 1,271 MB; Rocket.Chat: Rattlepack 2,932 MB, Metro 5,220 MB.</desc>
+  <desc id="desc">Time. Template: Rattlepack 0.8 s, Metro 3.2 s, Metro + SWC 1.7 s; Expo: Rattlepack 2.5 s, Metro 8.8 s, Metro + SWC 3.1 s; Rocket.Chat: Rattlepack 10.0 s, Metro 18.8 s. CPU time of all cores. Template: Rattlepack 2.9 s, Metro 14.6 s, Metro + SWC 4.8 s; Expo: Rattlepack 14.3 s, Metro 50.6 s, Metro + SWC 13.8 s; Rocket.Chat: Rattlepack 57.5 s, Metro 128 s. Peak memory. Template: Rattlepack 494 MB, Metro 1,939 MB, Metro + SWC 1,219 MB; Expo: Rattlepack 1,065 MB, Metro 2,875 MB, Metro + SWC 1,261 MB; Rocket.Chat: Rattlepack 2,805 MB, Metro 5,238 MB.</desc>
   <defs>
     <linearGradient id="bg" x2="1" y2=".3"><stop stop-color="#0c1222"/><stop offset="1" stop-color="#102b34"/></linearGradient>
     <linearGradient id="mint"><stop stop-color="#42e5b8"/><stop offset="1" stop-color="#9dfad8"/></linearGradient>
@@ -18,78 +18,78 @@
     <path stroke="#2a4654" d="M62 140H1138"/>
     <text x="62" y="176" font-size="24" font-weight="600" fill="#f2fbff" text-anchor="start">Time</text>
     <text x="62" y="216" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Template</text>
-    <text x="390" y="216" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">2.7×</text>
-    <rect x="62" y="230" width="82" height="22" rx="5" fill="url(#mint)"/>
-    <text x="155" y="248" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">1.2 s</text>
+    <text x="390" y="216" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">4.3×</text>
+    <rect x="62" y="230" width="53" height="22" rx="5" fill="url(#mint)"/>
+    <text x="126" y="248" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">0.8 s</text>
     <rect x="62" y="262" width="224" height="22" rx="5" fill="#7089a1"/>
     <text x="297" y="280" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">3.2 s</text>
-    <rect x="62" y="294" width="119" height="22" rx="5" fill="#40566b"/>
-    <text x="192" y="312" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1.7 s</text>
+    <rect x="62" y="294" width="120" height="22" rx="5" fill="#40566b"/>
+    <text x="193" y="312" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1.7 s</text>
     <text x="436" y="216" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Expo</text>
-    <text x="764" y="216" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">2.4×</text>
-    <rect x="436" y="230" width="95" height="22" rx="5" fill="url(#mint)"/>
-    <text x="542" y="248" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">4.2 s</text>
+    <text x="764" y="216" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">3.5×</text>
+    <rect x="436" y="230" width="64" height="22" rx="5" fill="url(#mint)"/>
+    <text x="511" y="248" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">2.5 s</text>
     <rect x="436" y="262" width="224" height="22" rx="5" fill="#7089a1"/>
-    <text x="671" y="280" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">9.9 s</text>
-    <rect x="436" y="294" width="70" height="22" rx="5" fill="#40566b"/>
-    <text x="517" y="312" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">3.1 s</text>
+    <text x="671" y="280" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">8.8 s</text>
+    <rect x="436" y="294" width="78" height="22" rx="5" fill="#40566b"/>
+    <text x="525" y="312" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">3.1 s</text>
     <text x="810" y="216" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Rocket.Chat</text>
-    <text x="1138" y="216" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">1.1×</text>
-    <rect x="810" y="230" width="202" height="22" rx="5" fill="url(#mint)"/>
-    <text x="1023" y="248" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">18.9 s</text>
+    <text x="1138" y="216" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">1.9×</text>
+    <rect x="810" y="230" width="120" height="22" rx="5" fill="url(#mint)"/>
+    <text x="941" y="248" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">10.0 s</text>
     <rect x="810" y="262" width="224" height="22" rx="5" fill="#7089a1"/>
-    <text x="1045" y="280" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">21.0 s</text>
+    <text x="1045" y="280" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">18.8 s</text>
     <text x="810" y="312" font-size="19" font-weight="400" fill="#abbdcd" text-anchor="start">Metro + SWC cannot build it</text>
     <path stroke="#2a4654" d="M62 350H1138"/>
     <text x="62" y="386" font-size="24" font-weight="600" fill="#f2fbff" text-anchor="start">CPU time of all cores</text>
     <text x="62" y="426" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Template</text>
-    <text x="390" y="426" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">3.1×</text>
-    <rect x="62" y="440" width="73" height="22" rx="5" fill="url(#mint)"/>
-    <text x="146" y="458" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">4.6 s</text>
+    <text x="390" y="426" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">5.0×</text>
+    <rect x="62" y="440" width="44" height="22" rx="5" fill="url(#mint)"/>
+    <text x="117" y="458" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">2.9 s</text>
     <rect x="62" y="472" width="224" height="22" rx="5" fill="#7089a1"/>
-    <text x="297" y="490" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">14.1 s</text>
-    <rect x="62" y="504" width="75" height="22" rx="5" fill="#40566b"/>
-    <text x="148" y="522" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">4.7 s</text>
+    <text x="297" y="490" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">14.6 s</text>
+    <rect x="62" y="504" width="74" height="22" rx="5" fill="#40566b"/>
+    <text x="147" y="522" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">4.8 s</text>
     <text x="436" y="426" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Expo</text>
-    <text x="764" y="426" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">2.2×</text>
-    <rect x="436" y="440" width="101" height="22" rx="5" fill="url(#mint)"/>
-    <text x="548" y="458" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">22.4 s</text>
+    <text x="764" y="426" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">3.5×</text>
+    <rect x="436" y="440" width="63" height="22" rx="5" fill="url(#mint)"/>
+    <text x="510" y="458" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">14.3 s</text>
     <rect x="436" y="472" width="224" height="22" rx="5" fill="#7089a1"/>
-    <text x="671" y="490" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">49.9 s</text>
+    <text x="671" y="490" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">50.6 s</text>
     <rect x="436" y="504" width="61" height="22" rx="5" fill="#40566b"/>
-    <text x="508" y="522" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">13.7 s</text>
+    <text x="508" y="522" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">13.8 s</text>
     <text x="810" y="426" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Rocket.Chat</text>
-    <text x="1138" y="426" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">1.3×</text>
-    <rect x="810" y="440" width="167" height="22" rx="5" fill="url(#mint)"/>
-    <text x="988" y="458" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">94.8 s</text>
+    <text x="1138" y="426" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">2.2×</text>
+    <rect x="810" y="440" width="101" height="22" rx="5" fill="url(#mint)"/>
+    <text x="922" y="458" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">57.5 s</text>
     <rect x="810" y="472" width="224" height="22" rx="5" fill="#7089a1"/>
-    <text x="1045" y="490" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">127 s</text>
+    <text x="1045" y="490" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">128 s</text>
     <text x="810" y="522" font-size="19" font-weight="400" fill="#abbdcd" text-anchor="start">Metro + SWC cannot build it</text>
     <path stroke="#2a4654" d="M62 560H1138"/>
     <text x="62" y="596" font-size="24" font-weight="600" fill="#f2fbff" text-anchor="start">Peak memory</text>
     <text x="62" y="636" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Template</text>
-    <text x="390" y="636" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">3.1×</text>
-    <rect x="62" y="650" width="73" height="22" rx="5" fill="url(#mint)"/>
-    <text x="146" y="668" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">635 MB</text>
+    <text x="390" y="636" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">3.9×</text>
+    <rect x="62" y="650" width="57" height="22" rx="5" fill="url(#mint)"/>
+    <text x="130" y="668" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">494 MB</text>
     <rect x="62" y="682" width="224" height="22" rx="5" fill="#7089a1"/>
-    <text x="297" y="700" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,948 MB</text>
-    <rect x="62" y="714" width="136" height="22" rx="5" fill="#40566b"/>
-    <text x="209" y="732" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,187 MB</text>
+    <text x="297" y="700" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,939 MB</text>
+    <rect x="62" y="714" width="141" height="22" rx="5" fill="#40566b"/>
+    <text x="214" y="732" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,219 MB</text>
     <text x="436" y="636" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Expo</text>
-    <text x="764" y="636" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">1.5×</text>
-    <rect x="436" y="650" width="148" height="22" rx="5" fill="url(#mint)"/>
-    <text x="595" y="668" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,735 MB</text>
+    <text x="764" y="636" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">2.7×</text>
+    <rect x="436" y="650" width="83" height="22" rx="5" fill="url(#mint)"/>
+    <text x="530" y="668" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">1,065 MB</text>
     <rect x="436" y="682" width="224" height="22" rx="5" fill="#7089a1"/>
-    <text x="671" y="700" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">2,622 MB</text>
-    <rect x="436" y="714" width="109" height="22" rx="5" fill="#40566b"/>
-    <text x="556" y="732" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">1,271 MB</text>
+    <text x="671" y="700" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">2,875 MB</text>
+    <rect x="436" y="714" width="98" height="22" rx="5" fill="#40566b"/>
+    <text x="545" y="732" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">1,261 MB</text>
     <text x="810" y="636" font-size="21" font-weight="400" fill="#abbdcd" text-anchor="start">Rocket.Chat</text>
-    <text x="1138" y="636" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">1.8×</text>
-    <rect x="810" y="650" width="126" height="22" rx="5" fill="url(#mint)"/>
-    <text x="947" y="668" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">2,932 MB</text>
+    <text x="1138" y="636" font-size="23" font-weight="700" fill="#42e5b8" text-anchor="end">1.9×</text>
+    <rect x="810" y="650" width="120" height="22" rx="5" fill="url(#mint)"/>
+    <text x="941" y="668" font-size="20" font-weight="700" fill="#f2fbff" text-anchor="start">2,805 MB</text>
     <rect x="810" y="682" width="224" height="22" rx="5" fill="#7089a1"/>
-    <text x="1045" y="700" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">5,220 MB</text>
+    <text x="1045" y="700" font-size="20" font-weight="400" fill="#abbdcd" text-anchor="start">5,238 MB</text>
     <text x="810" y="732" font-size="19" font-weight="400" fill="#abbdcd" text-anchor="start">Metro + SWC cannot build it</text>
-    <text x="62" y="802" font-size="19" font-weight="400" fill="#abbdcd" text-anchor="start">Five rounds on an Apple M1 Max, Rattlepack at 9d5cab8. Metro + SWC leaves out Expo’s React Compiler.</text>
+    <text x="62" y="802" font-size="19" font-weight="400" fill="#abbdcd" text-anchor="start">Five rounds on an Apple M1 Max, Rattlepack at 0778d9b. Metro + SWC leaves out Expo’s React Compiler.</text>
   </g>
 </svg>

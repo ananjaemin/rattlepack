@@ -1,6 +1,6 @@
 # Rocket.Chat full production entry
 
-Rattlepack 0.4.0 builds the [pinned Rocket.Chat mobile app](https://github.com/RocketChat/Rocket.Chat.ReactNative/tree/69a5449809c7211b8b4aca1c471413484a28454e)
+Rattlepack builds the [pinned Rocket.Chat mobile app](https://github.com/RocketChat/Rocket.Chat.ReactNative/tree/69a5449809c7211b8b4aca1c471413484a28454e)
 from index.js for iOS and Android. This comparison includes the full dependency
 graph, Babel plugins, Expo streams and Worklets bundle mode. RN 0.88.2,
 Metro 0.87.2, Worklets 0.14.0 and Hermes compiler 260318099.0.5 were installed
@@ -29,8 +29,7 @@ NODE_ENV=production ./rattlepack bundle index.js --root "$APP" --platform ios \
 ```
 
 - `--babel` loads the project's Babel config in transform workers. Plugins
-  can execute arbitrary project code. The original 0.4.0 run skipped Babel cache replay. Current builds
-  support [persistent caching](../docs/babel-cache.md).
+  can execute arbitrary project code. [Only the plugins that change a file run](../docs/babel-cache.md#which-plugins-run).
 - `--worklets` enables Babel, loads the Worklets bootstrap, resolves generated
   modules created during the build and preserves the runtime ID and worklet
   hashes. The app must have its Worklets Babel plugin in bundle mode.
@@ -48,12 +47,12 @@ The [raw counts](full-app.json) exclude assets and source maps.
 
 | Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
-| iOS · JS | 11,337,084 | 10,275,679 | −9.4% |
-| iOS · Hermes | 14,572,251 | 14,006,805 | −3.9% |
-| iOS · Hermes -g0 | 12,095,680 | 11,747,572 | −2.9% |
-| Android · JS | 11,355,861 | 10,294,515 | −9.3% |
-| Android · Hermes | 14,604,514 | 14,040,343 | −3.9% |
-| Android · Hermes -g0 | 12,122,384 | 11,775,308 | −2.9% |
+| iOS · JS | 11,337,084 | 9,695,947 | −14.5% |
+| iOS · Hermes | 14,572,251 | 13,755,910 | −5.6% |
+| iOS · Hermes -g0 | 12,095,680 | 11,731,872 | −3.0% |
+| Android · JS | 11,355,861 | 9,709,933 | −14.5% |
+| Android · Hermes | 14,604,514 | 13,793,737 | −5.6% |
+| Android · Hermes -g0 | 12,122,384 | 11,765,632 | −2.9% |
 
 Both standalone builds ran with Metro imports blocked and registered
 RocketChatRN in a JS VM with native module doubles. The same test loaded a
@@ -63,5 +62,5 @@ identical to Metro on both platforms. Different graphs and transformer
 behavior prevent inferring complete runtime equivalence from these checks.
 
 No native build, device rendering, UI thread execution, authentication,
-notifications, calls, or screen navigation were tested. No speed comparison
-is reported for these runs because cache warmth and concurrent work differed.
+notifications, calls, or screen navigation were tested. Build times are
+in the [benchmark of real apps](apps/README.md).

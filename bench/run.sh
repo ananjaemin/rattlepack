@@ -8,7 +8,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 case ${1-} in
   apps)
-    # Three hours or more. APPS keeps the installed apps, and an interrupted run goes on.
+    # An hour on a quiet Mac, and much longer on a busy one. APPS keeps the installed apps, and an interrupted run goes on.
     apps=${APPS:-$work/apps}
     [[ -d $apps/rocket ]] || bash bench/apps/prepare.sh "$apps"
     node bench/apps/run.cjs "$apps" 5 "$apps/results.json"

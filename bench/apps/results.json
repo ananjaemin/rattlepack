@@ -1,7 +1,7 @@
 {
   "cpu": "Apple M1 Max",
   "node": "v24.22.1",
-  "revision": "9d5cab8ee04ef6effa192877718e823752c4ae8f",
+  "revision": "0778d9bc319897da68966323e6dd926ebc68d2d7",
   "samples": [
     {
       "app": "template",
@@ -9,18 +9,18 @@
       "tool": "metro",
       "release": {
         "cold": {
-          "ms": 3453,
-          "cpuSeconds": 14.3,
-          "peakMB": 1939,
-          "others": 40,
+          "ms": 3593,
+          "cpuSeconds": 14.9,
+          "peakMB": 1983,
+          "others": 21,
           "bytes": 1726152,
           "map": 4712052
         },
         "edited": {
-          "ms": 1383,
-          "cpuSeconds": 1.6,
-          "peakMB": 532,
-          "others": 33,
+          "ms": 1059,
+          "cpuSeconds": 1.3,
+          "peakMB": 530,
+          "others": 28,
           "bytes": 1726194,
           "map": 4712154
         },
@@ -28,32 +28,32 @@
       },
       "dev": {
         "cold": {
-          "ms": 4268,
-          "ready": 397,
+          "ms": 4068,
+          "ready": 393,
           "bytes": 4023403,
-          "cpuSeconds": 18,
-          "peakMB": 2410,
-          "others": 29
-        },
-        "warm": {
-          "ms": 1134,
-          "ready": 351,
-          "bytes": 4023403,
-          "others": 36
+          "cpuSeconds": 18.3,
+          "peakMB": 2433,
+          "others": 21
         },
         "edits": [
+          128,
+          102.3,
           131.7,
-          120.4,
-          125,
-          122.7,
-          94,
-          113.4,
-          120.5,
-          107.7,
-          122.1,
-          113.4,
-          123.7
-        ]
+          112.6,
+          106.8,
+          119,
+          113.1,
+          144.7,
+          132.9,
+          114.2,
+          128.9
+        ],
+        "warm": {
+          "ms": 1048,
+          "ready": 333,
+          "bytes": 4023403,
+          "others": 25
+        }
       }
     },
     {
@@ -62,51 +62,104 @@
       "tool": "metro-swc",
       "release": {
         "cold": {
-          "ms": 1656,
-          "cpuSeconds": 4.4,
-          "peakMB": 1180,
-          "others": 29,
+          "ms": 1762,
+          "cpuSeconds": 4.8,
+          "peakMB": 1219,
+          "others": 26,
           "bytes": 3106534,
           "map": 4153853
         },
         "edited": {
-          "ms": 987,
+          "ms": 1005,
           "cpuSeconds": 1.3,
-          "peakMB": 621,
-          "others": 32,
+          "peakMB": 628,
+          "others": 31,
           "bytes": 3106574,
           "map": 4153943
         },
-        "cacheMB": 8
+        "cacheMB": 9
       },
       "dev": {
         "cold": {
-          "ms": 2599,
-          "ready": 558,
+          "ms": 2101,
+          "ready": 341,
           "bytes": 5512854,
           "cpuSeconds": 6.1,
-          "peakMB": 1528,
-          "others": 38
-        },
-        "warm": {
-          "ms": 1238,
-          "ready": 354,
-          "bytes": 5512854,
-          "others": 38
+          "peakMB": 1581,
+          "others": 23
         },
         "edits": [
-          121.1,
-          91.4,
-          94.1,
-          94.7,
-          96.8,
-          103.7,
-          113.9,
-          94,
-          96.2,
-          92.1,
-          110.7
-        ]
+          108.9,
+          113.4,
+          102.9,
+          106.4,
+          106.7,
+          144.5,
+          127.1,
+          122.9,
+          114.9,
+          110.1,
+          113.4
+        ],
+        "warm": {
+          "ms": 1088,
+          "ready": 336,
+          "bytes": 5512854,
+          "others": 22
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "rollipop",
+      "release": {
+        "cold": {
+          "ms": 967,
+          "cpuSeconds": 1.4,
+          "peakMB": 299,
+          "others": 22,
+          "bytes": 1797640,
+          "map": 3381695
+        },
+        "edited": {
+          "ms": 640,
+          "cpuSeconds": 1.2,
+          "peakMB": 296,
+          "others": 18,
+          "bytes": 1797509,
+          "map": 3381754
+        },
+        "cacheMB": 7
+      },
+      "dev": {
+        "cold": {
+          "ms": 1324,
+          "ready": 1037,
+          "bytes": 3839650,
+          "cpuSeconds": 2.2,
+          "peakMB": 648,
+          "others": 22
+        },
+        "edits": [
+          68.3,
+          100.4,
+          83,
+          77.5,
+          79.8,
+          74.9,
+          81.8,
+          83.3,
+          72.7,
+          81.7,
+          70.7
+        ],
+        "warm": {
+          "ms": 1089,
+          "ready": 846,
+          "bytes": 3839712,
+          "others": 20
+        }
       }
     },
     {
@@ -115,51 +168,51 @@
       "tool": "rattlepack",
       "release": {
         "cold": {
-          "ms": 1239,
-          "cpuSeconds": 4.7,
-          "peakMB": 614,
-          "others": 39,
-          "bytes": 2247508,
-          "map": 4068375
+          "ms": 785,
+          "cpuSeconds": 3.2,
+          "peakMB": 480,
+          "others": 24,
+          "bytes": 2329258,
+          "map": 4038462
         },
         "edited": {
-          "ms": 447,
-          "cpuSeconds": 0.4,
-          "peakMB": 126,
-          "others": 39,
-          "bytes": 2247548,
-          "map": 4068466
+          "ms": 342,
+          "cpuSeconds": 0.6,
+          "peakMB": 217,
+          "others": 16,
+          "bytes": 2329298,
+          "map": 4038553
         },
         "cacheMB": 8
       },
       "dev": {
         "cold": {
-          "ms": 1302,
-          "ready": 383,
-          "bytes": 5032044,
-          "cpuSeconds": 5.3,
-          "peakMB": 843,
-          "others": 36
-        },
-        "warm": {
-          "ms": 428,
-          "ready": 375,
-          "bytes": 5032044,
-          "others": 30
+          "ms": 888,
+          "ready": 332,
+          "bytes": 5074752,
+          "cpuSeconds": 3.8,
+          "peakMB": 617,
+          "others": 24
         },
         "edits": [
-          9,
-          4.5,
-          4,
+          7.5,
+          4.2,
           3.9,
-          3.8,
-          3.8,
-          3.8,
-          3.8,
+          4.1,
+          4.3,
+          34.1,
+          7.2,
+          3.4,
           3.9,
-          3.9,
-          3.9
-        ]
+          6.3,
+          2.7
+        ],
+        "warm": {
+          "ms": 377,
+          "ready": 300,
+          "bytes": 5074752,
+          "others": 22
+        }
       }
     },
     {
@@ -168,18 +221,18 @@
       "tool": "metro",
       "release": {
         "cold": {
-          "ms": 9929,
-          "cpuSeconds": 50.3,
-          "peakMB": 2622,
-          "others": 32,
+          "ms": 8765,
+          "cpuSeconds": 50.4,
+          "peakMB": 2875,
+          "others": 22,
           "bytes": 5718930,
           "map": 11891345
         },
         "edited": {
-          "ms": 1889,
-          "cpuSeconds": 3.9,
-          "peakMB": 821,
-          "others": 29,
+          "ms": 1915,
+          "cpuSeconds": 3.6,
+          "peakMB": 803,
+          "others": 22,
           "bytes": 5718972,
           "map": 11891445
         },
@@ -187,32 +240,32 @@
       },
       "dev": {
         "cold": {
-          "ms": 5442,
-          "ready": 805,
+          "ms": 5059,
+          "ready": 736,
           "bytes": 8521085,
-          "cpuSeconds": 33.8,
-          "peakMB": 2376,
-          "others": 27
-        },
-        "warm": {
-          "ms": 1437,
-          "ready": 669,
-          "bytes": 8521085,
-          "others": 31
+          "cpuSeconds": 35.3,
+          "peakMB": 2521,
+          "others": 21
         },
         "edits": [
           102.4,
-          90.6,
-          94.5,
-          99.7,
-          88.4,
-          110.2,
-          92.9,
-          92.5,
-          84.9,
-          92,
-          92.4
-        ]
+          108.1,
+          107,
+          108.6,
+          133.3,
+          112.3,
+          99.8,
+          105.4,
+          95.1,
+          102.6,
+          111.5
+        ],
+        "warm": {
+          "ms": 1277,
+          "ready": 666,
+          "bytes": 8521085,
+          "others": 22
+        }
       }
     },
     {
@@ -221,18 +274,18 @@
       "tool": "metro-swc",
       "release": {
         "cold": {
-          "ms": 3085,
-          "cpuSeconds": 13.6,
-          "peakMB": 1270,
-          "others": 25,
+          "ms": 3230,
+          "cpuSeconds": 13.8,
+          "peakMB": 1292,
+          "others": 22,
           "bytes": 7698479,
           "map": 9482725
         },
         "edited": {
-          "ms": 1859,
-          "cpuSeconds": 4.3,
-          "peakMB": 824,
-          "others": 26,
+          "ms": 1898,
+          "cpuSeconds": 4.1,
+          "peakMB": 763,
+          "others": 21,
           "bytes": 7698519,
           "map": 9482815
         },
@@ -240,32 +293,32 @@
       },
       "dev": {
         "cold": {
-          "ms": 1950,
-          "ready": 640,
+          "ms": 2017,
+          "ready": 665,
           "bytes": 10245902,
           "cpuSeconds": 10.3,
-          "peakMB": 1060,
-          "others": 25
-        },
-        "warm": {
-          "ms": 1309,
-          "ready": 647,
-          "bytes": 10245902,
-          "others": 32
+          "peakMB": 1094,
+          "others": 21
         },
         "edits": [
-          95.9,
-          81.2,
-          75.9,
-          72.9,
-          99.4,
-          87,
-          76.6,
-          91.3,
-          92.9,
-          62.3,
-          95.7
-        ]
+          95.8,
+          132.7,
+          102.1,
+          78.7,
+          74.6,
+          69.3,
+          99.6,
+          77.8,
+          72.6,
+          73.9,
+          70.9
+        ],
+        "warm": {
+          "ms": 1154,
+          "ready": 645,
+          "bytes": 10245902,
+          "others": 26
+        }
       }
     },
     {
@@ -274,51 +327,51 @@
       "tool": "rattlepack",
       "release": {
         "cold": {
-          "ms": 4161,
-          "cpuSeconds": 22.3,
-          "peakMB": 1735,
-          "others": 29,
-          "bytes": 5456116,
-          "map": 10580517
+          "ms": 2543,
+          "cpuSeconds": 14.3,
+          "peakMB": 1050,
+          "others": 22,
+          "bytes": 6043600,
+          "map": 10171476
         },
         "edited": {
-          "ms": 781,
-          "cpuSeconds": 0.9,
-          "peakMB": 286,
-          "others": 40,
-          "bytes": 5456156,
-          "map": 10580616
+          "ms": 794,
+          "cpuSeconds": 1,
+          "peakMB": 326,
+          "others": 30,
+          "bytes": 6043640,
+          "map": 10171576
         },
-        "cacheMB": 19
+        "cacheMB": 20
       },
       "dev": {
         "cold": {
-          "ms": 4053,
-          "ready": 84,
-          "bytes": 8908471,
-          "cpuSeconds": 24,
-          "peakMB": 1761,
-          "others": 19
-        },
-        "warm": {
-          "ms": 379,
-          "ready": 85,
-          "bytes": 8908471,
-          "others": 21
+          "ms": 2508,
+          "ready": 92,
+          "bytes": 9660572,
+          "cpuSeconds": 15,
+          "peakMB": 972,
+          "others": 23
         },
         "edits": [
-          129.3,
-          27.5,
-          21.1,
-          21.6,
-          20.8,
-          21.3,
           18.1,
-          16.9,
-          43,
-          49.6,
-          21
-        ]
+          18.1,
+          41.2,
+          42,
+          22.5,
+          17.1,
+          13.8,
+          15.4,
+          18.6,
+          43.8,
+          49
+        ],
+        "warm": {
+          "ms": 397,
+          "ready": 93,
+          "bytes": 9660572,
+          "others": 24
+        }
       }
     },
     {
@@ -327,18 +380,18 @@
       "tool": "metro",
       "release": {
         "cold": {
-          "ms": 17506,
-          "cpuSeconds": 124,
-          "peakMB": 5220,
-          "others": 15,
+          "ms": 18798,
+          "cpuSeconds": 126.3,
+          "peakMB": 5049,
+          "others": 23,
           "bytes": 22155856,
           "map": 40638405
         },
         "edited": {
-          "ms": 3609,
-          "cpuSeconds": 16.4,
-          "peakMB": 2767,
-          "others": 15,
+          "ms": 3917,
+          "cpuSeconds": 17,
+          "peakMB": 2756,
+          "others": 23,
           "bytes": 22155898,
           "map": 40638509
         },
@@ -346,32 +399,32 @@
       },
       "dev": {
         "cold": {
-          "ms": 20193,
-          "ready": 585,
+          "ms": 19355,
+          "ready": 631,
           "bytes": 26393900,
-          "cpuSeconds": 138.1,
-          "peakMB": 5189,
-          "others": 38
-        },
-        "warm": {
-          "ms": 5480,
-          "ready": 803,
-          "bytes": 26393900,
-          "others": 26
+          "cpuSeconds": 141.3,
+          "peakMB": 4986,
+          "others": 23
         },
         "edits": [
-          211.5,
-          201.2,
-          221.8,
-          208.3,
-          198.8,
-          213,
-          217.6,
-          232.8,
-          244.9,
-          218.9,
-          220.8
-        ]
+          226,
+          214.3,
+          247.2,
+          226.7,
+          235.7,
+          224.7,
+          239.2,
+          246.3,
+          232.1,
+          239.1,
+          246.7
+        ],
+        "warm": {
+          "ms": 3689,
+          "ready": 567,
+          "bytes": 26393900,
+          "others": 22
+        }
       }
     },
     {
@@ -380,51 +433,51 @@
       "tool": "rattlepack",
       "release": {
         "cold": {
-          "ms": 19473,
-          "cpuSeconds": 92.2,
-          "peakMB": 2758,
-          "others": 39,
-          "bytes": 21521708,
-          "map": 37046021
+          "ms": 10440,
+          "cpuSeconds": 58.3,
+          "peakMB": 3150,
+          "others": 27,
+          "bytes": 21468292,
+          "map": 33031541
         },
         "edited": {
-          "ms": 1425,
-          "cpuSeconds": 1.8,
-          "peakMB": 699,
-          "others": 35,
-          "bytes": 21521748,
-          "map": 37046124
+          "ms": 1173,
+          "cpuSeconds": 1.7,
+          "peakMB": 639,
+          "others": 28,
+          "bytes": 21468332,
+          "map": 33031644
         },
-        "cacheMB": 76
+        "cacheMB": 70
       },
       "dev": {
         "cold": {
-          "ms": 18670,
-          "ready": 481,
-          "bytes": 27951014,
-          "cpuSeconds": 99.1,
-          "peakMB": 3814,
-          "others": 30
-        },
-        "warm": {
-          "ms": 808,
-          "ready": 481,
-          "bytes": 27951014,
-          "others": 34
+          "ms": 9906,
+          "ready": 402,
+          "bytes": 28193864,
+          "cpuSeconds": 59.4,
+          "peakMB": 2442,
+          "others": 22
         },
         "edits": [
-          219.3,
-          133.5,
-          112.9,
-          107.7,
+          138.1,
+          122.7,
+          132.8,
+          126.8,
+          133.4,
+          117.3,
+          137.5,
+          121.3,
           108.2,
-          101.8,
-          128.2,
-          103.3,
-          101.2,
-          104.4,
-          98.3
-        ]
+          110.9,
+          131.3
+        ],
+        "warm": {
+          "ms": 658,
+          "ready": 387,
+          "bytes": 28193864,
+          "others": 27
+        }
       }
     },
     {
@@ -433,422 +486,104 @@
       "tool": "metro-swc",
       "release": {
         "cold": {
-          "ms": 1992,
-          "cpuSeconds": 4.7,
-          "peakMB": 1168,
-          "others": 28,
+          "ms": 1767,
+          "cpuSeconds": 4.8,
+          "peakMB": 1230,
+          "others": 22,
           "bytes": 3106534,
           "map": 4153853
         },
         "edited": {
-          "ms": 992,
+          "ms": 986,
           "cpuSeconds": 1.4,
-          "peakMB": 622,
-          "others": 33,
+          "peakMB": 536,
+          "others": 29,
           "bytes": 3106574,
           "map": 4153943
         },
-        "cacheMB": 8
+        "cacheMB": 9
       },
       "dev": {
         "cold": {
-          "ms": 2054,
-          "ready": 355,
+          "ms": 2115,
+          "ready": 359,
           "bytes": 5512854,
           "cpuSeconds": 6,
-          "peakMB": 1531,
-          "others": 23
-        },
-        "warm": {
-          "ms": 1162,
-          "ready": 346,
-          "bytes": 5512854,
-          "others": 26
-        },
-        "edits": [
-          140.5,
-          89,
-          119.8,
-          97.2,
-          89.5,
-          120,
-          96.2,
-          122.2,
-          126.8,
-          120,
-          96
-        ]
-      }
-    },
-    {
-      "app": "template",
-      "rn": "0.89.1",
-      "tool": "rattlepack",
-      "release": {
-        "cold": {
-          "ms": 1100,
-          "cpuSeconds": 4.6,
-          "peakMB": 635,
-          "others": 27,
-          "bytes": 2247508,
-          "map": 4068375
-        },
-        "edited": {
-          "ms": 480,
-          "cpuSeconds": 0.5,
-          "peakMB": 218,
-          "others": 37,
-          "bytes": 2247548,
-          "map": 4068466
-        },
-        "cacheMB": 8
-      },
-      "dev": {
-        "cold": {
-          "ms": 1284,
-          "ready": 378,
-          "bytes": 5032044,
-          "cpuSeconds": 5.2,
-          "peakMB": 825,
-          "others": 30
-        },
-        "warm": {
-          "ms": 443,
-          "ready": 389,
-          "bytes": 5032044,
-          "others": 35
-        },
-        "edits": [
-          8.5,
-          4.4,
-          4.2,
-          3.9,
-          4.5,
-          4.2,
-          3.9,
-          25.5,
-          3.9,
-          3.8,
-          3.8
-        ]
-      }
-    },
-    {
-      "app": "template",
-      "rn": "0.89.1",
-      "tool": "metro",
-      "release": {
-        "cold": {
-          "ms": 3175,
-          "cpuSeconds": 13.8,
-          "peakMB": 1988,
-          "others": 28,
-          "bytes": 1726152,
-          "map": 4712052
-        },
-        "edited": {
-          "ms": 1057,
-          "cpuSeconds": 1.3,
-          "peakMB": 534,
-          "others": 33,
-          "bytes": 1726194,
-          "map": 4712154
-        },
-        "cacheMB": 6
-      },
-      "dev": {
-        "cold": {
-          "ms": 3890,
-          "ready": 339,
-          "bytes": 4023403,
-          "cpuSeconds": 17.7,
-          "peakMB": 2394,
-          "others": 27
-        },
-        "warm": {
-          "ms": 1128,
-          "ready": 346,
-          "bytes": 4023403,
-          "others": 33
-        },
-        "edits": [
-          127.7,
-          124.3,
-          93,
-          93.6,
-          92.9,
-          94.3,
-          100,
-          114.9,
-          95.8,
-          123,
-          95.6
-        ]
-      }
-    },
-    {
-      "app": "expo",
-      "rn": "0.88.2",
-      "tool": "metro-swc",
-      "release": {
-        "cold": {
-          "ms": 3275,
-          "cpuSeconds": 13.9,
-          "peakMB": 1281,
-          "others": 36,
-          "bytes": 7698479,
-          "map": 9482725
-        },
-        "edited": {
-          "ms": 1902,
-          "cpuSeconds": 4.1,
-          "peakMB": 795,
-          "others": 33,
-          "bytes": 7698519,
-          "map": 9482815
-        },
-        "cacheMB": 30
-      },
-      "dev": {
-        "cold": {
-          "ms": 2303,
-          "ready": 744,
-          "bytes": 10245902,
-          "cpuSeconds": 10.6,
-          "peakMB": 1055,
-          "others": 29
-        },
-        "warm": {
-          "ms": 1324,
-          "ready": 674,
-          "bytes": 10245902,
-          "others": 33
-        },
-        "edits": [
-          80.8,
-          97.7,
-          100,
-          86.1,
-          75.5,
-          113.2,
-          71.2,
-          94.4,
-          93.2,
-          98.7,
-          87.6
-        ]
-      }
-    },
-    {
-      "app": "expo",
-      "rn": "0.88.2",
-      "tool": "rattlepack",
-      "release": {
-        "cold": {
-          "ms": 4339,
-          "cpuSeconds": 23.4,
-          "peakMB": 1747,
-          "others": 29,
-          "bytes": 5456116,
-          "map": 10580517
-        },
-        "edited": {
-          "ms": 781,
-          "cpuSeconds": 1.1,
-          "peakMB": 335,
-          "others": 33,
-          "bytes": 5456156,
-          "map": 10580616
-        },
-        "cacheMB": 19
-      },
-      "dev": {
-        "cold": {
-          "ms": 4202,
-          "ready": 100,
-          "bytes": 8908471,
-          "cpuSeconds": 24.7,
-          "peakMB": 1742,
+          "peakMB": 1568,
           "others": 24
         },
-        "warm": {
-          "ms": 406,
-          "ready": 95,
-          "bytes": 8908471,
-          "others": 39
-        },
         "edits": [
-          127.3,
-          28.3,
-          19.4,
-          19,
-          18.6,
-          18.3,
-          31.7,
-          21.2,
-          17.2,
-          17,
-          16.6
-        ]
+          96.9,
+          107.5,
+          145.4,
+          124.5,
+          127.2,
+          110.6,
+          161,
+          108.9,
+          141.2,
+          108.4,
+          107.5
+        ],
+        "warm": {
+          "ms": 1117,
+          "ready": 350,
+          "bytes": 5512854,
+          "others": 22
+        }
       }
     },
     {
-      "app": "expo",
-      "rn": "0.88.2",
-      "tool": "metro",
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "rollipop",
       "release": {
         "cold": {
-          "ms": 10085,
-          "cpuSeconds": 49.9,
-          "peakMB": 2733,
-          "others": 38,
-          "bytes": 5718930,
-          "map": 11891345
+          "ms": 682,
+          "cpuSeconds": 1.2,
+          "peakMB": 281,
+          "others": 24,
+          "bytes": 1797688,
+          "map": 3381695
         },
         "edited": {
-          "ms": 1863,
-          "cpuSeconds": 4,
-          "peakMB": 806,
-          "others": 29,
-          "bytes": 5718972,
-          "map": 11891445
+          "ms": 649,
+          "cpuSeconds": 1.2,
+          "peakMB": 284,
+          "others": 23,
+          "bytes": 1797655,
+          "map": 3381754
         },
-        "cacheMB": 28
+        "cacheMB": 7
       },
       "dev": {
         "cold": {
-          "ms": 5116,
-          "ready": 733,
-          "bytes": 8521085,
-          "cpuSeconds": 33.8,
-          "peakMB": 2388,
-          "others": 28
-        },
-        "warm": {
-          "ms": 1398,
-          "ready": 660,
-          "bytes": 8521085,
-          "others": 31
+          "ms": 1147,
+          "ready": 864,
+          "bytes": 3839902,
+          "cpuSeconds": 2.2,
+          "peakMB": 629,
+          "others": 22
         },
         "edits": [
-          105.7,
-          112.4,
-          89.9,
-          100.4,
-          82,
-          105.4,
-          97.4,
-          94.8,
-          83.2,
-          120.6,
-          100.9
-        ]
-      }
-    },
-    {
-      "app": "rocket",
-      "rn": "0.88.2",
-      "tool": "rattlepack",
-      "release": {
-        "cold": {
-          "ms": 18056,
-          "cpuSeconds": 94.8,
-          "peakMB": 2915,
-          "others": 28,
-          "bytes": 21521708,
-          "map": 37046021
-        },
-        "edited": {
-          "ms": 1278,
-          "cpuSeconds": 1.8,
-          "peakMB": 709,
-          "others": 27,
-          "bytes": 21521748,
-          "map": 37046124
-        },
-        "cacheMB": 76
-      },
-      "dev": {
-        "cold": {
-          "ms": 19551,
-          "ready": 511,
-          "bytes": 27951014,
-          "cpuSeconds": 103.7,
-          "peakMB": 3273,
-          "others": 38
-        },
+          66.5,
+          75,
+          78.1,
+          98.8,
+          70.2,
+          75,
+          73.9,
+          87.6,
+          97,
+          75.7,
+          83.3
+        ],
         "warm": {
-          "ms": 800,
-          "ready": 493,
-          "bytes": 27951014,
-          "others": 40
-        },
-        "edits": [
-          308.1,
-          192,
-          167.7,
-          160.6,
-          152.3,
-          151.4,
-          152.6,
-          145.6,
-          149.6,
-          146.3,
-          146
-        ]
-      }
-    },
-    {
-      "app": "rocket",
-      "rn": "0.88.2",
-      "tool": "metro",
-      "release": {
-        "cold": {
-          "ms": 20953,
-          "cpuSeconds": 128,
-          "peakMB": 5176,
-          "others": 33,
-          "bytes": 22155856,
-          "map": 40638405
-        },
-        "edited": {
-          "ms": 4202,
-          "cpuSeconds": 16.7,
-          "peakMB": 2767,
-          "others": 36,
-          "bytes": 22155898,
-          "map": 40638509
-        },
-        "cacheMB": 61
-      },
-      "dev": {
-        "cold": {
-          "ms": 21768,
-          "ready": 585,
-          "bytes": 26393900,
-          "cpuSeconds": 143.6,
-          "peakMB": 5250,
-          "others": 34
-        },
-        "warm": {
-          "ms": 4443,
-          "ready": 570,
-          "bytes": 26393900,
-          "others": 35
-        },
-        "edits": [
-          224.1,
-          242.8,
-          216.6,
-          230.8,
-          211.6,
-          231.3,
-          231.8,
-          242.4,
-          218.9,
-          229.8,
-          214.8
-        ]
+          "ms": 1057,
+          "ready": 833,
+          "bytes": 3839692,
+          "others": 20
+        }
       }
     },
     {
@@ -857,51 +592,51 @@
       "tool": "rattlepack",
       "release": {
         "cold": {
-          "ms": 1560,
-          "cpuSeconds": 4.8,
-          "peakMB": 620,
-          "others": 32,
-          "bytes": 2247508,
-          "map": 4068375
+          "ms": 750,
+          "cpuSeconds": 2.9,
+          "peakMB": 494,
+          "others": 28,
+          "bytes": 2329258,
+          "map": 4038462
         },
         "edited": {
-          "ms": 447,
-          "cpuSeconds": 0.4,
-          "peakMB": 118,
-          "others": 34,
-          "bytes": 2247548,
-          "map": 4068466
+          "ms": 349,
+          "cpuSeconds": 0.6,
+          "peakMB": 221,
+          "others": 23,
+          "bytes": 2329298,
+          "map": 4038553
         },
         "cacheMB": 8
       },
       "dev": {
         "cold": {
-          "ms": 1314,
-          "ready": 391,
-          "bytes": 5032044,
-          "cpuSeconds": 5.2,
-          "peakMB": 820,
-          "others": 37
-        },
-        "warm": {
-          "ms": 435,
-          "ready": 381,
-          "bytes": 5032044,
-          "others": 19
+          "ms": 863,
+          "ready": 331,
+          "bytes": 5074752,
+          "cpuSeconds": 3.8,
+          "peakMB": 658,
+          "others": 23
         },
         "edits": [
-          8.9,
-          4.6,
-          4.4,
+          6,
           4.3,
-          4.3,
-          3.7,
-          4,
-          3.6,
-          4,
-          4.2,
-          4.1
-        ]
+          6.8,
+          4.1,
+          4.1,
+          5.1,
+          4.1,
+          3.8,
+          5.5,
+          2.7,
+          3.9
+        ],
+        "warm": {
+          "ms": 360,
+          "ready": 300,
+          "bytes": 5074752,
+          "others": 18
+        }
       }
     },
     {
@@ -910,18 +645,18 @@
       "tool": "metro",
       "release": {
         "cold": {
-          "ms": 3210,
-          "cpuSeconds": 14.1,
-          "peakMB": 2011,
-          "others": 26,
+          "ms": 3227,
+          "cpuSeconds": 14.9,
+          "peakMB": 1924,
+          "others": 23,
           "bytes": 1726152,
           "map": 4712052
         },
         "edited": {
-          "ms": 1572,
-          "cpuSeconds": 1.8,
-          "peakMB": 550,
-          "others": 39,
+          "ms": 1120,
+          "cpuSeconds": 1.5,
+          "peakMB": 544,
+          "others": 31,
           "bytes": 1726194,
           "map": 4712154
         },
@@ -929,85 +664,85 @@
       },
       "dev": {
         "cold": {
-          "ms": 4947,
-          "ready": 651,
+          "ms": 3977,
+          "ready": 350,
           "bytes": 4023403,
           "cpuSeconds": 18.4,
           "peakMB": 2429,
-          "others": 33
-        },
-        "warm": {
-          "ms": 1141,
-          "ready": 360,
-          "bytes": 4023403,
           "others": 24
         },
         "edits": [
-          141.2,
-          136.4,
-          132.3,
-          129.9,
-          107.7,
-          124.7,
-          110.2,
-          135.9,
-          104,
-          109.7,
-          112
-        ]
+          124.6,
+          144.7,
+          130.4,
+          133.9,
+          112.6,
+          112.8,
+          126.8,
+          168.6,
+          106.6,
+          165.3,
+          109.9
+        ],
+        "warm": {
+          "ms": 1084,
+          "ready": 351,
+          "bytes": 4023403,
+          "others": 20
+        }
       }
     },
     {
-      "app": "template",
-      "rn": "0.89.1",
+      "app": "expo",
+      "rn": "0.88.2",
       "tool": "metro-swc",
       "release": {
         "cold": {
-          "ms": 1736,
-          "cpuSeconds": 4.9,
-          "peakMB": 1195,
-          "others": 35,
-          "bytes": 3106534,
-          "map": 4153853
+          "ms": 3091,
+          "cpuSeconds": 13.8,
+          "peakMB": 1238,
+          "others": 24,
+          "bytes": 7698479,
+          "map": 9482725
         },
         "edited": {
-          "ms": 1002,
-          "cpuSeconds": 1.3,
-          "peakMB": 620,
-          "others": 34,
-          "bytes": 3106574,
-          "map": 4153943
+          "ms": 1871,
+          "cpuSeconds": 4.1,
+          "peakMB": 804,
+          "others": 19,
+          "bytes": 7698519,
+          "map": 9482815
         },
-        "cacheMB": 8
+        "cacheMB": 30
       },
       "dev": {
         "cold": {
-          "ms": 2202,
-          "ready": 350,
-          "bytes": 5512854,
-          "cpuSeconds": 6.1,
-          "peakMB": 1522,
-          "others": 40
-        },
-        "warm": {
-          "ms": 1237,
-          "ready": 349,
-          "bytes": 5512854,
-          "others": 36
+          "ms": 2010,
+          "ready": 659,
+          "bytes": 10245902,
+          "cpuSeconds": 10.3,
+          "peakMB": 1041,
+          "others": 24
         },
         "edits": [
-          113.1,
-          102.8,
-          110.7,
-          106.5,
-          109.6,
-          114.4,
-          107.3,
-          104.4,
-          103.1,
-          104.3,
-          102.6
-        ]
+          90.9,
+          93.6,
+          107.9,
+          70.5,
+          86.3,
+          99,
+          99.7,
+          81.4,
+          72.6,
+          72.1,
+          76.9
+        ],
+        "warm": {
+          "ms": 1139,
+          "ready": 641,
+          "bytes": 10245902,
+          "others": 23
+        }
       }
     },
     {
@@ -1016,51 +751,51 @@
       "tool": "rattlepack",
       "release": {
         "cold": {
-          "ms": 4688,
-          "cpuSeconds": 22.9,
-          "peakMB": 1661,
-          "others": 34,
-          "bytes": 5456116,
-          "map": 10580517
+          "ms": 2540,
+          "cpuSeconds": 14.3,
+          "peakMB": 1089,
+          "others": 24,
+          "bytes": 6043600,
+          "map": 10171476
         },
         "edited": {
-          "ms": 756,
+          "ms": 754,
           "cpuSeconds": 0.9,
-          "peakMB": 294,
-          "others": 24,
-          "bytes": 5456156,
-          "map": 10580616
+          "peakMB": 289,
+          "others": 21,
+          "bytes": 6043640,
+          "map": 10171576
         },
-        "cacheMB": 19
+        "cacheMB": 20
       },
       "dev": {
         "cold": {
-          "ms": 5042,
-          "ready": 93,
-          "bytes": 8908471,
-          "cpuSeconds": 26.1,
-          "peakMB": 1611,
-          "others": 37
-        },
-        "warm": {
-          "ms": 406,
+          "ms": 2611,
           "ready": 91,
-          "bytes": 8908471,
-          "others": 38
+          "bytes": 9660572,
+          "cpuSeconds": 15.4,
+          "peakMB": 1026,
+          "others": 22
         },
         "edits": [
-          147,
-          32.9,
-          27.7,
+          43,
+          53.1,
+          50,
+          53.3,
+          17.2,
           27.4,
-          25.3,
-          27.8,
-          25.2,
-          28,
-          22.8,
-          26.4,
-          25.2
-        ]
+          16.9,
+          15.3,
+          34.7,
+          17.8,
+          26.9
+        ],
+        "warm": {
+          "ms": 397,
+          "ready": 89,
+          "bytes": 9660572,
+          "others": 22
+        }
       }
     },
     {
@@ -1069,18 +804,18 @@
       "tool": "metro",
       "release": {
         "cold": {
-          "ms": 10972,
-          "cpuSeconds": 49.8,
-          "peakMB": 2583,
-          "others": 39,
+          "ms": 8841,
+          "cpuSeconds": 50.6,
+          "peakMB": 2844,
+          "others": 22,
           "bytes": 5718930,
           "map": 11891345
         },
         "edited": {
-          "ms": 1947,
+          "ms": 1913,
           "cpuSeconds": 3.7,
-          "peakMB": 686,
-          "others": 39,
+          "peakMB": 822,
+          "others": 28,
           "bytes": 5718972,
           "map": 11891445
         },
@@ -1088,986 +823,32 @@
       },
       "dev": {
         "cold": {
-          "ms": 5215,
-          "ready": 662,
-          "bytes": 8521085,
-          "cpuSeconds": 34.3,
-          "peakMB": 2399,
-          "others": 32
-        },
-        "warm": {
-          "ms": 1393,
+          "ms": 4934,
           "ready": 664,
           "bytes": 8521085,
+          "cpuSeconds": 35.1,
+          "peakMB": 2581,
           "others": 25
         },
         "edits": [
-          108.5,
-          100.9,
-          101.5,
-          107,
-          104.9,
-          116.9,
-          101.2,
-          108.8,
-          105,
-          133,
-          108.9
-        ]
-      }
-    },
-    {
-      "app": "expo",
-      "rn": "0.88.2",
-      "tool": "metro-swc",
-      "release": {
-        "cold": {
-          "ms": 3090,
-          "cpuSeconds": 13.7,
-          "peakMB": 1213,
-          "others": 26,
-          "bytes": 7698479,
-          "map": 9482725
-        },
-        "edited": {
-          "ms": 1846,
-          "cpuSeconds": 4.2,
-          "peakMB": 799,
-          "others": 22,
-          "bytes": 7698519,
-          "map": 9482815
-        },
-        "cacheMB": 30
-      },
-      "dev": {
-        "cold": {
-          "ms": 2086,
-          "ready": 666,
-          "bytes": 10245902,
-          "cpuSeconds": 10.2,
-          "peakMB": 1054,
-          "others": 23
-        },
-        "warm": {
-          "ms": 1272,
-          "ready": 647,
-          "bytes": 10245902,
-          "others": 30
-        },
-        "edits": [
-          100.7,
-          96.1,
-          90.9,
-          115.6,
-          82.8,
-          85.4,
-          120.6,
-          93,
-          85.4,
-          69.4,
-          96.9
-        ]
-      }
-    },
-    {
-      "app": "rocket",
-      "rn": "0.88.2",
-      "tool": "metro",
-      "release": {
-        "cold": {
-          "ms": 21134,
-          "cpuSeconds": 127.4,
-          "peakMB": 4991,
-          "others": 31,
-          "bytes": 22155856,
-          "map": 40638405
-        },
-        "edited": {
-          "ms": 3941,
-          "cpuSeconds": 16.5,
-          "peakMB": 2743,
-          "others": 30,
-          "bytes": 22155898,
-          "map": 40638509
-        },
-        "cacheMB": 61
-      },
-      "dev": {
-        "cold": {
-          "ms": 21200,
-          "ready": 806,
-          "bytes": 26393900,
-          "cpuSeconds": 138,
-          "peakMB": 4891,
-          "others": 32
-        },
-        "warm": {
-          "ms": 5613,
-          "ready": 804,
-          "bytes": 26393900,
-          "others": 35
-        },
-        "edits": [
-          219.4,
-          232.1,
-          224.8,
-          243.4,
-          256.6,
-          222.7,
-          255.2,
-          251.1,
-          220.1,
-          258.5,
-          250.6
-        ]
-      }
-    },
-    {
-      "app": "rocket",
-      "rn": "0.88.2",
-      "tool": "rattlepack",
-      "release": {
-        "cold": {
-          "ms": 19535,
-          "cpuSeconds": 99,
-          "peakMB": 2944,
-          "others": 29,
-          "bytes": 21521708,
-          "map": 37046021
-        },
-        "edited": {
-          "ms": 1403,
-          "cpuSeconds": 1.8,
-          "peakMB": 719,
-          "others": 23,
-          "bytes": 21521748,
-          "map": 37046124
-        },
-        "cacheMB": 76
-      },
-      "dev": {
-        "cold": {
-          "ms": 19645,
-          "ready": 483,
-          "bytes": 27951014,
-          "cpuSeconds": 106.4,
-          "peakMB": 3376,
-          "others": 25
-        },
-        "warm": {
-          "ms": 954,
-          "ready": 630,
-          "bytes": 27951014,
-          "others": 26
-        },
-        "edits": [
-          301.9,
-          187.6,
-          163,
-          157.3,
-          149.6,
-          146.3,
-          145.8,
-          151,
-          139.2,
-          144.5,
-          139.2
-        ]
-      }
-    },
-    {
-      "app": "template",
-      "rn": "0.89.1",
-      "tool": "metro",
-      "release": {
-        "cold": {
-          "ms": 3744,
-          "cpuSeconds": 14.8,
-          "peakMB": 1948,
-          "others": 30,
-          "bytes": 1726152,
-          "map": 4712052
-        },
-        "edited": {
-          "ms": 1111,
-          "cpuSeconds": 1.6,
-          "peakMB": 558,
-          "others": 35,
-          "bytes": 1726194,
-          "map": 4712154
-        },
-        "cacheMB": 6
-      },
-      "dev": {
-        "cold": {
-          "ms": 4304,
-          "ready": 515,
-          "bytes": 4023403,
-          "cpuSeconds": 18,
-          "peakMB": 2411,
-          "others": 23
-        },
-        "warm": {
-          "ms": 1141,
-          "ready": 342,
-          "bytes": 4023403,
-          "others": 35
-        },
-        "edits": [
-          147,
-          106,
-          104.4,
-          135.4,
-          122.7,
-          108.2,
-          134.6,
-          105.4,
-          101.1,
-          105.3,
-          138.8
-        ]
-      }
-    },
-    {
-      "app": "template",
-      "rn": "0.89.1",
-      "tool": "metro-swc",
-      "release": {
-        "cold": {
-          "ms": 1711,
-          "cpuSeconds": 4.9,
-          "peakMB": 1250,
-          "others": 27,
-          "bytes": 3106534,
-          "map": 4153853
-        },
-        "edited": {
-          "ms": 1015,
-          "cpuSeconds": 1.3,
-          "peakMB": 606,
-          "others": 36,
-          "bytes": 3106574,
-          "map": 4153943
-        },
-        "cacheMB": 8
-      },
-      "dev": {
-        "cold": {
-          "ms": 2085,
-          "ready": 345,
-          "bytes": 5512854,
-          "cpuSeconds": 6,
-          "peakMB": 1517,
-          "others": 25
-        },
-        "warm": {
-          "ms": 1177,
-          "ready": 334,
-          "bytes": 5512854,
-          "others": 22
-        },
-        "edits": [
-          129.4,
-          121.8,
-          136.8,
-          105.9,
-          101.3,
-          100.1,
-          107.6,
-          104,
-          102.9,
-          100.4,
-          109.9
-        ]
-      }
-    },
-    {
-      "app": "template",
-      "rn": "0.89.1",
-      "tool": "rattlepack",
-      "release": {
-        "cold": {
-          "ms": 1179,
-          "cpuSeconds": 4.4,
-          "peakMB": 686,
-          "others": 26,
-          "bytes": 2247508,
-          "map": 4068375
-        },
-        "edited": {
-          "ms": 437,
-          "cpuSeconds": 0.4,
-          "peakMB": 138,
-          "others": 24,
-          "bytes": 2247548,
-          "map": 4068466
-        },
-        "cacheMB": 8
-      },
-      "dev": {
-        "cold": {
-          "ms": 1250,
-          "ready": 378,
-          "bytes": 5032044,
-          "cpuSeconds": 5.1,
-          "peakMB": 751,
-          "others": 30
-        },
-        "warm": {
-          "ms": 431,
-          "ready": 379,
-          "bytes": 5032044,
-          "others": 25
-        },
-        "edits": [
-          9,
-          4.5,
-          4.3,
-          25.8,
-          4.3,
-          4.2,
-          2.7,
-          4.3,
-          4,
-          4.1,
-          5
-        ]
-      }
-    },
-    {
-      "app": "expo",
-      "rn": "0.88.2",
-      "tool": "metro",
-      "release": {
-        "cold": {
-          "ms": 9746,
-          "cpuSeconds": 50.6,
-          "peakMB": 2588,
-          "others": 31,
-          "bytes": 5718930,
-          "map": 11891345
-        },
-        "edited": {
-          "ms": 1919,
-          "cpuSeconds": 3.7,
-          "peakMB": 712,
-          "others": 37,
-          "bytes": 5718972,
-          "map": 11891445
-        },
-        "cacheMB": 28
-      },
-      "dev": {
-        "cold": {
-          "ms": 5424,
-          "ready": 714,
-          "bytes": 8521085,
-          "cpuSeconds": 34.5,
-          "peakMB": 2388,
-          "others": 29
-        },
-        "warm": {
-          "ms": 1421,
-          "ready": 660,
-          "bytes": 8521085,
-          "others": 35
-        },
-        "edits": [
-          124,
-          99.9,
-          109.6,
-          108.6,
-          97.8,
-          96.7,
-          108.8,
-          97.6,
-          104.8,
-          101.3,
-          102.4
-        ]
-      }
-    },
-    {
-      "app": "expo",
-      "rn": "0.88.2",
-      "tool": "metro-swc",
-      "release": {
-        "cold": {
-          "ms": 3438,
-          "cpuSeconds": 13.8,
-          "peakMB": 1282,
-          "others": 38,
-          "bytes": 7698479,
-          "map": 9482725
-        },
-        "edited": {
-          "ms": 1897,
-          "cpuSeconds": 4,
-          "peakMB": 803,
-          "others": 20,
-          "bytes": 7698519,
-          "map": 9482815
-        },
-        "cacheMB": 30
-      },
-      "dev": {
-        "cold": {
-          "ms": 2164,
-          "ready": 666,
-          "bytes": 10245902,
-          "cpuSeconds": 10.5,
-          "peakMB": 1074,
-          "others": 22
-        },
-        "warm": {
-          "ms": 1257,
-          "ready": 640,
-          "bytes": 10245902,
-          "others": 22
-        },
-        "edits": [
-          80.2,
-          99.4,
-          96.7,
-          78.2,
-          104.1,
-          96.3,
-          73.7,
-          74.6,
-          73.6,
-          103.6,
-          74.1
-        ]
-      }
-    },
-    {
-      "app": "expo",
-      "rn": "0.88.2",
-      "tool": "rattlepack",
-      "release": {
-        "cold": {
-          "ms": 3941,
-          "cpuSeconds": 21.9,
-          "peakMB": 1759,
-          "others": 22,
-          "bytes": 5456116,
-          "map": 10580517
-        },
-        "edited": {
-          "ms": 783,
-          "cpuSeconds": 1.1,
-          "peakMB": 292,
-          "others": 21,
-          "bytes": 5456156,
-          "map": 10580616
-        },
-        "cacheMB": 19
-      },
-      "dev": {
-        "cold": {
-          "ms": 4184,
-          "ready": 89,
-          "bytes": 8908471,
-          "cpuSeconds": 24.4,
-          "peakMB": 1639,
-          "others": 22
-        },
-        "warm": {
-          "ms": 405,
-          "ready": 88,
-          "bytes": 8908471,
-          "others": 28
-        },
-        "edits": [
-          138.4,
-          43,
-          52.7,
-          57.7,
-          52.1,
-          52.3,
-          55.9,
-          54.8,
-          23.5,
-          25.5,
-          21.9
-        ]
-      }
-    },
-    {
-      "app": "rocket",
-      "rn": "0.88.2",
-      "tool": "rattlepack",
-      "release": {
-        "cold": {
-          "ms": 18901,
-          "cpuSeconds": 96.9,
-          "peakMB": 2932,
-          "others": 21,
-          "bytes": 21521708,
-          "map": 37046021
-        },
-        "edited": {
-          "ms": 1404,
-          "cpuSeconds": 1.6,
-          "peakMB": 628,
-          "others": 36,
-          "bytes": 21521748,
-          "map": 37046124
-        },
-        "cacheMB": 76
-      },
-      "dev": {
-        "cold": {
-          "ms": 19485,
-          "ready": 479,
-          "bytes": 27951014,
-          "cpuSeconds": 104.6,
-          "peakMB": 3032,
-          "others": 21
-        },
-        "warm": {
-          "ms": 800,
-          "ready": 478,
-          "bytes": 27951014,
-          "others": 25
-        },
-        "edits": [
-          217.3,
-          125.6,
-          122.9,
-          112.3,
-          114.9,
-          95.5,
-          104.5,
-          105.7,
-          98.2,
-          100.3,
-          107.1
-        ]
-      }
-    },
-    {
-      "app": "rocket",
-      "rn": "0.88.2",
-      "tool": "metro",
-      "release": {
-        "cold": {
-          "ms": 19295,
-          "cpuSeconds": 125.1,
-          "peakMB": 5542,
-          "others": 26,
-          "bytes": 22155856,
-          "map": 40638405
-        },
-        "edited": {
-          "ms": 3825,
-          "cpuSeconds": 16.7,
-          "peakMB": 2765,
-          "others": 21,
-          "bytes": 22155898,
-          "map": 40638509
-        },
-        "cacheMB": 61
-      },
-      "dev": {
-        "cold": {
-          "ms": 19819,
-          "ready": 555,
-          "bytes": 26393900,
-          "cpuSeconds": 137.3,
-          "peakMB": 5617,
-          "others": 25
-        },
-        "warm": {
-          "ms": 4282,
-          "ready": 574,
-          "bytes": 26393900,
-          "others": 34
-        },
-        "edits": [
-          213.7,
-          196.8,
-          218.2,
-          231.5,
-          235.2,
-          225.5,
-          204.4,
-          239.3,
-          229.5,
-          233.3,
-          223.2
-        ]
-      }
-    },
-    {
-      "app": "template",
-      "rn": "0.89.1",
-      "tool": "metro-swc",
-      "release": {
-        "cold": {
-          "ms": 1602,
-          "cpuSeconds": 4.6,
-          "peakMB": 1187,
-          "others": 27,
-          "bytes": 3106534,
-          "map": 4153853
-        },
-        "edited": {
-          "ms": 994,
-          "cpuSeconds": 1.4,
-          "peakMB": 611,
-          "others": 28,
-          "bytes": 3106574,
-          "map": 4153943
-        },
-        "cacheMB": 8
-      },
-      "dev": {
-        "cold": {
-          "ms": 2016,
-          "ready": 331,
-          "bytes": 5512854,
-          "cpuSeconds": 6,
-          "peakMB": 1533,
-          "others": 18
-        },
-        "warm": {
-          "ms": 1138,
-          "ready": 330,
-          "bytes": 5512854,
-          "others": 18
-        },
-        "edits": [
-          118.8,
-          131,
-          107.7,
-          142.2,
-          102.1,
-          100.2,
-          107.9,
-          109.1,
-          140.2,
-          101.7,
-          102.3
-        ]
-      }
-    },
-    {
-      "app": "template",
-      "rn": "0.89.1",
-      "tool": "rattlepack",
-      "release": {
-        "cold": {
-          "ms": 1086,
-          "cpuSeconds": 4.5,
-          "peakMB": 637,
-          "others": 16,
-          "bytes": 2247508,
-          "map": 4068375
-        },
-        "edited": {
-          "ms": 423,
-          "cpuSeconds": 0.4,
-          "peakMB": 150,
-          "others": 17,
-          "bytes": 2247548,
-          "map": 4068466
-        },
-        "cacheMB": 8
-      },
-      "dev": {
-        "cold": {
-          "ms": 1144,
-          "ready": 364,
-          "bytes": 5032044,
-          "cpuSeconds": 4.9,
-          "peakMB": 820,
-          "others": 16
-        },
-        "warm": {
-          "ms": 416,
-          "ready": 364,
-          "bytes": 5032044,
-          "others": 17
-        },
-        "edits": [
-          9.7,
-          36.8,
-          4.2,
-          5,
-          4.3,
-          5.1,
-          4.8,
-          4.3,
-          38.3,
-          4.5,
-          4.4
-        ]
-      }
-    },
-    {
-      "app": "template",
-      "rn": "0.89.1",
-      "tool": "metro",
-      "release": {
-        "cold": {
-          "ms": 2939,
-          "cpuSeconds": 13.7,
-          "peakMB": 1916,
-          "others": 18,
-          "bytes": 1726152,
-          "map": 4712052
-        },
-        "edited": {
-          "ms": 1037,
-          "cpuSeconds": 1.2,
-          "peakMB": 542,
-          "others": 25,
-          "bytes": 1726194,
-          "map": 4712154
-        },
-        "cacheMB": 6
-      },
-      "dev": {
-        "cold": {
-          "ms": 3744,
-          "ready": 339,
-          "bytes": 4023403,
-          "cpuSeconds": 17.5,
-          "peakMB": 2350,
-          "others": 17
-        },
-        "warm": {
-          "ms": 1052,
-          "ready": 329,
-          "bytes": 4023403,
-          "others": 14
-        },
-        "edits": [
-          136.5,
-          111.1,
-          111.8,
-          107.1,
-          138.8,
-          102.5,
-          107.3,
           103.8,
-          134.3,
-          145.8,
-          115.6
-        ]
-      }
-    },
-    {
-      "app": "expo",
-      "rn": "0.88.2",
-      "tool": "metro-swc",
-      "release": {
-        "cold": {
-          "ms": 2879,
-          "cpuSeconds": 13.2,
-          "peakMB": 1271,
-          "others": 18,
-          "bytes": 7698479,
-          "map": 9482725
-        },
-        "edited": {
-          "ms": 1841,
-          "cpuSeconds": 3.8,
-          "peakMB": 745,
-          "others": 20,
-          "bytes": 7698519,
-          "map": 9482815
-        },
-        "cacheMB": 30
-      },
-      "dev": {
-        "cold": {
-          "ms": 2299,
-          "ready": 706,
-          "bytes": 10245902,
-          "cpuSeconds": 10.4,
-          "peakMB": 1041,
-          "others": 23
-        },
-        "warm": {
-          "ms": 1303,
-          "ready": 648,
-          "bytes": 10245902,
-          "others": 28
-        },
-        "edits": [
-          86,
-          91,
-          77,
-          108.5,
-          98.7,
-          75.9,
-          73.1,
-          105.2,
-          73.6,
-          106.6,
-          131.1
-        ]
-      }
-    },
-    {
-      "app": "expo",
-      "rn": "0.88.2",
-      "tool": "rattlepack",
-      "release": {
-        "cold": {
-          "ms": 4197,
-          "cpuSeconds": 22.4,
-          "peakMB": 1658,
-          "others": 28,
-          "bytes": 5456116,
-          "map": 10580517
-        },
-        "edited": {
-          "ms": 726,
-          "cpuSeconds": 0.9,
-          "peakMB": 297,
-          "others": 18,
-          "bytes": 5456156,
-          "map": 10580616
-        },
-        "cacheMB": 19
-      },
-      "dev": {
-        "cold": {
-          "ms": 4220,
-          "ready": 90,
-          "bytes": 8908471,
-          "cpuSeconds": 24.5,
-          "peakMB": 1698,
-          "others": 19
-        },
-        "warm": {
-          "ms": 381,
-          "ready": 89,
-          "bytes": 8908471,
-          "others": 16
-        },
-        "edits": [
-          139.1,
-          35.7,
-          29.7,
-          25.4,
-          25.8,
-          29,
-          26.5,
-          26,
-          24.5,
-          25.1,
-          23.4
-        ]
-      }
-    },
-    {
-      "app": "expo",
-      "rn": "0.88.2",
-      "tool": "metro",
-      "release": {
-        "cold": {
-          "ms": 8826,
-          "cpuSeconds": 49.9,
-          "peakMB": 2819,
-          "others": 21,
-          "bytes": 5718930,
-          "map": 11891345
-        },
-        "edited": {
-          "ms": 1866,
-          "cpuSeconds": 4.1,
-          "peakMB": 713,
-          "others": 29,
-          "bytes": 5718972,
-          "map": 11891445
-        },
-        "cacheMB": 28
-      },
-      "dev": {
-        "cold": {
-          "ms": 5643,
-          "ready": 893,
-          "bytes": 8521085,
-          "cpuSeconds": 33.8,
-          "peakMB": 2414,
-          "others": 29
-        },
-        "warm": {
-          "ms": 1947,
-          "ready": 962,
-          "bytes": 8521085,
-          "others": 32
-        },
-        "edits": [
-          105.7,
-          104.5,
-          101,
-          105.1,
-          105.2,
+          103.5,
+          105.3,
+          112.6,
+          107,
+          103.4,
+          107.9,
           107.2,
-          102.3,
-          106.5,
-          109,
-          106.7,
-          98
-        ]
-      }
-    },
-    {
-      "app": "rocket",
-      "rn": "0.88.2",
-      "tool": "metro",
-      "release": {
-        "cold": {
-          "ms": 21222,
-          "cpuSeconds": 129.1,
-          "peakMB": 5352,
-          "others": 31,
-          "bytes": 22155856,
-          "map": 40638405
-        },
-        "edited": {
-          "ms": 4029,
-          "cpuSeconds": 16.8,
-          "peakMB": 2763,
-          "others": 25,
-          "bytes": 22155898,
-          "map": 40638509
-        },
-        "cacheMB": 61
-      },
-      "dev": {
-        "cold": {
-          "ms": 20361,
-          "ready": 593,
-          "bytes": 26393900,
-          "cpuSeconds": 138.2,
-          "peakMB": 4735,
-          "others": 25
-        },
+          100.5,
+          109.8,
+          104.9
+        ],
         "warm": {
-          "ms": 4024,
-          "ready": 547,
-          "bytes": 26393900,
-          "others": 21
-        },
-        "edits": [
-          219.1,
-          201.4,
-          223.9,
-          244.4,
-          240.8,
-          221.9,
-          231.5,
-          236.3,
-          213,
-          230.6,
-          229.8
-        ]
+          "ms": 1271,
+          "ready": 656,
+          "bytes": 8521085,
+          "others": 27
+        }
       }
     },
     {
@@ -2076,53 +857,1537 @@
       "tool": "rattlepack",
       "release": {
         "cold": {
-          "ms": 17205,
-          "cpuSeconds": 91.4,
-          "peakMB": 2969,
-          "others": 20,
-          "bytes": 21521708,
-          "map": 37046021
+          "ms": 10226,
+          "cpuSeconds": 58.4,
+          "peakMB": 2751,
+          "others": 25,
+          "bytes": 21468292,
+          "map": 33031541
         },
         "edited": {
-          "ms": 1350,
+          "ms": 1158,
           "cpuSeconds": 1.7,
-          "peakMB": 705,
-          "others": 19,
-          "bytes": 21521748,
-          "map": 37046124
+          "peakMB": 634,
+          "others": 27,
+          "bytes": 21468332,
+          "map": 33031644
         },
-        "cacheMB": 76
+        "cacheMB": 70
       },
       "dev": {
         "cold": {
-          "ms": 17710,
-          "ready": 481,
-          "bytes": 27951014,
-          "cpuSeconds": 97.2,
-          "peakMB": 2645,
-          "others": 20
-        },
-        "warm": {
-          "ms": 800,
-          "ready": 483,
-          "bytes": 27951014,
+          "ms": 10828,
+          "ready": 400,
+          "bytes": 28193864,
+          "cpuSeconds": 62.2,
+          "peakMB": 2490,
           "others": 27
         },
         "edits": [
-          243.6,
-          128.2,
-          138.9,
-          102.8,
+          112,
+          105.4,
+          104,
+          106.7,
+          105.7,
+          104,
+          101.4,
+          102.1,
+          106.7,
+          126.6,
+          114.8
+        ],
+        "warm": {
+          "ms": 652,
+          "ready": 386,
+          "bytes": 28193864,
+          "others": 27
+        }
+      }
+    },
+    {
+      "app": "rocket",
+      "rn": "0.88.2",
+      "tool": "metro",
+      "release": {
+        "cold": {
+          "ms": 18582,
+          "cpuSeconds": 127.6,
+          "peakMB": 5238,
+          "others": 22,
+          "bytes": 22155856,
+          "map": 40638405
+        },
+        "edited": {
+          "ms": 3916,
+          "cpuSeconds": 17.1,
+          "peakMB": 2768,
+          "others": 24,
+          "bytes": 22155898,
+          "map": 40638509
+        },
+        "cacheMB": 61
+      },
+      "dev": {
+        "cold": {
+          "ms": 19282,
+          "ready": 587,
+          "bytes": 26393900,
+          "cpuSeconds": 140,
+          "peakMB": 4855,
+          "others": 24
+        },
+        "edits": [
+          235.4,
+          242.5,
+          222,
+          241.4,
+          234.2,
+          227,
+          237.7,
+          227.7,
+          241.5,
+          220,
+          233.8
+        ],
+        "warm": {
+          "ms": 3688,
+          "ready": 555,
+          "bytes": 26393900,
+          "others": 24
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "rollipop",
+      "release": {
+        "cold": {
+          "ms": 674,
+          "cpuSeconds": 1.3,
+          "peakMB": 281,
+          "others": 22,
+          "bytes": 1797399,
+          "map": 3381695
+        },
+        "edited": {
+          "ms": 644,
+          "cpuSeconds": 1.2,
+          "peakMB": 296,
+          "others": 27,
+          "bytes": 1797535,
+          "map": 3381754
+        },
+        "cacheMB": 7
+      },
+      "dev": {
+        "cold": {
+          "ms": 1136,
+          "ready": 853,
+          "bytes": 3839680,
+          "cpuSeconds": 2.2,
+          "peakMB": 654,
+          "others": 25
+        },
+        "edits": [
+          74.8,
+          66,
+          76.8,
+          109.5,
+          76.6,
+          67.1,
+          72.6,
+          66.3,
+          73.6,
+          95.4,
+          78.1
+        ],
+        "warm": {
+          "ms": 1083,
+          "ready": 845,
+          "bytes": 3839676,
+          "others": 22
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "rattlepack",
+      "release": {
+        "cold": {
+          "ms": 786,
+          "cpuSeconds": 3.3,
+          "peakMB": 488,
+          "others": 26,
+          "bytes": 2329258,
+          "map": 4038462
+        },
+        "edited": {
+          "ms": 342,
+          "cpuSeconds": 0.6,
+          "peakMB": 217,
+          "others": 23,
+          "bytes": 2329298,
+          "map": 4038553
+        },
+        "cacheMB": 8
+      },
+      "dev": {
+        "cold": {
+          "ms": 862,
+          "ready": 323,
+          "bytes": 5074752,
+          "cpuSeconds": 3.7,
+          "peakMB": 636,
+          "others": 24
+        },
+        "edits": [
+          6.5,
+          4.2,
+          8.4,
+          3.9,
+          4,
+          7,
+          3.8,
+          3.9,
+          30.6,
+          3.9,
+          4.3
+        ],
+        "warm": {
+          "ms": 356,
+          "ready": 299,
+          "bytes": 5074752,
+          "others": 20
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "metro",
+      "release": {
+        "cold": {
+          "ms": 3162,
+          "cpuSeconds": 14.4,
+          "peakMB": 1984,
+          "others": 21,
+          "bytes": 1726152,
+          "map": 4712052
+        },
+        "edited": {
+          "ms": 1098,
+          "cpuSeconds": 1.8,
+          "peakMB": 567,
+          "others": 22,
+          "bytes": 1726194,
+          "map": 4712154
+        },
+        "cacheMB": 6
+      },
+      "dev": {
+        "cold": {
+          "ms": 4012,
+          "ready": 350,
+          "bytes": 4023403,
+          "cpuSeconds": 18.6,
+          "peakMB": 2457,
+          "others": 25
+        },
+        "edits": [
+          166.8,
+          129.8,
+          117.9,
+          128.5,
+          100,
+          104.6,
+          108.8,
+          126.2,
+          116,
+          110,
+          132.1
+        ],
+        "warm": {
+          "ms": 1084,
+          "ready": 339,
+          "bytes": 4023403,
+          "others": 30
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "metro-swc",
+      "release": {
+        "cold": {
+          "ms": 1661,
+          "cpuSeconds": 4.6,
+          "peakMB": 1195,
+          "others": 30,
+          "bytes": 3106534,
+          "map": 4153853
+        },
+        "edited": {
+          "ms": 995,
+          "cpuSeconds": 1.4,
+          "peakMB": 532,
+          "others": 34,
+          "bytes": 3106574,
+          "map": 4153943
+        },
+        "cacheMB": 9
+      },
+      "dev": {
+        "cold": {
+          "ms": 2100,
+          "ready": 342,
+          "bytes": 5512854,
+          "cpuSeconds": 6,
+          "peakMB": 1551,
+          "others": 28
+        },
+        "edits": [
+          122.5,
+          103.2,
+          103.1,
+          106.4,
+          107.2,
+          106.4,
+          104.6,
+          107.2,
+          115.6,
+          104.7,
+          108.8
+        ],
+        "warm": {
+          "ms": 1107,
+          "ready": 339,
+          "bytes": 5512854,
+          "others": 24
+        }
+      }
+    },
+    {
+      "app": "expo",
+      "rn": "0.88.2",
+      "tool": "rattlepack",
+      "release": {
+        "cold": {
+          "ms": 2535,
+          "cpuSeconds": 14.4,
+          "peakMB": 1065,
+          "others": 20,
+          "bytes": 6043600,
+          "map": 10171476
+        },
+        "edited": {
+          "ms": 782,
+          "cpuSeconds": 0.9,
+          "peakMB": 281,
+          "others": 27,
+          "bytes": 6043640,
+          "map": 10171576
+        },
+        "cacheMB": 20
+      },
+      "dev": {
+        "cold": {
+          "ms": 2680,
+          "ready": 89,
+          "bytes": 9660572,
+          "cpuSeconds": 15.7,
+          "peakMB": 1011,
+          "others": 21
+        },
+        "edits": [
+          19.8,
+          18,
+          15.3,
+          31.6,
+          19.6,
+          15,
+          20.7,
+          14.9,
+          41.9,
+          47,
+          18.6
+        ],
+        "warm": {
+          "ms": 402,
+          "ready": 89,
+          "bytes": 9660572,
+          "others": 24
+        }
+      }
+    },
+    {
+      "app": "expo",
+      "rn": "0.88.2",
+      "tool": "metro",
+      "release": {
+        "cold": {
+          "ms": 8850,
+          "cpuSeconds": 50.8,
+          "peakMB": 2869,
+          "others": 23,
+          "bytes": 5718930,
+          "map": 11891345
+        },
+        "edited": {
+          "ms": 1877,
+          "cpuSeconds": 3.9,
+          "peakMB": 735,
+          "others": 26,
+          "bytes": 5718972,
+          "map": 11891445
+        },
+        "cacheMB": 28
+      },
+      "dev": {
+        "cold": {
+          "ms": 4953,
+          "ready": 676,
+          "bytes": 8521085,
+          "cpuSeconds": 35,
+          "peakMB": 2606,
+          "others": 23
+        },
+        "edits": [
+          121.1,
+          102.9,
+          100.4,
+          109.1,
+          108.2,
           101.3,
-          103.9,
-          102.2,
-          96.2,
+          110.3,
+          101.4,
+          114.2,
+          100.8,
+          107.1
+        ],
+        "warm": {
+          "ms": 1284,
+          "ready": 661,
+          "bytes": 8521085,
+          "others": 22
+        }
+      }
+    },
+    {
+      "app": "expo",
+      "rn": "0.88.2",
+      "tool": "metro-swc",
+      "release": {
+        "cold": {
+          "ms": 3072,
+          "cpuSeconds": 13.8,
+          "peakMB": 1247,
+          "others": 23,
+          "bytes": 7698479,
+          "map": 9482725
+        },
+        "edited": {
+          "ms": 1888,
+          "cpuSeconds": 4.2,
+          "peakMB": 804,
+          "others": 25,
+          "bytes": 7698519,
+          "map": 9482815
+        },
+        "cacheMB": 30
+      },
+      "dev": {
+        "cold": {
+          "ms": 2001,
+          "ready": 666,
+          "bytes": 10245902,
+          "cpuSeconds": 10.5,
+          "peakMB": 1042,
+          "others": 20
+        },
+        "edits": [
+          82.8,
+          98.3,
+          115.3,
+          90.5,
+          76.8,
+          118.1,
+          90.8,
+          93.8,
+          76.9,
+          100.7,
+          104.5
+        ],
+        "warm": {
+          "ms": 1134,
+          "ready": 643,
+          "bytes": 10245902,
+          "others": 22
+        }
+      }
+    },
+    {
+      "app": "rocket",
+      "rn": "0.88.2",
+      "tool": "metro",
+      "release": {
+        "cold": {
+          "ms": 18700,
+          "cpuSeconds": 128.1,
+          "peakMB": 5171,
+          "others": 22,
+          "bytes": 22155856,
+          "map": 40638405
+        },
+        "edited": {
+          "ms": 3923,
+          "cpuSeconds": 17.2,
+          "peakMB": 2754,
+          "others": 22,
+          "bytes": 22155898,
+          "map": 40638509
+        },
+        "cacheMB": 61
+      },
+      "dev": {
+        "cold": {
+          "ms": 19002,
+          "ready": 569,
+          "bytes": 26393900,
+          "cpuSeconds": 139.6,
+          "peakMB": 4959,
+          "others": 23
+        },
+        "edits": [
+          231.8,
+          236.1,
+          199,
+          200.5,
+          262.1,
+          201.2,
+          207.4,
+          223.7,
+          233.9,
+          223.7,
+          204.2
+        ],
+        "warm": {
+          "ms": 3709,
+          "ready": 543,
+          "bytes": 26393900,
+          "others": 25
+        }
+      }
+    },
+    {
+      "app": "rocket",
+      "rn": "0.88.2",
+      "tool": "rattlepack",
+      "release": {
+        "cold": {
+          "ms": 9907,
+          "cpuSeconds": 56.9,
+          "peakMB": 2663,
+          "others": 25,
+          "bytes": 21468292,
+          "map": 33031541
+        },
+        "edited": {
+          "ms": 1160,
+          "cpuSeconds": 1.7,
+          "peakMB": 630,
+          "others": 24,
+          "bytes": 21468332,
+          "map": 33031644
+        },
+        "cacheMB": 70
+      },
+      "dev": {
+        "cold": {
+          "ms": 10097,
+          "ready": 413,
+          "bytes": 28193864,
+          "cpuSeconds": 59.6,
+          "peakMB": 2350,
+          "others": 23
+        },
+        "edits": [
+          119.1,
+          106.1,
+          96.3,
+          102.1,
+          98.6,
+          97.8,
+          96.5,
+          107.2,
           98.9,
-          103.3,
-          96.3
-        ]
+          105.6,
+          108
+        ],
+        "warm": {
+          "ms": 677,
+          "ready": 400,
+          "bytes": 28193864,
+          "others": 31
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "rattlepack",
+      "release": {
+        "cold": {
+          "ms": 758,
+          "cpuSeconds": 2.8,
+          "peakMB": 502,
+          "others": 24,
+          "bytes": 2329258,
+          "map": 4038462
+        },
+        "edited": {
+          "ms": 347,
+          "cpuSeconds": 0.6,
+          "peakMB": 216,
+          "others": 24,
+          "bytes": 2329298,
+          "map": 4038553
+        },
+        "cacheMB": 8
+      },
+      "dev": {
+        "cold": {
+          "ms": 862,
+          "ready": 332,
+          "bytes": 5074752,
+          "cpuSeconds": 3.7,
+          "peakMB": 634,
+          "others": 23
+        },
+        "edits": [
+          8.8,
+          4.1,
+          41.2,
+          6.2,
+          3.8,
+          3.8,
+          3.9,
+          4.3,
+          2.7,
+          7.4,
+          4
+        ],
+        "warm": {
+          "ms": 376,
+          "ready": 300,
+          "bytes": 5074752,
+          "others": 31
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "metro",
+      "release": {
+        "cold": {
+          "ms": 3221,
+          "cpuSeconds": 14.3,
+          "peakMB": 1938,
+          "others": 25,
+          "bytes": 1726152,
+          "map": 4712052
+        },
+        "edited": {
+          "ms": 1094,
+          "cpuSeconds": 1.8,
+          "peakMB": 569,
+          "others": 34,
+          "bytes": 1726194,
+          "map": 4712154
+        },
+        "cacheMB": 6
+      },
+      "dev": {
+        "cold": {
+          "ms": 4018,
+          "ready": 347,
+          "bytes": 4023403,
+          "cpuSeconds": 18.4,
+          "peakMB": 2419,
+          "others": 26
+        },
+        "edits": [
+          148,
+          103.1,
+          98.9,
+          109.6,
+          97,
+          100.4,
+          102,
+          103.5,
+          137.5,
+          122.7,
+          107.2
+        ],
+        "warm": {
+          "ms": 1086,
+          "ready": 343,
+          "bytes": 4023403,
+          "others": 25
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "metro-swc",
+      "release": {
+        "cold": {
+          "ms": 1696,
+          "cpuSeconds": 5,
+          "peakMB": 1167,
+          "others": 26,
+          "bytes": 3106534,
+          "map": 4153853
+        },
+        "edited": {
+          "ms": 1005,
+          "cpuSeconds": 1.4,
+          "peakMB": 630,
+          "others": 31,
+          "bytes": 3106574,
+          "map": 4153943
+        },
+        "cacheMB": 9
+      },
+      "dev": {
+        "cold": {
+          "ms": 2147,
+          "ready": 342,
+          "bytes": 5512854,
+          "cpuSeconds": 6.2,
+          "peakMB": 1559,
+          "others": 26
+        },
+        "edits": [
+          111.1,
+          136.9,
+          102,
+          140.5,
+          114.5,
+          136.6,
+          110.7,
+          100.2,
+          106.6,
+          106.2,
+          135
+        ],
+        "warm": {
+          "ms": 1101,
+          "ready": 347,
+          "bytes": 5512854,
+          "others": 27
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "rollipop",
+      "release": {
+        "cold": {
+          "ms": 692,
+          "cpuSeconds": 1.2,
+          "peakMB": 278,
+          "others": 33,
+          "bytes": 1797628,
+          "map": 3381695
+        },
+        "edited": {
+          "ms": 645,
+          "cpuSeconds": 1.2,
+          "peakMB": 294,
+          "others": 26,
+          "bytes": 1797699,
+          "map": 3381754
+        },
+        "cacheMB": 7
+      },
+      "dev": {
+        "cold": {
+          "ms": 1157,
+          "ready": 857,
+          "bytes": 3839691,
+          "cpuSeconds": 2.2,
+          "peakMB": 630,
+          "others": 27
+        },
+        "edits": [
+          81.1,
+          73.6,
+          90.3,
+          72.4,
+          70.2,
+          77.9,
+          70.9,
+          72.2,
+          96.4,
+          77.2,
+          70.9
+        ],
+        "warm": {
+          "ms": 1139,
+          "ready": 904,
+          "bytes": 3839860,
+          "others": 35
+        }
+      }
+    },
+    {
+      "app": "expo",
+      "rn": "0.88.2",
+      "tool": "metro",
+      "release": {
+        "cold": {
+          "ms": 9092,
+          "cpuSeconds": 51,
+          "peakMB": 2969,
+          "others": 23,
+          "bytes": 5718930,
+          "map": 11891345
+        },
+        "edited": {
+          "ms": 1939,
+          "cpuSeconds": 3.8,
+          "peakMB": 813,
+          "others": 27,
+          "bytes": 5718972,
+          "map": 11891445
+        },
+        "cacheMB": 28
+      },
+      "dev": {
+        "cold": {
+          "ms": 5016,
+          "ready": 673,
+          "bytes": 8521085,
+          "cpuSeconds": 34.4,
+          "peakMB": 2421,
+          "others": 26
+        },
+        "edits": [
+          124.1,
+          109,
+          104.4,
+          110.6,
+          124.9,
+          108.3,
+          114,
+          104.4,
+          112.6,
+          128.7,
+          117.3
+        ],
+        "warm": {
+          "ms": 1269,
+          "ready": 661,
+          "bytes": 8521085,
+          "others": 28
+        }
+      }
+    },
+    {
+      "app": "expo",
+      "rn": "0.88.2",
+      "tool": "metro-swc",
+      "release": {
+        "cold": {
+          "ms": 3092,
+          "cpuSeconds": 13.7,
+          "peakMB": 1261,
+          "others": 26,
+          "bytes": 7698479,
+          "map": 9482725
+        },
+        "edited": {
+          "ms": 1876,
+          "cpuSeconds": 4.1,
+          "peakMB": 784,
+          "others": 24,
+          "bytes": 7698519,
+          "map": 9482815
+        },
+        "cacheMB": 30
+      },
+      "dev": {
+        "cold": {
+          "ms": 2039,
+          "ready": 682,
+          "bytes": 10245902,
+          "cpuSeconds": 10.4,
+          "peakMB": 1101,
+          "others": 28
+        },
+        "edits": [
+          87.4,
+          74.9,
+          110,
+          100.1,
+          71.2,
+          123.3,
+          83.8,
+          87.9,
+          80.5,
+          97.5,
+          105.9
+        ],
+        "warm": {
+          "ms": 1170,
+          "ready": 650,
+          "bytes": 10245902,
+          "others": 29
+        }
+      }
+    },
+    {
+      "app": "expo",
+      "rn": "0.88.2",
+      "tool": "rattlepack",
+      "release": {
+        "cold": {
+          "ms": 2505,
+          "cpuSeconds": 14.3,
+          "peakMB": 1086,
+          "others": 25,
+          "bytes": 6043600,
+          "map": 10171476
+        },
+        "edited": {
+          "ms": 755,
+          "cpuSeconds": 0.9,
+          "peakMB": 286,
+          "others": 25,
+          "bytes": 6043640,
+          "map": 10171576
+        },
+        "cacheMB": 20
+      },
+      "dev": {
+        "cold": {
+          "ms": 2619,
+          "ready": 92,
+          "bytes": 9660572,
+          "cpuSeconds": 15.5,
+          "peakMB": 1009,
+          "others": 25
+        },
+        "edits": [
+          21.4,
+          17.2,
+          37.5,
+          46.8,
+          49.9,
+          25,
+          20.5,
+          20.3,
+          16.1,
+          18.1,
+          25.2
+        ],
+        "warm": {
+          "ms": 390,
+          "ready": 89,
+          "bytes": 9660572,
+          "others": 25
+        }
+      }
+    },
+    {
+      "app": "rocket",
+      "rn": "0.88.2",
+      "tool": "rattlepack",
+      "release": {
+        "cold": {
+          "ms": 9959,
+          "cpuSeconds": 57.1,
+          "peakMB": 3063,
+          "others": 25,
+          "bytes": 21468292,
+          "map": 33031541
+        },
+        "edited": {
+          "ms": 1172,
+          "cpuSeconds": 1.7,
+          "peakMB": 626,
+          "others": 31,
+          "bytes": 21468332,
+          "map": 33031644
+        },
+        "cacheMB": 70
+      },
+      "dev": {
+        "cold": {
+          "ms": 9985,
+          "ready": 401,
+          "bytes": 28193864,
+          "cpuSeconds": 58.8,
+          "peakMB": 2686,
+          "others": 27
+        },
+        "edits": [
+          119.3,
+          108.8,
+          113.3,
+          109.5,
+          117,
+          109.7,
+          103,
+          117.9,
+          108.5,
+          98.3,
+          98.6
+        ],
+        "warm": {
+          "ms": 677,
+          "ready": 399,
+          "bytes": 28193864,
+          "others": 29
+        }
+      }
+    },
+    {
+      "app": "rocket",
+      "rn": "0.88.2",
+      "tool": "metro",
+      "release": {
+        "cold": {
+          "ms": 18777,
+          "cpuSeconds": 127.7,
+          "peakMB": 5338,
+          "others": 24,
+          "bytes": 22155856,
+          "map": 40638405
+        },
+        "edited": {
+          "ms": 3918,
+          "cpuSeconds": 17.1,
+          "peakMB": 2765,
+          "others": 27,
+          "bytes": 22155898,
+          "map": 40638509
+        },
+        "cacheMB": 61
+      },
+      "dev": {
+        "cold": {
+          "ms": 19398,
+          "ready": 561,
+          "bytes": 26393900,
+          "cpuSeconds": 138.8,
+          "peakMB": 5333,
+          "others": 25
+        },
+        "edits": [
+          219.9,
+          230,
+          240.3,
+          216.8,
+          208.9,
+          234.2,
+          222.4,
+          226.8,
+          202.6,
+          236.5,
+          230.7
+        ],
+        "warm": {
+          "ms": 3713,
+          "ready": 546,
+          "bytes": 26393900,
+          "others": 25
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "metro",
+      "release": {
+        "cold": {
+          "ms": 3426,
+          "cpuSeconds": 14.6,
+          "peakMB": 1939,
+          "others": 25,
+          "bytes": 1726152,
+          "map": 4712052
+        },
+        "edited": {
+          "ms": 1089,
+          "cpuSeconds": 1.4,
+          "peakMB": 529,
+          "others": 34,
+          "bytes": 1726194,
+          "map": 4712154
+        },
+        "cacheMB": 6
+      },
+      "dev": {
+        "cold": {
+          "ms": 3974,
+          "ready": 349,
+          "bytes": 4023403,
+          "cpuSeconds": 18.4,
+          "peakMB": 2420,
+          "others": 25
+        },
+        "edits": [
+          129.6,
+          127,
+          102.1,
+          103.8,
+          110.7,
+          130.6,
+          121.2,
+          119.2,
+          129.1,
+          111.6,
+          105.8
+        ],
+        "warm": {
+          "ms": 1109,
+          "ready": 352,
+          "bytes": 4023403,
+          "others": 31
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "metro-swc",
+      "release": {
+        "cold": {
+          "ms": 1723,
+          "cpuSeconds": 4.9,
+          "peakMB": 1253,
+          "others": 26,
+          "bytes": 3106534,
+          "map": 4153853
+        },
+        "edited": {
+          "ms": 999,
+          "cpuSeconds": 1.4,
+          "peakMB": 634,
+          "others": 31,
+          "bytes": 3106574,
+          "map": 4153943
+        },
+        "cacheMB": 9
+      },
+      "dev": {
+        "cold": {
+          "ms": 2158,
+          "ready": 346,
+          "bytes": 5512854,
+          "cpuSeconds": 6.1,
+          "peakMB": 1537,
+          "others": 26
+        },
+        "edits": [
+          109.7,
+          100.5,
+          102.3,
+          106.4,
+          94.2,
+          108.2,
+          100.1,
+          109,
+          95.6,
+          102.8,
+          101.8
+        ],
+        "warm": {
+          "ms": 1123,
+          "ready": 348,
+          "bytes": 5512854,
+          "others": 27
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "rollipop",
+      "release": {
+        "cold": {
+          "ms": 684,
+          "cpuSeconds": 1.2,
+          "peakMB": 281,
+          "others": 29,
+          "bytes": 1797651,
+          "map": 3381695
+        },
+        "edited": {
+          "ms": 632,
+          "cpuSeconds": 1.2,
+          "peakMB": 311,
+          "others": 23,
+          "bytes": 1797652,
+          "map": 3381754
+        },
+        "cacheMB": 7
+      },
+      "dev": {
+        "cold": {
+          "ms": 1134,
+          "ready": 846,
+          "bytes": 3839698,
+          "cpuSeconds": 2.2,
+          "peakMB": 634,
+          "others": 25
+        },
+        "edits": [
+          76.1,
+          73.7,
+          79.1,
+          94.4,
+          77.3,
+          77.5,
+          70.6,
+          107.4,
+          81.3,
+          69.7,
+          63.3
+        ],
+        "warm": {
+          "ms": 1089,
+          "ready": 856,
+          "bytes": 3839633,
+          "others": 23
+        }
+      }
+    },
+    {
+      "app": "template",
+      "rn": "0.89.1",
+      "tool": "rattlepack",
+      "release": {
+        "cold": {
+          "ms": 755,
+          "cpuSeconds": 2.8,
+          "peakMB": 511,
+          "others": 30,
+          "bytes": 2329258,
+          "map": 4038462
+        },
+        "edited": {
+          "ms": 351,
+          "cpuSeconds": 0.6,
+          "peakMB": 222,
+          "others": 20,
+          "bytes": 2329298,
+          "map": 4038553
+        },
+        "cacheMB": 8
+      },
+      "dev": {
+        "cold": {
+          "ms": 860,
+          "ready": 326,
+          "bytes": 5074752,
+          "cpuSeconds": 3.7,
+          "peakMB": 638,
+          "others": 26
+        },
+        "edits": [
+          7.7,
+          4.1,
+          4.1,
+          4,
+          4.4,
+          5,
+          4.1,
+          2.9,
+          31.8,
+          3.6,
+          3.9
+        ],
+        "warm": {
+          "ms": 379,
+          "ready": 325,
+          "bytes": 5074752,
+          "others": 22
+        }
+      }
+    },
+    {
+      "app": "expo",
+      "rn": "0.88.2",
+      "tool": "metro-swc",
+      "release": {
+        "cold": {
+          "ms": 3107,
+          "cpuSeconds": 13.9,
+          "peakMB": 1318,
+          "others": 25,
+          "bytes": 7698479,
+          "map": 9482725
+        },
+        "edited": {
+          "ms": 1911,
+          "cpuSeconds": 4,
+          "peakMB": 794,
+          "others": 20,
+          "bytes": 7698519,
+          "map": 9482815
+        },
+        "cacheMB": 30
+      },
+      "dev": {
+        "cold": {
+          "ms": 1998,
+          "ready": 664,
+          "bytes": 10245902,
+          "cpuSeconds": 10.4,
+          "peakMB": 1085,
+          "others": 21
+        },
+        "edits": [
+          86.5,
+          83.6,
+          79.5,
+          106.6,
+          98.7,
+          98,
+          74,
+          102.7,
+          98.5,
+          71.9,
+          74
+        ],
+        "warm": {
+          "ms": 1183,
+          "ready": 657,
+          "bytes": 10245902,
+          "others": 21
+        }
+      }
+    },
+    {
+      "app": "expo",
+      "rn": "0.88.2",
+      "tool": "rattlepack",
+      "release": {
+        "cold": {
+          "ms": 2539,
+          "cpuSeconds": 14.4,
+          "peakMB": 1065,
+          "others": 20,
+          "bytes": 6043600,
+          "map": 10171476
+        },
+        "edited": {
+          "ms": 782,
+          "cpuSeconds": 0.9,
+          "peakMB": 283,
+          "others": 21,
+          "bytes": 6043640,
+          "map": 10171576
+        },
+        "cacheMB": 20
+      },
+      "dev": {
+        "cold": {
+          "ms": 2677,
+          "ready": 91,
+          "bytes": 9660572,
+          "cpuSeconds": 15.4,
+          "peakMB": 1025,
+          "others": 26
+        },
+        "edits": [
+          20.8,
+          18.6,
+          41.8,
+          43.6,
+          19.9,
+          13.7,
+          21.1,
+          17.7,
+          37.9,
+          21,
+          18.2
+        ],
+        "warm": {
+          "ms": 415,
+          "ready": 100,
+          "bytes": 9660572,
+          "others": 27
+        }
+      }
+    },
+    {
+      "app": "expo",
+      "rn": "0.88.2",
+      "tool": "metro",
+      "release": {
+        "cold": {
+          "ms": 8582,
+          "cpuSeconds": 50.5,
+          "peakMB": 2912,
+          "others": 26,
+          "bytes": 5718930,
+          "map": 11891345
+        },
+        "edited": {
+          "ms": 1962,
+          "cpuSeconds": 3.8,
+          "peakMB": 757,
+          "others": 28,
+          "bytes": 5718972,
+          "map": 11891445
+        },
+        "cacheMB": 28
+      },
+      "dev": {
+        "cold": {
+          "ms": 4883,
+          "ready": 663,
+          "bytes": 8521085,
+          "cpuSeconds": 34.2,
+          "peakMB": 2475,
+          "others": 21
+        },
+        "edits": [
+          119.7,
+          114.4,
+          128.8,
+          93.1,
+          118.3,
+          102.1,
+          105.5,
+          106.3,
+          96.6,
+          104.1,
+          109.2
+        ],
+        "warm": {
+          "ms": 1295,
+          "ready": 678,
+          "bytes": 8521085,
+          "others": 27
+        }
+      }
+    },
+    {
+      "app": "rocket",
+      "rn": "0.88.2",
+      "tool": "metro",
+      "release": {
+        "cold": {
+          "ms": 18823,
+          "cpuSeconds": 127.8,
+          "peakMB": 5277,
+          "others": 22,
+          "bytes": 22155856,
+          "map": 40638405
+        },
+        "edited": {
+          "ms": 3908,
+          "cpuSeconds": 17.2,
+          "peakMB": 2779,
+          "others": 22,
+          "bytes": 22155898,
+          "map": 40638509
+        },
+        "cacheMB": 61
+      },
+      "dev": {
+        "cold": {
+          "ms": 19240,
+          "ready": 557,
+          "bytes": 26393900,
+          "cpuSeconds": 140.5,
+          "peakMB": 4897,
+          "others": 22
+        },
+        "edits": [
+          242.3,
+          217.6,
+          232.4,
+          238.8,
+          211.3,
+          224.6,
+          230.3,
+          247,
+          253.7,
+          216.3,
+          234.9
+        ],
+        "warm": {
+          "ms": 3690,
+          "ready": 553,
+          "bytes": 26393900,
+          "others": 20
+        }
+      }
+    },
+    {
+      "app": "rocket",
+      "rn": "0.88.2",
+      "tool": "rattlepack",
+      "release": {
+        "cold": {
+          "ms": 10028,
+          "cpuSeconds": 57.5,
+          "peakMB": 2805,
+          "others": 21,
+          "bytes": 21468292,
+          "map": 33031541
+        },
+        "edited": {
+          "ms": 1198,
+          "cpuSeconds": 1.7,
+          "peakMB": 617,
+          "others": 22,
+          "bytes": 21468332,
+          "map": 33031644
+        },
+        "cacheMB": 70
+      },
+      "dev": {
+        "cold": {
+          "ms": 9898,
+          "ready": 403,
+          "bytes": 28193864,
+          "cpuSeconds": 59.3,
+          "peakMB": 2562,
+          "others": 23
+        },
+        "edits": [
+          141.3,
+          114.3,
+          103.4,
+          108.5,
+          104,
+          104,
+          112.4,
+          110,
+          128.8,
+          123.5,
+          105.1
+        ],
+        "warm": {
+          "ms": 666,
+          "ready": 392,
+          "bytes": 28193864,
+          "others": 19
+        }
       }
     }
   ],
-  "discarded": 58
+  "discarded": 1
 }
