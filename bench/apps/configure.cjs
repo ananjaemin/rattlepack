@@ -38,12 +38,4 @@ module.exports = {...require('./react-native.config.original.js'),...(commands ?
 `,
   );
 }
-fs.writeFileSync(
-  path.join(base, 'rocket/rattlepack.json'),
-  JSON.stringify({
-    expo: false,
-    alias: { storybook: false, '@storybook': false },
-    sourceExts: ['js', 'jsx', 'json', 'ts', 'tsx', 'mjs'],
-    polyfills: ['expo/virtual/streams.js'],
-  }) + '\n',
-);
+fs.copyFileSync(path.join(__dirname, 'rocket.json'), path.join(base, 'rocket/rattlepack.json'));

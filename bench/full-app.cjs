@@ -31,7 +31,7 @@ async function measure(root,dir) {
     const hbc = out+'.hbc';
     const guard = require.resolve('../scripts/no-metro.cjs');
     const stdout = execFileSync(process.execPath,[require.resolve('../bundle/cli.cjs'),'index.js',
-      '--root',root,'--platform',platform,'--workers','3','--worklets','--polyfill','expo/virtual/streams.js',
+      '--root',root,'--platform',platform,'--workers','3','--worklets',
       '--out',out,'--assets',out+'-assets','--hbc',hbc,'--hbc-compact'],
       {env:{...process.env,NODE_OPTIONS:'--require='+JSON.stringify(guard)},encoding:'utf8',stdio:['ignore','pipe','inherit']});
     const {modules,bytes} = JSON.parse(stdout.trim().split('\n').at(-1));

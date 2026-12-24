@@ -68,15 +68,15 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 ### 真实应用
 
-在 iOS 上测量了 React Native 模板、Expo 默认应用和包含 5,922 个模块的 [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) 的发布构建和开发服务器。Metro + SWC 是使用 [react-native-swc](https://github.com/oblador/react-native-swc) 的 Metro，用来显示仅替换 Babel 的效果。
+在 iOS 上测量了 React Native 模板、Expo 默认应用和包含 5,921 个模块的 [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) 的发布构建和开发服务器。Metro + SWC 是使用 [react-native-swc](https://github.com/oblador/react-native-swc) 的 Metro，用来显示仅替换 Babel 的效果。
 
 以上为 0.7.0-alpha.0 之后的 `main` 分支在同时运行其他任务的 M1 Max 上测量 5 次的中位数。该版本尚未发布到 npm。发布构建包含 source map 和资源，不包含 Hermes。开发服务器计时到收到第一个包为止，HMR 计时到客户端收到更新为止。
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="无缓存的首次发布构建。模板：Rattlepack 0.8 秒，Metro 3.2 秒，Metro + SWC 1.7 秒。Expo：2.5 秒、8.8 秒和 3.1 秒。Rocket.Chat：Rattlepack 10.0 秒，Metro 18.8 秒。" width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="无缓存的首次发布构建。模板：Rattlepack 0.9 秒，Metro 3.9 秒，Metro + SWC 1.8 秒。Expo：2.6 秒、8.5 秒和 3.4 秒。Rocket.Chat：Rattlepack 11.7 秒，Metro 19.1 秒。" width="100%"></a></p>
 
-- **每个文件只运行真正会改动其代码的 Babel 插件。** 其余由 SWC 处理。Expo 的首次构建时间约为 Metro 的三分之一，Rocket.Chat 约为一半。
-- **无缓存时，Metro + SWC 更快生成 Expo 的第一个开发包**（2.0 秒，Rattlepack 为 2.6 秒）。但它不运行该应用启用的 React Compiler，也无法构建 Rocket.Chat。
-- **首次构建模板时，[Rollipop](https://github.com/rollipop-dev/rollipop) 略快**（0.68 秒，Rattlepack 为 0.76 秒），CPU 时间和内存占用也最低。我们只用模板测量了 Rollipop。
+- **每个文件只运行真正会改动其代码的 Babel 插件。** 其余由 SWC 处理。Expo 的首次构建时间约为 Metro 的三分之一，Rocket.Chat 约为 60%。
+- **无缓存时，Metro + SWC 更快生成 Expo 的第一个开发包**（2.0 秒，Rattlepack 为 2.5 秒）。但它不运行该应用启用的 React Compiler，也无法构建 Rocket.Chat。
+- **首次构建模板时，[Rollipop](https://github.com/rollipop-dev/rollipop) 更快**（0.69 秒，Rattlepack 为 0.90 秒），CPU 时间和内存占用也最低。我们只用模板测量了 Rollipop。
 
 
 <details>
@@ -84,18 +84,18 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 | 应用和任务 | Rattlepack | Metro | Metro + SWC | Rollipop |
 |---|---:|---:|---:|---:|
-| 模板 · 发布构建，无缓存 | 758 ms | 3,227 ms | 1,723 ms | **684 ms** |
-| 模板 · 修改后的发布构建 | **347 ms** | 1,094 ms | 999 ms | 644 ms |
-| 模板 · 启动开发服务器，有缓存 | **376 ms** | 1,084 ms | 1,107 ms | 1,089 ms |
-| 模板 · 保存到 HMR 更新 | **4.1 ms** | 117 ms | 113 ms | 76.9 ms |
-| Expo · 发布构建，无缓存 | **2,539 ms** | 8,841 ms | 3,092 ms | – |
-| Expo · 修改后的发布构建 | **782 ms** | 1,915 ms | 1,888 ms | – |
-| Expo · 启动开发服务器，有缓存 | **397 ms** | 1,277 ms | 1,154 ms | – |
-| Expo · 保存到 HMR 更新 | **20.6 ms** | 106 ms | 90.8 ms | – |
-| Rocket.Chat · 发布构建，无缓存 | **10,028 ms** | 18,777 ms | – | – |
-| Rocket.Chat · 修改后的发布构建 | **1,172 ms** | 3,917 ms | – | – |
-| Rocket.Chat · 启动开发服务器，有缓存 | **666 ms** | 3,690 ms | – | – |
-| Rocket.Chat · 保存到 HMR 更新 | **109 ms** | 231 ms | – | – |
+| 模板 · 发布构建，无缓存 | 897 ms | 3,911 ms | 1,842 ms | **694 ms** |
+| 模板 · 修改后的发布构建 | **357 ms** | 1,052 ms | 1,010 ms | 681 ms |
+| 模板 · 启动开发服务器，有缓存 | **353 ms** | 1,082 ms | 1,139 ms | 1,109 ms |
+| 模板 · 保存到 HMR 更新 | **3.9 ms** | 122 ms | 106 ms | 73 ms |
+| Expo · 发布构建，无缓存 | **2,641 ms** | 8,528 ms | 3,388 ms | – |
+| Expo · 修改后的发布构建 | **736 ms** | 1,937 ms | 1,889 ms | – |
+| Expo · 启动开发服务器，有缓存 | **381 ms** | 1,329 ms | 1,140 ms | – |
+| Expo · 保存到 HMR 更新 | **18.5 ms** | 108 ms | 91.5 ms | – |
+| Rocket.Chat · 发布构建，无缓存 | **11,724 ms** | 19,126 ms | – | – |
+| Rocket.Chat · 修改后的发布构建 | **1,168 ms** | 3,739 ms | – | – |
+| Rocket.Chat · 启动开发服务器，有缓存 | **673 ms** | 3,821 ms | – | – |
+| Rocket.Chat · 保存到 HMR 更新 | **104 ms** | 217 ms | – | – |
 
 </details>
 
@@ -118,19 +118,19 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 ### 包大小
 
-完整的 Rocket.Chat JS 包比 Metro 小约 14%。经 Hermes 编译后，差距为 6%，去掉调试信息（`-g0`）时为 3%。
+完整的 Rocket.Chat JS 包比 Metro 小约 12%。经 Hermes 编译后，差距为 5%，去掉调试信息（`-g0`）时为 3%。
 
 <details>
 <summary>各平台大小（字节）</summary>
 
 | Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
-| iOS · JS | 11,337,084 | 9,695,947 | −14.5% |
-| iOS · Hermes | 14,572,251 | 13,755,910 | −5.6% |
-| iOS · Hermes -g0 | 12,095,680 | 11,731,872 | −3.0% |
-| Android · JS | 11,355,861 | 9,709,933 | −14.5% |
-| Android · Hermes | 14,604,514 | 13,793,737 | −5.6% |
-| Android · Hermes -g0 | 12,122,384 | 11,765,632 | −2.9% |
+| iOS · JS | 11,337,084 | 9,930,002 | −12.4% |
+| iOS · Hermes | 14,572,251 | 13,830,292 | −5.1% |
+| iOS · Hermes -g0 | 12,095,680 | 11,692,260 | −3.3% |
+| Android · JS | 11,355,861 | 9,945,760 | −12.4% |
+| Android · Hermes | 14,604,514 | 13,884,048 | −4.9% |
+| Android · Hermes -g0 | 12,122,384 | 11,741,636 | −3.1% |
 
 每行中两个工具使用相同的 Hermes 选项。在模拟原生模块的 JS VM 中验证了应用注册和一个手势 Worklet，未在真机上运行。
 
