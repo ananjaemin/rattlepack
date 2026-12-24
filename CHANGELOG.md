@@ -1,6 +1,6 @@
 # Rattlepack release notes
 
-## Unreleased
+## 0.8.0-alpha.0 · Expo apps, faster builds and a prebuilt binary
 
 - `require.context` works, with Metro's modes and defaults. It used to fail the build.
 - `bundle` builds [Expo apps](docs/expo.md) of SDK 58, including Expo Router. It uses
@@ -21,13 +21,13 @@
 - Adding or removing an import updates the running app. It used to reload, also when an edit
   used a syntax or hook that needs a helper from Babel for the first time.
 - A build after an edit compiles the edited files and leaves the rest of the graph alone.
-  It used to resolve every import again. For Rocket.Chat, with 5,922 modules, a release
-  build after an edit takes 1.0 s instead of 3.8 s. A new file that nothing imports no
+  It used to resolve every import again. For Rocket.Chat, with 5,921 modules, a release
+  build after an edit takes 1.2 s, and 3.7 s with Metro. A new file that nothing imports no
   longer causes any work. [What is reused and why it is safe](docs/reuse-proof.md)
 - Linking and writing the source map take a fifth of the time, because the module code
   is no longer sent to the native linker.
 - The dev server of a large app starts much faster with a warm cache. Rocket.Chat has its
-  first bundle after 0.8 s instead of 4.2 s.
+  first bundle after 0.7 s, and after 3.8 s with Metro.
 - Caches of more than 128 MiB are saved too, up to 1 GiB. Large apps used to start from
   nothing every time.
 - With a Babel configuration, as in Expo apps, a file only goes through the plugins that

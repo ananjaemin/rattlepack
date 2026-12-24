@@ -70,7 +70,7 @@ parentheses. [All samples](results.json) · [Script](run.cjs)
 - **Rollipop** is [Rollipop](https://github.com/rollipop-dev/rollipop) 1.0.0-beta.6, which is built on
   Rolldown and runs no Babel by default. It is only measured with the template and is not
   in the charts.
-- Rattlepack is revision `19235a6`, after 0.7.0-alpha.0. For the Expo app and Rocket.Chat it
+- Rattlepack is revision `19235a6`, which has the code of 0.8.0-alpha.0. For the Expo app and Rocket.Chat it
   reads their Babel configuration, runs the plugins that change a file and leaves the rest to
   SWC. The template only needs SWC.
 

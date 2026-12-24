@@ -31,8 +31,8 @@ Apple Silicon.
 To release, open a pull request that bumps the version in `package.json`,
 `package-lock.json` and the four READMEs, and renames the `Unreleased` section of
 [CHANGELOG.md](CHANGELOG.md) to `<version> · <title>`. After it is merged and `main`
-is green, push a tag for that commit, for example `git tag v0.7.0-alpha.0` then
-`git push origin v0.7.0-alpha.0`. The [release workflow](.github/workflows/release.yml)
+is green, push a tag for that commit, for example `git tag v0.8.0-alpha.0` then
+`git push origin v0.8.0-alpha.0`. The [release workflow](.github/workflows/release.yml)
 runs the full checks, builds the native binary on a Mac, publishes both to npm under the `alpha` tag with provenance and
 creates the GitHub Release. npm trusts the workflow by its file name, so renaming
 `release.yml` breaks publishing. The npm `latest` tag is moved by hand.

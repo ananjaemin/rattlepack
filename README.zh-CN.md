@@ -3,7 +3,7 @@
 <p align="center"><b>面向 Apple 芯片的 React Native 构建工具，无需加载 Metro 即可打包和热更新</b></p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.7.0-alpha.0"></a>
+  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.8.0-alpha.0"></a>
   <a href="#现状与限制"><img src="https://img.shields.io/badge/macOS_13%2B-arm64-1a9c7b?style=flat-square&labelColor=0c1222" alt="macOS 13+ arm64"></a>
   <a href="#现状与限制"><img src="https://img.shields.io/badge/React_Native-0.88_%7C_0.89-1a9c7b?style=flat-square&labelColor=0c1222" alt="React Native 0.88 and 0.89"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a9c7b?style=flat-square&labelColor=0c1222" alt="MIT license"></a>
@@ -15,7 +15,7 @@
 
 Rattlepack 可以构建 iOS 和 Android 包、提供本地热更新（HMR），并分析 monorepo 的依赖图。模块解析器、依赖图核心和链接器是用 Rattle 编写的原生代码，应用代码由 SWC 并行转换。
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="Rattlepack、Metro 和 Metro + SWC 在三个 iOS 应用中的耗时中位数。修改后的发布构建：React Native 模板中 Rattlepack 347 ms，Metro 1,094 ms；Expo 中为 782 ms 和 1,915 ms；Rocket.Chat 中为 1,172 ms 和 3,917 ms。开发服务器启动和 HMR 更新也比 Metro 快。" width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="Rattlepack、Metro 和 Metro + SWC 在三个 iOS 应用中的耗时中位数。修改后的发布构建：React Native 模板中 Rattlepack 357 ms，Metro 1,052 ms；Expo 中为 736 ms 和 1,937 ms；Rocket.Chat 中为 1,168 ms 和 3,739 ms。开发服务器启动和 HMR 更新也比 Metro 快。" width="100%"></a></p>
 
 - **快速重新构建。** watch 模式只转换变更的文件并重新链接，添加或删除导入时也是如此。
 - **本地热更新。** 开发服务器通过 WebSocket 发送变更的模块，由 React Refresh 更新可替换的组件。
@@ -26,11 +26,10 @@ Rattlepack 可以构建 iOS 和 Android 包、提供本地热更新（HMR），�
 
 ## 快速开始
 
-需要一台运行 macOS 13 或更高版本的 Apple 芯片 Mac。在 React Native 应用根目录安装并运行 setup。每次升级后也要重新运行 setup。
+需要一台运行 macOS 13 或更高版本的 Apple 芯片 Mac。在 React Native 应用根目录安装即可。软件包已包含原生二进制文件，无需编译。
 
 ```sh
 npm install -D rattlepack@alpha
-npx rattlepack setup
 npx rattlepack doctor
 ```
 
@@ -41,7 +40,6 @@ npx rattlepack doctor
 
 ```sh
 pnpm add -D rattlepack@alpha
-pnpm exec rattlepack setup
 pnpm exec rattlepack doctor
 ```
 
@@ -49,7 +47,6 @@ pnpm exec rattlepack doctor
 
 ```sh
 yarn add -D rattlepack@alpha
-yarn rattlepack setup
 yarn rattlepack doctor
 ```
 
@@ -62,7 +59,7 @@ APP="$PWD"
 npx rattlepack start index.js --root "$APP" --port 8081
 ```
 
-在开发客户端中加载 `http://127.0.0.1:8081/index.bundle?platform=ios`，然后修改一个组件。Android 使用 `platform=android`。模拟器通过 `10.0.2.2:8081` 访问服务器；USB 连接的真机需要运行 `adb reverse tcp:8081 tcp:8081`。依赖变化可能会重新加载整个应用。详见 [HMR 的工作方式](docs/hot.md)。
+在开发客户端中加载 `http://127.0.0.1:8081/index.bundle?platform=ios`，然后修改一个组件。Android 使用 `platform=android`。模拟器通过 `10.0.2.2:8081` 访问服务器；USB 连接的真机需要运行 `adb reverse tcp:8081 tcp:8081`。要从同一 Wi-Fi 下的手机访问，请添加 [`--lan`](docs/hot.md#devices-on-the-network)。依赖变化可能会重新加载整个应用。详见 [HMR 的工作方式](docs/hot.md)。
 
 ## 基准测试
 
@@ -70,7 +67,7 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 在 iOS 上测量了 React Native 模板、Expo 默认应用和包含 5,921 个模块的 [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) 的发布构建和开发服务器。Metro + SWC 是使用 [react-native-swc](https://github.com/oblador/react-native-swc) 的 Metro，用来显示仅替换 Babel 的效果。
 
-以上为 0.7.0-alpha.0 之后的 `main` 分支在同时运行其他任务的 M1 Max 上测量 5 次的中位数。该版本尚未发布到 npm。发布构建包含 source map 和资源，不包含 Hermes。开发服务器计时到收到第一个包为止，HMR 计时到客户端收到更新为止。
+以下为 0.8.0-alpha.0 在同时运行其他任务的 M1 Max 上测量 5 次的中位数。发布构建包含 source map 和资源，不包含 Hermes。开发服务器计时到收到第一个包为止，HMR 计时到客户端收到更新为止。
 
 <p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="无缓存的首次发布构建。模板：Rattlepack 0.9 秒，Metro 3.9 秒，Metro + SWC 1.8 秒。Expo：2.6 秒、8.5 秒和 3.4 秒。Rocket.Chat：Rattlepack 11.7 秒，Metro 19.1 秒。" width="100%"></a></p>
 
@@ -183,6 +180,8 @@ npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle 
 | `--workers 1…16` | 设置转换 worker 的数量。 |
 | `--no-minify` | 不压缩 JS。 |
 
+导入别名、源文件扩展名、监听目录和 polyfill 在 [`rattlepack.json`](docs/config.md) 中设置。
+
 ### 分析工作区
 
 ```sh
@@ -196,12 +195,14 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 
 ## 现状与限制
 
-0.7.0-alpha.0 是公开预览版，已在 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2 上测试。
+0.8.0-alpha.0 是公开预览版，已在 Node.js 24、React Native 0.88.2 / 0.89.1 和 Metro 0.87.2 / 0.88.2 上测试。
 
-- 已在 iOS 模拟器和 Android 模拟器上用 React Native 0.89.1 模板验证发布版界面，以及热更新后的组件状态保留。尚未在真机上验证。
+- 已在 iOS 模拟器和 Android 模拟器上用 React Native 0.89.1 模板验证发布版界面，以及热更新后的组件状态保留。发布版也在一部 Android 手机上启动过。尚未在 iPhone 上验证。
+- 约有 5,800 个模块的应用 [Rocket.Chat](docs/compatibility.md#rocketchat) 在模拟器上通过了 76 项 Android 测试中的 65 项。其余测试未通过的原因见指南。推送通知和 iOS 上的触摸操作尚未验证。
 - 开发服务器只有在[指定 `--babel`](docs/hot.md#babel-and-worklets) 时才运行项目的 Babel 配置。
-- 不支持调试器连接、局域网访问和自定义 Metro 序列化器。
-- [setup](scripts/setup.sh) 会下载社区版 Rattle 编译器和运行库，并校验 SHA-256 摘要。原生二进制文件使用 `--unproved` 构建，因此没有形式化保证。
+- [Expo 应用](docs/expo.md)可用于调试版和发布版构建，不支持 Expo Go、`expo-dev-client` 和 EAS Update。
+- 不支持自定义 Metro 序列化器。
+- npm 包中的原生二进制文件由社区版 Rattle 编译器使用 `--unproved` 构建，因此没有形式化保证。运行 `rattlepack setup --from-source` 会[下载该编译器](scripts/setup.sh)、校验 SHA-256 摘要，并在您的 Mac 上构建。
 - 构建和热更新会执行项目代码，请仅用于可信项目。
 
 ## 文档
@@ -211,6 +212,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 | 原生核心 | [CLI、解析器和 FileMap](docs/reference.md) · [依赖图不变量与证明](docs/invariants.md) |
 | 增量构建 | [常驻进程与增量更新](graph/daemon.md) · [多目录监听](docs/watch.md) · [Babel 缓存](docs/babel-cache.md) |
 | 更多基准测试 | [解析器](bench/README.md) · [依赖图](bench/graph.md) · [增量更新](bench/incremental.md) · [10 万节点规模测试](bench/scale.md) |
+| 设置 | [React Native CLI](docs/react-native-cli.md) · [Expo](docs/expo.md) · [NativeWind](docs/nativewind.md) · [崩溃报告](docs/crash-reports.md) · [rattlepack.json](docs/config.md) |
 | 兼容性 | [支持的版本](docs/support.md) · [代码转换与 HMR](docs/hot.md) · [与 Metro 的差异](docs/metro.md) · [第三方库](docs/compatibility.md) · [打包对比](bench/bundle.md) |
 | 项目 | [发行说明](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) |
 
