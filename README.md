@@ -3,7 +3,7 @@
 <p align="center"><b>React Native bundling and hot updates without loading Metro, built for Apple Silicon</b></p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.7.0-alpha.0"></a>
+  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.8.0-alpha.0"></a>
   <a href="#status-and-limits"><img src="https://img.shields.io/badge/macOS_13%2B-arm64-1a9c7b?style=flat-square&labelColor=0c1222" alt="macOS 13+ arm64"></a>
   <a href="#status-and-limits"><img src="https://img.shields.io/badge/React_Native-0.88_%7C_0.89-1a9c7b?style=flat-square&labelColor=0c1222" alt="React Native 0.88 and 0.89"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a9c7b?style=flat-square&labelColor=0c1222" alt="MIT license"></a>
@@ -15,7 +15,7 @@
 
 Rattlepack builds iOS and Android bundles, serves local HMR and analyzes monorepo dependency graphs. Its module resolver, graph core and linker are native code written in Rattle, and SWC transforms your app in parallel.
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="Median times of Rattlepack, Metro and Metro + SWC in three iOS apps. A release build after an edit takes 347 ms with Rattlepack and 1,094 ms with Metro in the React Native template, 782 and 1,915 ms in Expo, and 1,172 and 3,917 ms in Rocket.Chat. The dev server start and HMR updates are faster than with Metro too." width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="Median times of Rattlepack, Metro and Metro + SWC in three iOS apps. A release build after an edit takes 357 ms with Rattlepack and 1,052 ms with Metro in the React Native template, 736 and 1,937 ms in Expo, and 1,168 and 3,739 ms in Rocket.Chat. The dev server start and HMR updates are faster than with Metro too." width="100%"></a></p>
 
 - **Fast rebuilds.** Watch mode transforms only what changed and relinks the bundle, including when you add or remove an import.
 - **Local HMR.** The dev server sends changed modules over WebSocket and React Refresh updates the components that accept them.
@@ -26,11 +26,10 @@ Rattlepack builds iOS and Android bundles, serves local HMR and analyzes monorep
 
 ## Quick start
 
-You need an Apple Silicon Mac with macOS 13 or later. From the root of your React Native app, install Rattlepack and run setup. Run setup again after each upgrade.
+You need an Apple Silicon Mac with macOS 13 or later. Install Rattlepack in the root of your React Native app. The package contains the native binary, so nothing is compiled.
 
 ```sh
 npm install -D rattlepack@alpha
-npx rattlepack setup
 npx rattlepack doctor
 ```
 
@@ -41,7 +40,6 @@ npx rattlepack doctor
 
 ```sh
 pnpm add -D rattlepack@alpha
-pnpm exec rattlepack setup
 pnpm exec rattlepack doctor
 ```
 
@@ -49,7 +47,6 @@ pnpm exec rattlepack doctor
 
 ```sh
 yarn add -D rattlepack@alpha
-yarn rattlepack setup
 yarn rattlepack doctor
 ```
 
@@ -70,7 +67,7 @@ Load `http://127.0.0.1:8081/index.bundle?platform=ios` from a development client
 
 Release builds and the dev server on iOS for the React Native template, Expo’s default app and [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative) with 5,921 modules. Metro + SWC is Metro with [react-native-swc](https://github.com/oblador/react-native-swc), which shows how much comes from replacing Babel alone.
 
-Medians of five rounds on a shared M1 Max, with the `main` branch after 0.7.0-alpha.0. This version is not on npm yet. A release includes the source map and assets, but not Hermes. The dev server time ends with the first bundle, and HMR ends when the client receives the update.
+Medians of five rounds on a shared M1 Max, with 0.8.0-alpha.0. A release includes the source map and assets, but not Hermes. The dev server time ends with the first bundle, and HMR ends when the client receives the update.
 
 <p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="First release build with an empty cache. The template takes 0.9 s with Rattlepack, 3.9 s with Metro and 1.8 s with Metro + SWC. Expo takes 2.6, 8.5 and 3.4 s. Rocket.Chat takes 11.7 s with Rattlepack and 19.1 s with Metro." width="100%"></a></p>
 
@@ -198,14 +195,14 @@ The last command assumes a `packages` directory next to the app. The graph comes
 
 ## Status and limits
 
-0.7.0-alpha.0 is a public preview, tested with Node.js 24, React Native 0.88.2 and 0.89.1, and Metro 0.87.2 and 0.88.2.
+0.8.0-alpha.0 is a public preview, tested with Node.js 24, React Native 0.88.2 and 0.89.1, and Metro 0.87.2 and 0.88.2.
 
 - The React Native 0.89.1 template was checked on an iOS simulator and an Android emulator: release rendering, and component state after an HMR update. The release build was also launched on an Android phone. No iPhone has been checked.
 - [Rocket.Chat](docs/compatibility.md#rocketchat), an app of 5,800 modules, passes 65 of its 76 Android tests on an emulator. The guide lists why the others did not. Push notifications and touch on iOS were not checked.
 - The dev server ignores your project’s Babel configuration unless you [pass `--babel`](docs/hot.md#babel-and-worklets).
 - [Expo apps](docs/expo.md) work in debug and release builds, without Expo Go, `expo-dev-client` and EAS Update.
 - Custom Metro serializers are not supported.
-- [Setup](scripts/setup.sh) downloads a community Rattle compiler and runtime and checks their SHA-256 digests. The native binary is built with `--unproved`, so it carries no formal guarantee.
+- The native binary in the npm package is built by a community Rattle compiler with `--unproved`, so it carries no formal guarantee. `rattlepack setup --from-source` [downloads that compiler](scripts/setup.sh), checks its SHA-256 digest and builds the binary on your Mac.
 - Use Rattlepack only with projects you trust. Builds and HMR run project code.
 
 ## Documentation

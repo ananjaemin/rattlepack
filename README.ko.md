@@ -3,7 +3,7 @@
 <p align="center"><b>Metro 없이 React Native 번들을 만들고 HMR까지 제공하는 Apple Silicon용 빌드 도구</b></p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.7.0-alpha.0"></a>
+  <a href="https://www.npmjs.com/package/rattlepack"><img src="https://img.shields.io/npm/v/rattlepack/alpha?style=flat-square&labelColor=0c1222&color=1a9c7b&label=npm" alt="npm 0.8.0-alpha.0"></a>
   <a href="#현재-상태와-제약"><img src="https://img.shields.io/badge/macOS_13%2B-arm64-1a9c7b?style=flat-square&labelColor=0c1222" alt="macOS 13+ arm64"></a>
   <a href="#현재-상태와-제약"><img src="https://img.shields.io/badge/React_Native-0.88_%7C_0.89-1a9c7b?style=flat-square&labelColor=0c1222" alt="React Native 0.88 and 0.89"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a9c7b?style=flat-square&labelColor=0c1222" alt="MIT license"></a>
@@ -15,7 +15,7 @@
 
 Rattlepack은 iOS·Android 번들을 만들고, 로컬 HMR을 제공하고, 모노레포의 의존성 그래프를 분석합니다. 모듈 리졸버와 그래프 코어, 링커는 Rattle로 작성한 네이티브 코드이고, 앱 코드는 SWC가 병렬로 변환합니다.
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="iOS 앱 3개에서 측정한 Rattlepack, Metro, Metro + SWC의 중앙값. 수정 후 릴리스 빌드는 React Native 템플릿에서 Rattlepack 347ms, Metro 1,094ms, Expo에서 782ms와 1,915ms, Rocket.Chat에서 1,172ms와 3,917ms. 개발 서버 시작과 HMR 업데이트도 Metro보다 빠름." width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="iOS 앱 3개에서 측정한 Rattlepack, Metro, Metro + SWC의 중앙값. 수정 후 릴리스 빌드는 React Native 템플릿에서 Rattlepack 357ms, Metro 1,052ms, Expo에서 736ms와 1,937ms, Rocket.Chat에서 1,168ms와 3,739ms. 개발 서버 시작과 HMR 업데이트도 Metro보다 빠름." width="100%"></a></p>
 
 - **빠른 재빌드.** watch 모드에서는 바뀐 파일만 변환해 번들을 다시 연결합니다. import를 추가하거나 지울 때도 마찬가지입니다.
 - **로컬 HMR.** 개발 서버가 바뀐 모듈을 WebSocket으로 보내면 React Refresh가 교체 가능한 컴포넌트를 갱신합니다.
@@ -26,11 +26,10 @@ Rattlepack은 iOS·Android 번들을 만들고, 로컬 HMR을 제공하고, 모�
 
 ## 빠른 시작
 
-macOS 13 이상을 실행하는 Apple Silicon Mac이 필요합니다. React Native 앱 루트에서 설치한 뒤 setup을 실행하세요. 업데이트한 뒤에도 setup을 다시 실행해야 합니다.
+macOS 13 이상을 실행하는 Apple Silicon Mac이 필요합니다. React Native 앱 루트에서 설치하세요. 네이티브 바이너리가 패키지에 들어 있어 따로 컴파일할 필요가 없습니다.
 
 ```sh
 npm install -D rattlepack@alpha
-npx rattlepack setup
 npx rattlepack doctor
 ```
 
@@ -41,7 +40,6 @@ npx rattlepack doctor
 
 ```sh
 pnpm add -D rattlepack@alpha
-pnpm exec rattlepack setup
 pnpm exec rattlepack doctor
 ```
 
@@ -49,7 +47,6 @@ pnpm exec rattlepack doctor
 
 ```sh
 yarn add -D rattlepack@alpha
-yarn rattlepack setup
 yarn rattlepack doctor
 ```
 
@@ -62,7 +59,7 @@ APP="$PWD"
 npx rattlepack start index.js --root "$APP" --port 8081
 ```
 
-개발 클라이언트에서 `http://127.0.0.1:8081/index.bundle?platform=ios`를 불러온 뒤 컴포넌트를 수정해 보세요. Android에서는 `platform=android`를 사용합니다. 에뮬레이터는 `10.0.2.2:8081`로 서버에 접속하고, USB로 연결한 기기에서는 `adb reverse tcp:8081 tcp:8081`이 필요합니다. 의존성이 바뀌면 앱 전체를 다시 불러올 수 있습니다. 자세한 내용은 [HMR 동작 방식](docs/hot.md)을 참고하세요.
+개발 클라이언트에서 `http://127.0.0.1:8081/index.bundle?platform=ios`를 불러온 뒤 컴포넌트를 수정해 보세요. Android에서는 `platform=android`를 사용합니다. 에뮬레이터는 `10.0.2.2:8081`로 서버에 접속하고, USB로 연결한 기기에서는 `adb reverse tcp:8081 tcp:8081`이 필요합니다. 같은 Wi-Fi에 있는 휴대폰에서 접속하려면 [`--lan`](docs/hot.md#devices-on-the-network)을 추가하세요. 의존성이 바뀌면 앱 전체를 다시 불러올 수 있습니다. 자세한 내용은 [HMR 동작 방식](docs/hot.md)을 참고하세요.
 
 ## 벤치마크
 
@@ -70,7 +67,7 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 React Native 템플릿, Expo 기본 앱, 모듈 5,921개인 [Rocket.Chat](https://github.com/RocketChat/Rocket.Chat.ReactNative)의 iOS 릴리스 빌드와 개발 서버를 측정했습니다. Metro + SWC는 [react-native-swc](https://github.com/oblador/react-native-swc)를 적용한 Metro로, Babel만 바꿨을 때의 효과를 보여 줍니다.
 
-0.7.0-alpha.0 이후의 `main` 브랜치를 다른 작업도 실행 중인 M1 Max에서 5회 측정한 중앙값입니다. 이 버전은 아직 npm에 배포하지 않았습니다. 릴리스에는 소스맵과 에셋이 포함되고 Hermes는 빠집니다. 개발 서버는 첫 번들을 받을 때까지, HMR은 클라이언트가 업데이트를 받을 때까지입니다.
+0.8.0-alpha.0을 다른 작업도 실행 중인 M1 Max에서 5회 측정한 중앙값입니다. 릴리스에는 소스맵과 에셋이 포함되고 Hermes는 빠집니다. 개발 서버는 첫 번들을 받을 때까지, HMR은 클라이언트가 업데이트를 받을 때까지입니다.
 
 <p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="캐시가 없는 첫 릴리스 빌드. 템플릿은 Rattlepack 0.9초, Metro 3.9초, Metro + SWC 1.8초. Expo는 각각 2.6초, 8.5초, 3.4초. Rocket.Chat은 Rattlepack 11.7초, Metro 19.1초." width="100%"></a></p>
 
@@ -183,6 +180,8 @@ npx rattlepack bundle index.js --root "$APP" --platform android --engine rattle 
 | `--workers 1…16` | 변환 워커 수를 정합니다. |
 | `--no-minify` | JS를 압축하지 않습니다. |
 
+import 별칭, 소스 확장자, 감시할 디렉터리, 폴리필은 [`rattlepack.json`](docs/config.md)에 설정합니다.
+
 ### 워크스페이스 분석하기
 
 ```sh
@@ -196,12 +195,14 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 
 ## 현재 상태와 제약
 
-0.7.0-alpha.0은 공개 프리뷰입니다. Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증했습니다.
+0.8.0-alpha.0은 공개 프리뷰입니다. Node.js 24, React Native 0.88.2 / 0.89.1, Metro 0.87.2 / 0.88.2에서 검증했습니다.
 
-- React Native 0.89.1 템플릿의 릴리스 화면과 HMR 갱신 뒤의 컴포넌트 상태 유지를 iOS 시뮬레이터와 Android 에뮬레이터에서 확인했습니다. 실제 기기에서는 아직 확인하지 않았습니다.
+- React Native 0.89.1 템플릿의 릴리스 화면과 HMR 갱신 뒤의 컴포넌트 상태 유지를 iOS 시뮬레이터와 Android 에뮬레이터에서 확인했습니다. 릴리스 빌드는 Android 휴대폰에서도 실행해 봤습니다. iPhone에서는 아직 확인하지 않았습니다.
+- 모듈 5,800개 규모의 앱인 [Rocket.Chat](docs/compatibility.md#rocketchat)은 에뮬레이터에서 Android 테스트 76개 중 65개를 통과합니다. 나머지가 실패한 이유는 가이드에 정리했습니다. 푸시 알림과 iOS의 터치 동작은 확인하지 않았습니다.
 - 개발 서버는 [`--babel`을 지정해야](docs/hot.md#babel-and-worklets) 프로젝트의 Babel 설정을 실행합니다.
-- 디버거 연결, LAN 접속, 사용자 정의 Metro 직렬화기는 지원하지 않습니다.
-- [setup](scripts/setup.sh)은 커뮤니티 버전의 Rattle 컴파일러와 런타임을 내려받고 SHA-256 값을 확인합니다. 네이티브 바이너리는 `--unproved`로 빌드하므로 형식적으로 보증되지 않습니다.
+- [Expo 앱](docs/expo.md)은 디버그 빌드와 릴리스 빌드에서 동작합니다. Expo Go, `expo-dev-client`, EAS Update는 지원하지 않습니다.
+- 사용자 정의 Metro 직렬화기는 지원하지 않습니다.
+- npm 패키지의 네이티브 바이너리는 커뮤니티 버전의 Rattle 컴파일러로 `--unproved` 옵션을 써서 빌드하므로 형식적으로 보증되지 않습니다. `rattlepack setup --from-source`를 실행하면 [이 컴파일러를 내려받아](scripts/setup.sh) SHA-256 값을 확인하고 Mac에서 직접 빌드합니다.
 - 빌드와 HMR 과정에서 프로젝트 코드가 실행되므로 신뢰할 수 있는 프로젝트에서만 사용하세요.
 
 ## 문서
@@ -211,6 +212,7 @@ npx rattlepack watch "$APP/index.js" --root "$APP" --root "$APP/../packages"
 | 네이티브 코어 | [CLI, 리졸버, FileMap](docs/reference.md) · [그래프 불변식과 증명](docs/invariants.md) |
 | 증분 빌드 | [데몬과 변경분 전송](graph/daemon.md) · [여러 디렉터리 감시](docs/watch.md) · [Babel 캐시](docs/babel-cache.md) |
 | 추가 벤치마크 | [리졸버](bench/README.md) · [그래프](bench/graph.md) · [증분 갱신](bench/incremental.md) · [10만 노드 테스트](bench/scale.md) |
+| 설정 | [React Native CLI](docs/react-native-cli.md) · [Expo](docs/expo.md) · [NativeWind](docs/nativewind.md) · [크래시 리포트](docs/crash-reports.md) · [rattlepack.json](docs/config.md) |
 | 호환성 | [지원 버전](docs/support.md) · [변환과 HMR](docs/hot.md) · [Metro와의 차이](docs/metro.md) · [라이브러리](docs/compatibility.md) · [번들 비교](bench/bundle.md) |
 | 프로젝트 | [릴리즈 노트](CHANGELOG.md) · [기여 가이드](CONTRIBUTING.md) |
 

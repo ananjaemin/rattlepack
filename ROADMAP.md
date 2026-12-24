@@ -1,6 +1,6 @@
 # Rattlepack roadmap
 
-Updated 2026-12-24. Checked against the code for 0.7.0-alpha.0. Milestones are
+Updated 2026-12-24. Checked against the code for 0.8.0-alpha.0. Milestones are
 ordered and have no dates. Each one ships when its exit check passes.
 
 ## Where we are
@@ -36,7 +36,7 @@ the release build, without Metro.
 - [x] Get CI green on `main`, including `test:rn`.
 - [x] Mirror the pinned Rattle compiler, library and source, and use the mirror
   when the original host is unavailable.
-- [ ] Move the npm `latest` tag, which still points to 0.4.0-alpha.0.
+- [ ] Move the npm `latest` tag, which points to 0.7.0-alpha.0.
 - [x] Publish from CI, only from a green commit, with npm provenance.
 
 **Exit:** five consecutive green runs on `main`, and a release published by CI.
@@ -141,8 +141,8 @@ iOS and Android.
   language and time zone, and with [the same digests](test/portable.test.cjs) in CI.
 - [x] Ship the prebuilt native binary in the npm package. This removes the
   compiler download from `setup`.
-- [ ] Drop `setup` from the install steps in the READMEs once a version with the
-  binary is on npm.
+- [x] Drop `setup` from the install steps in the READMEs, from the first version with
+  the binary.
 - [x] Test each new React Native minor and publish [a support window](docs/support.md).
   A weekly workflow covers the previous, the latest and the nightly version.
 - [x] Add a [security policy](SECURITY.md).
