@@ -3,6 +3,7 @@
 # a release build, then a development build that is edited while it runs.
 #
 #   run.sh ios              creates a simulator and deletes it afterwards
+#   run.sh ios-hmr [JSON]   only times edits until a frame shows them, also with Metro
 #   run.sh android          uses the device in ANDROID_SERIAL, or the only one
 #   run.sh android-build APK [ABI]   only builds the release, for x86_64 or ABI
 #   run.sh android-release APK    only runs it, on any system with adb
@@ -16,10 +17,11 @@ target=${1-} apk=${2-} abi=${3-x86_64}
 port=8081
 case $target in
   ios|android) ;;
+  ios-hmr) times=$(cd "$(dirname "${2:-.}")" && pwd)/$(basename "${2:-hmr.json}") target=ios ;;
   android-build|android-release)
     [[ $apk ]] || { echo "Usage: $0 $target APK" >&2; exit 1; }
     apk=$(cd "$(dirname "$apk")" && pwd)/$(basename "$apk") ;;
-  *) echo "Usage: $0 ios | android | android-build APK [ABI] | android-release APK" >&2; exit 1 ;;
+  *) echo "Usage: $0 ios | ios-hmr [JSON] | android | android-build APK [ABI] | android-release APK" >&2; exit 1 ;;
 esac
 # Without symlinks, or Xcode sees two projects and makes two build folders.
 work=$(cd "$(mktemp -d)" && pwd -P)
@@ -27,6 +29,7 @@ out=
 if [[ ${CHECK_OUT-} ]]; then mkdir -p "$CHECK_OUT"; out=$(cd "$CHECK_OUT" && pwd); fi
 app="$work/package/template"
 log="$work/device.log"
+times=${times-}
 udid= server= stream= built=()
 if [[ $kind == expo ]]; then id=com.rattlepack.check
 elif [[ $target == ios ]]; then id=org.reactjs.native.example.HelloWorld; else id=com.helloworld; fi
@@ -190,7 +193,7 @@ crash() {
   node "$repo/scripts/device/crash.cjs" "$app" "$1" "$log"
 }
 
-development() {
+serve() {
   # Not through cli, which would make this the process of a subshell.
   start=(node_modules/react-native/cli.js start)
   [[ $kind != expo ]] || start=(node_modules/rattlepack/hot/cli.cjs)
@@ -201,6 +204,28 @@ development() {
     sleep 1
   done
   kill -0 "$server" 2>/dev/null || { cat "$work/server.log" >&2; return 1; }
+}
+
+# The same app takes its code from either server. They take turns, because the
+# Mac may be busier at one time than at another.
+edits() {
+  cp "$repo/scripts/device/Timed.js" Label.js
+  run Debug
+  for tool in Rattlepack Metro Metro Rattlepack; do
+    [[ $tool != Metro ]] || mv react-native.config.js Metro.config
+    serve
+    launch
+    expect "ready dev"
+    node "$repo/scripts/device/hmr.cjs" "$app/Label.js" "$log" "$times" "$tool"
+    kill "$server"
+    wait "$server" 2>/dev/null || true
+    server=
+    [[ $tool != Metro ]] || mv Metro.config react-native.config.js
+  done
+}
+
+development() {
+  serve
   run "$1"
   ready dev
   state=$(sed -n 's/.*\[check\] label one \([0-9]*\).*/\1/p' "$log" | tail -1)
@@ -240,6 +265,7 @@ case $target in
       const known = new Set(supportedDeviceTypes.map(({identifier})=>identifier));
       console.log(devicetypes.find(({identifier,productFamily})=>productFamily==="iPhone" && known.has(identifier)).identifier);')")
     xcrun simctl bootstatus "$udid" -b >/dev/null
+    if [[ $times ]]; then edits; exit; fi
     echo "export SOURCEMAP_FILE=$work/main.jsbundle.map" >> ios/.xcode.env
     run Release
     ready release

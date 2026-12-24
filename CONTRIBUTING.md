@@ -65,7 +65,8 @@ own simulator and deletes it; closing its window shuts it down and fails the run
 `android` installs `com.helloworld` on the device in `ANDROID_SERIAL` and removes
 it afterwards. `CHECK_OUT=<dir>` keeps the device log and a screenshot. The
 [workflow](.github/workflows/devices.yml) runs this on pull requests, except for
-the development build on Android.
+the development build on Android. `run.sh ios-hmr times.json` only measures how long
+edits take to reach the screen, with Rattlepack and Metro.
 
 Keep Rattle in src and Node adapters in bundle or graph. Add regression cases
 for changed resolver semantics, graph invalidation or linker input handling.
