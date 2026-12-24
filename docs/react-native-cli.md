@@ -27,6 +27,10 @@ launched on an Android phone. No iPhone has been checked.
    with `require.resolve('react-native/cli')`. The package does not export that
    path, so the lookup fails and Xcode falls back to Metro without an error.
 
+   Some projects changed the "Bundle React Native code and images" build phase so that
+   it no longer reads `.xcode.env`. Put the line at the top of that phase instead. The
+   build log says `Welcome to Metro` if Metro still makes the bundle.
+
 3. Gradle needs no change unless `android/app/build.gradle` sets `cliFile` or
    `bundleCommand`. Remove those settings if it does.
 

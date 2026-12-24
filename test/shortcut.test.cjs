@@ -17,12 +17,19 @@ function run(keys,source,{file='/app/a.js',...more}={}) {
 }
 
 test('only plugins that change a file run in Babel',()=>{
-  const keys = ['syntax-jsx','transform-classes','transform-remove-console','worklets','react-forget'];
+  const keys = ['syntax-jsx','transform-remove-console','worklets','react-forget'];
   assert.deepEqual(run(keys,'class A {}'),[]);
   assert.deepEqual(run(keys,'console.log(1)'),['syntax-jsx','transform-remove-console']);
   assert.deepEqual(run(keys,"() => { 'worklet'; }"),['syntax-jsx','worklets']);
   assert.deepEqual(run(keys,'const A = () => useState(0)'),['syntax-jsx','react-forget']);
   assert.deepEqual(run(keys,'const A = () => useState(0)',{dependency:true}),[]);
+});
+
+test('classes stay native only where the project keeps them',()=>{
+  const keys = ['syntax-jsx','transform-classes','transform-parameters'];
+  for (const source of ['class A {}','const A = class{}','class A<T> extends B {}']) assert.equal(run(keys,source),null,source);
+  assert.deepEqual(run(keys,'a.className = "subclass"'),[]);
+  assert.deepEqual(run(['syntax-jsx'],'class A {}'),[]);
 });
 
 test('anything unknown takes the whole configuration',()=>{

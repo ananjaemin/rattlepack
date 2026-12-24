@@ -40,6 +40,9 @@ const markup = /<\s*[A-Za-z_$>]|\b(?:component|hook)\s/;
 // its work, with a pattern or function that finds the files Babel has to run it
 // for, or with `all` when it only works along with the project's other plugins.
 const plugins = {
+  // A class body is always strict and a function is not. Apps rely on it: Rocket.Chat
+  // assigns to a getter in a constructor. SWC makes its functions strict too.
+  'transform-classes':mentions(/\bclass(?=[\s{<\/])/),
   // Types, modules and syntax, which SWC lowers for the same engine.
   'transform-flow-strip-types':only(),
   'transform-flow-enums':only(),
@@ -54,7 +57,6 @@ const plugins = {
   'transform-unicode-property-regex':mentions(/\\p\{/i),
   // Presets lower these for the engine before Hermes V1. Every React Native
   // version this supports has Hermes V1, which runs them as they are.
-  'transform-classes':never,
   'transform-destructuring':never,
   'transform-object-rest-spread':never,
   'transform-parameters':never,
@@ -125,7 +127,7 @@ const plugins = {
 const inlined = new Set(['__DEV__','process.env.NODE_ENV','Platform.OS']);
 
 // These depend on what the other plugins make of the file.
-const together = new Set(['transform-modules-commonjs','proposal-decorators','expo-lazy-decorators']);
+const together = new Set(['transform-classes','transform-modules-commonjs','proposal-decorators','expo-lazy-decorators']);
 // These leave attributes in JSX that only Babel's transform knows.
 const withMarkup = new Set(['transform-react-jsx-source','transform-react-jsx-self']);
 

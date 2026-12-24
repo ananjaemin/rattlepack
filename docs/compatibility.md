@@ -106,7 +106,11 @@ messages sent and received while offline.
 
 The release build ran on a simulator. Login, the room list, formatted messages that
 arrive live, four settings screens and the dark theme work, and the session is kept
-after a relaunch. We sent commands to the app instead of tapping, so touch was not checked.
+after a relaunch.
+
+We also used it by touch: scrolled a room, swiped a room for its buttons, sent a message,
+held it for its menu, dragged that menu up and down, added a reaction, swiped back, and
+changed the theme from the side menu.
 
 In a debug build, adding a file with its import, editing it and removing it again
 updated the settings screen without a reload.
