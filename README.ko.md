@@ -15,7 +15,7 @@
 
 Rattlepack은 iOS·Android 번들을 만들고, 로컬 HMR을 제공하고, 모노레포의 의존성 그래프를 분석합니다. 모듈 리졸버와 그래프 코어, 링커는 Rattle로 작성한 네이티브 코드이고, 앱 코드는 SWC가 병렬로 변환합니다.
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="iOS 앱 3개에서 측정한 Rattlepack, Metro, Metro + SWC의 중앙값. 수정 후 릴리스 빌드는 React Native 템플릿에서 Rattlepack 447ms, Metro 1,111ms, Expo에서 781ms와 1,889ms, Rocket.Chat에서 1,403ms와 3,941ms. 개발 서버 시작과 HMR 업데이트도 Metro보다 빠름." width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="iOS 앱 3개에서 측정한 Rattlepack, Metro, Metro + SWC의 중앙값. 수정 후 릴리스 빌드는 React Native 템플릿에서 Rattlepack 347ms, Metro 1,094ms, Expo에서 782ms와 1,915ms, Rocket.Chat에서 1,172ms와 3,917ms. 개발 서버 시작과 HMR 업데이트도 Metro보다 빠름." width="100%"></a></p>
 
 - **빠른 재빌드.** watch 모드에서는 바뀐 파일만 변환해 번들을 다시 연결합니다. import를 추가하거나 지울 때도 마찬가지입니다.
 - **로컬 HMR.** 개발 서버가 바뀐 모듈을 WebSocket으로 보내면 React Refresh가 교체 가능한 컴포넌트를 갱신합니다.
@@ -72,29 +72,30 @@ React Native 템플릿, Expo 기본 앱, 모듈 5,922개인 [Rocket.Chat](https:
 
 0.7.0-alpha.0 이후의 `main` 브랜치를 다른 작업도 실행 중인 M1 Max에서 5회 측정한 중앙값입니다. 이 버전은 아직 npm에 배포하지 않았습니다. 릴리스에는 소스맵과 에셋이 포함되고 Hermes는 빠집니다. 개발 서버는 첫 번들을 받을 때까지, HMR은 클라이언트가 업데이트를 받을 때까지입니다.
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="캐시가 없는 첫 릴리스 빌드. 템플릿은 Rattlepack 1.2초, Metro 3.2초, Metro + SWC 1.7초. Expo는 각각 4.2초, 9.9초, 3.1초. Rocket.Chat은 Rattlepack 18.9초, Metro 21.0초." width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="캐시가 없는 첫 릴리스 빌드. 템플릿은 Rattlepack 0.8초, Metro 3.2초, Metro + SWC 1.7초. Expo는 각각 2.5초, 8.8초, 3.1초. Rocket.Chat은 Rattlepack 10.0초, Metro 18.8초." width="100%"></a></p>
 
-- **첫 빌드 시간은 대부분 Babel이 씁니다.** Rattlepack은 Expo와 Rocket.Chat의 Babel 플러그인을 그대로 실행하므로, 캐시가 없으면 차이가 작습니다.
-- **캐시가 없는 Expo 빌드는 Metro + SWC가 더 빠르고** 메모리도 적게 씁니다. 다만 앱이 켜 둔 React Compiler를 실행하지 않습니다. Rocket.Chat은 빌드하지 못합니다.
-- **개발 서버를 켠 뒤 첫 저장은 Rattlepack이 더 느립니다.** Expo는 138 ms(Metro 106 ms), Rocket.Chat은 244 ms(Metro 219 ms)입니다. 맨 위 차트와 표에는 그다음 저장들의 값을 실었습니다.
+- **파일마다 실제로 코드를 바꾸는 Babel 플러그인만 실행합니다.** 나머지는 SWC가 처리합니다. 그래서 첫 빌드 시간이 Expo는 Metro의 3분의 1, Rocket.Chat은 절반 정도입니다.
+- **캐시가 없을 때 Expo의 첫 개발 번들은 Metro + SWC가 더 빠릅니다**(2.0초, Rattlepack 2.6초). 다만 앱이 켜 둔 React Compiler를 실행하지 않습니다. Rocket.Chat은 빌드하지 못합니다.
+- **템플릿의 첫 빌드는 [Rollipop](https://github.com/rollipop-dev/rollipop)이 조금 더 빠르고**(0.68초, Rattlepack 0.76초) CPU와 메모리도 가장 적게 씁니다. Rollipop은 템플릿에서만 측정했습니다.
+
 
 <details>
 <summary>전체 시간</summary>
 
-| 앱과 작업 | Rattlepack | Metro | Metro + SWC |
-|---|---:|---:|---:|
-| 템플릿 · 릴리스, 캐시 없음 | **1,179 ms** | 3,210 ms | 1,711 ms |
-| 템플릿 · 수정 후 릴리스 | **447 ms** | 1,111 ms | 994 ms |
-| 템플릿 · 개발 서버 시작, 캐시 있음 | **431 ms** | 1,134 ms | 1,177 ms |
-| 템플릿 · 저장 후 HMR 업데이트 | **4.2 ms** | 111 ms | 105 ms |
-| Expo · 릴리스, 캐시 없음 | 4,197 ms | 9,929 ms | **3,090 ms** |
-| Expo · 수정 후 릴리스 | **781 ms** | 1,889 ms | 1,859 ms |
-| Expo · 개발 서버 시작, 캐시 있음 | **405 ms** | 1,421 ms | 1,303 ms |
-| Expo · 저장 후 HMR 업데이트 | **25.9 ms** | 102 ms | 92 ms |
-| Rocket.Chat · 릴리스, 캐시 없음 | **18,901 ms** | 20,953 ms | – |
-| Rocket.Chat · 수정 후 릴리스 | **1,403 ms** | 3,941 ms | – |
-| Rocket.Chat · 개발 서버 시작, 캐시 있음 | **800 ms** | 4,443 ms | – |
-| Rocket.Chat · 저장 후 HMR 업데이트 | **106 ms** | 230 ms | – |
+| 앱과 작업 | Rattlepack | Metro | Metro + SWC | Rollipop |
+|---|---:|---:|---:|---:|
+| 템플릿 · 릴리스, 캐시 없음 | 758 ms | 3,227 ms | 1,723 ms | **684 ms** |
+| 템플릿 · 수정 후 릴리스 | **347 ms** | 1,094 ms | 999 ms | 644 ms |
+| 템플릿 · 개발 서버 시작, 캐시 있음 | **376 ms** | 1,084 ms | 1,107 ms | 1,089 ms |
+| 템플릿 · 저장 후 HMR 업데이트 | **4.1 ms** | 117 ms | 113 ms | 76.9 ms |
+| Expo · 릴리스, 캐시 없음 | **2,539 ms** | 8,841 ms | 3,092 ms | – |
+| Expo · 수정 후 릴리스 | **782 ms** | 1,915 ms | 1,888 ms | – |
+| Expo · 개발 서버 시작, 캐시 있음 | **397 ms** | 1,277 ms | 1,154 ms | – |
+| Expo · 저장 후 HMR 업데이트 | **20.6 ms** | 106 ms | 90.8 ms | – |
+| Rocket.Chat · 릴리스, 캐시 없음 | **10,028 ms** | 18,777 ms | – | – |
+| Rocket.Chat · 수정 후 릴리스 | **1,172 ms** | 3,917 ms | – | – |
+| Rocket.Chat · 개발 서버 시작, 캐시 있음 | **666 ms** | 3,690 ms | – | – |
+| Rocket.Chat · 저장 후 HMR 업데이트 | **109 ms** | 231 ms | – | – |
 
 </details>
 
@@ -117,25 +118,25 @@ M1 Max, React Native 0.88.2, Node 24.22.1에서 측정했습니다. Rattlepack�
 
 ### 번들 크기
 
-Rocket.Chat 전체 JS 번들은 Metro보다 약 9% 작습니다. Hermes로 컴파일한 뒤의 차이는 3~4%입니다. 이 크기는 minifier 수정 전에 잰 값입니다. 작은 앱에서 이 수정은 JS를 약 1.5%, 바이트코드를 0.5% 늘립니다.
+Rocket.Chat 전체 JS 번들은 Metro보다 약 14% 작습니다. Hermes로 컴파일한 뒤에는 6%, 디버그 정보를 뺀 `-g0`에서는 3% 작습니다.
 
 <details>
 <summary>플랫폼별 크기(바이트)</summary>
 
 | Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
-| iOS · JS | 11,337,084 | 10,275,679 | −9.4% |
-| iOS · Hermes | 14,572,251 | 14,006,805 | −3.9% |
-| iOS · Hermes -g0 | 12,095,680 | 11,747,572 | −2.9% |
-| Android · JS | 11,355,861 | 10,294,515 | −9.3% |
-| Android · Hermes | 14,604,514 | 14,040,343 | −3.9% |
-| Android · Hermes -g0 | 12,122,384 | 11,775,308 | −2.9% |
+| iOS · JS | 11,337,084 | 9,695,947 | −14.5% |
+| iOS · Hermes | 14,572,251 | 13,755,910 | −5.6% |
+| iOS · Hermes -g0 | 12,095,680 | 11,731,872 | −3.0% |
+| Android · JS | 11,355,861 | 9,709,933 | −14.5% |
+| Android · Hermes | 14,604,514 | 13,793,737 | −5.6% |
+| Android · Hermes -g0 | 12,122,384 | 11,765,632 | −2.9% |
 
 각 행에서 두 도구에 같은 Hermes 옵션을 적용했습니다. 네이티브 모듈을 모의한 JS VM에서 앱 등록과 제스처 Worklet 하나를 확인했으며, 실제 기기에서는 실행하지 않았습니다.
 
 </details>
 
-[Rocket.Chat · 0.4.0](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
+[Rocket.Chat](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
 
 ## 사용법
 

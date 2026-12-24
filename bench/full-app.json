@@ -15,10 +15,10 @@
         "compact": 12095680
       },
       "standalone": {
-        "modules": 5922,
-        "bytes": 10275679,
-        "hbc": 14006805,
-        "compact": 11747572
+        "modules": 5863,
+        "bytes": 9695947,
+        "hbc": 13755910,
+        "compact": 11731872
       }
     },
     "android": {
@@ -29,10 +29,10 @@
         "compact": 12122384
       },
       "standalone": {
-        "modules": 5924,
-        "bytes": 10294515,
-        "hbc": 14040343,
-        "compact": 11775308
+        "modules": 5865,
+        "bytes": 9709933,
+        "hbc": 13793737,
+        "compact": 11765632
       }
     }
   }

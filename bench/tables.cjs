@@ -57,7 +57,7 @@ function render() {
   const files = {};
   for (const name of ['README.md', 'README.zh-CN.md', 'README.ja.md', 'README.ko.md']) {
     let text = fs.readFileSync(path.join(root, name), 'utf8');
-    text = fill(text, /\| Rattlepack \| Metro \| Metro \+ SWC \|$/, appRows(app));
+    text = fill(text, /\| Rattlepack \| Metro \| Metro \+ SWC \| Rollipop \|$/, appRows(app));
     text = fill(text, /\| Rattlepack \| Metro [\d.]+ \| Re\.Pack /, watchRows(watch));
     files[name] = fill(text, /\| Metro \(B\) \| Rattlepack \(B\) \|/, sizeRows(size));
   }

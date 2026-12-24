@@ -45,20 +45,20 @@ function report(samples) {
   return lines.join('\n').trim();
 }
 
-// The tools that the READMEs and charts show.
+// The tools in the charts. Rollipop builds only one app, so it is only in the tables.
 const shown = ['rattlepack', 'metro', 'metro-swc'];
 
 // The median of each of them, or null where it cannot build the app.
-function medians(samples, app, row) {
-  return shown.map((tool) => {
+function medians(samples, app, row, names = shown) {
+  return names.map((tool) => {
     const all = values(samples, app, tool, row);
     return all.length ? median(all) : null;
   });
 }
 
-// The three medians of a row in the READMEs, with the lowest one in bold.
+// The medians of a row in the READMEs, with the lowest one in bold.
 function cells(samples, app, row) {
-  const all = medians(samples, app, row);
+  const all = medians(samples, app, row, Object.keys(tools));
   const best = Math.min(...all.filter((value) => value !== null));
   return all
     .map((value) => (value === null ? '–' : value === best ? `**${format(value)} ms**` : `${format(value)} ms`))

@@ -15,7 +15,7 @@
 
 Rattlepack 可以构建 iOS 和 Android 包、提供本地热更新（HMR），并分析 monorepo 的依赖图。模块解析器、依赖图核心和链接器是用 Rattle 编写的原生代码，应用代码由 SWC 并行转换。
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="Rattlepack、Metro 和 Metro + SWC 在三个 iOS 应用中的耗时中位数。修改后的发布构建：React Native 模板中 Rattlepack 447 ms，Metro 1,111 ms；Expo 中为 781 ms 和 1,889 ms；Rocket.Chat 中为 1,403 ms 和 3,941 ms。开发服务器启动和 HMR 更新也比 Metro 快。" width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/apps.svg" alt="Rattlepack、Metro 和 Metro + SWC 在三个 iOS 应用中的耗时中位数。修改后的发布构建：React Native 模板中 Rattlepack 347 ms，Metro 1,094 ms；Expo 中为 782 ms 和 1,915 ms；Rocket.Chat 中为 1,172 ms 和 3,917 ms。开发服务器启动和 HMR 更新也比 Metro 快。" width="100%"></a></p>
 
 - **快速重新构建。** watch 模式只转换变更的文件并重新链接，添加或删除导入时也是如此。
 - **本地热更新。** 开发服务器通过 WebSocket 发送变更的模块，由 React Refresh 更新可替换的组件。
@@ -72,29 +72,30 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 以上为 0.7.0-alpha.0 之后的 `main` 分支在同时运行其他任务的 M1 Max 上测量 5 次的中位数。该版本尚未发布到 npm。发布构建包含 source map 和资源，不包含 Hermes。开发服务器计时到收到第一个包为止，HMR 计时到客户端收到更新为止。
 
-<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="无缓存的首次发布构建。模板：Rattlepack 1.2 秒，Metro 3.2 秒，Metro + SWC 1.7 秒。Expo：4.2 秒、9.9 秒和 3.1 秒。Rocket.Chat：Rattlepack 18.9 秒，Metro 21.0 秒。" width="100%"></a></p>
+<p align="center"><a href="https://github.com/ananjaemin/rattlepack/tree/main/bench/apps"><img src="docs/first-build.svg" alt="无缓存的首次发布构建。模板：Rattlepack 0.8 秒，Metro 3.2 秒，Metro + SWC 1.7 秒。Expo：2.5 秒、8.8 秒和 3.1 秒。Rocket.Chat：Rattlepack 10.0 秒，Metro 18.8 秒。" width="100%"></a></p>
 
-- **首次构建的大部分时间用于 Babel。** Rattlepack 会照常运行 Expo 和 Rocket.Chat 的 Babel 插件，因此无缓存时差距较小。
-- **无缓存构建 Expo 时，Metro + SWC 更快**，内存占用也更低。但它不运行该应用启用的 React Compiler，也无法构建 Rocket.Chat。
-- **启动开发服务器后的第一次保存，Rattlepack 更慢。** Expo 为 138 ms（Metro 为 106 ms），Rocket.Chat 为 244 ms（Metro 为 219 ms）。顶部图表和表格显示的是之后各次保存的结果。
+- **每个文件只运行真正会改动其代码的 Babel 插件。** 其余由 SWC 处理。Expo 的首次构建时间约为 Metro 的三分之一，Rocket.Chat 约为一半。
+- **无缓存时，Metro + SWC 更快生成 Expo 的第一个开发包**（2.0 秒，Rattlepack 为 2.6 秒）。但它不运行该应用启用的 React Compiler，也无法构建 Rocket.Chat。
+- **首次构建模板时，[Rollipop](https://github.com/rollipop-dev/rollipop) 略快**（0.68 秒，Rattlepack 为 0.76 秒），CPU 时间和内存占用也最低。我们只用模板测量了 Rollipop。
+
 
 <details>
 <summary>全部耗时</summary>
 
-| 应用和任务 | Rattlepack | Metro | Metro + SWC |
-|---|---:|---:|---:|
-| 模板 · 发布构建，无缓存 | **1,179 ms** | 3,210 ms | 1,711 ms |
-| 模板 · 修改后的发布构建 | **447 ms** | 1,111 ms | 994 ms |
-| 模板 · 启动开发服务器，有缓存 | **431 ms** | 1,134 ms | 1,177 ms |
-| 模板 · 保存到 HMR 更新 | **4.2 ms** | 111 ms | 105 ms |
-| Expo · 发布构建，无缓存 | 4,197 ms | 9,929 ms | **3,090 ms** |
-| Expo · 修改后的发布构建 | **781 ms** | 1,889 ms | 1,859 ms |
-| Expo · 启动开发服务器，有缓存 | **405 ms** | 1,421 ms | 1,303 ms |
-| Expo · 保存到 HMR 更新 | **25.9 ms** | 102 ms | 92 ms |
-| Rocket.Chat · 发布构建，无缓存 | **18,901 ms** | 20,953 ms | – |
-| Rocket.Chat · 修改后的发布构建 | **1,403 ms** | 3,941 ms | – |
-| Rocket.Chat · 启动开发服务器，有缓存 | **800 ms** | 4,443 ms | – |
-| Rocket.Chat · 保存到 HMR 更新 | **106 ms** | 230 ms | – |
+| 应用和任务 | Rattlepack | Metro | Metro + SWC | Rollipop |
+|---|---:|---:|---:|---:|
+| 模板 · 发布构建，无缓存 | 758 ms | 3,227 ms | 1,723 ms | **684 ms** |
+| 模板 · 修改后的发布构建 | **347 ms** | 1,094 ms | 999 ms | 644 ms |
+| 模板 · 启动开发服务器，有缓存 | **376 ms** | 1,084 ms | 1,107 ms | 1,089 ms |
+| 模板 · 保存到 HMR 更新 | **4.1 ms** | 117 ms | 113 ms | 76.9 ms |
+| Expo · 发布构建，无缓存 | **2,539 ms** | 8,841 ms | 3,092 ms | – |
+| Expo · 修改后的发布构建 | **782 ms** | 1,915 ms | 1,888 ms | – |
+| Expo · 启动开发服务器，有缓存 | **397 ms** | 1,277 ms | 1,154 ms | – |
+| Expo · 保存到 HMR 更新 | **20.6 ms** | 106 ms | 90.8 ms | – |
+| Rocket.Chat · 发布构建，无缓存 | **10,028 ms** | 18,777 ms | – | – |
+| Rocket.Chat · 修改后的发布构建 | **1,172 ms** | 3,917 ms | – | – |
+| Rocket.Chat · 启动开发服务器，有缓存 | **666 ms** | 3,690 ms | – | – |
+| Rocket.Chat · 保存到 HMR 更新 | **109 ms** | 231 ms | – | – |
 
 </details>
 
@@ -117,25 +118,25 @@ npx rattlepack start index.js --root "$APP" --port 8081
 
 ### 包大小
 
-完整的 Rocket.Chat JS 包比 Metro 小约 9%。经 Hermes 编译后，差距为 3–4%。这些大小是在修复 minifier 之前测得的。在小型应用中，该修复使 JS 增加约 1.5%，字节码增加 0.5%。
+完整的 Rocket.Chat JS 包比 Metro 小约 14%。经 Hermes 编译后，差距为 6%，去掉调试信息（`-g0`）时为 3%。
 
 <details>
 <summary>各平台大小（字节）</summary>
 
 | Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
-| iOS · JS | 11,337,084 | 10,275,679 | −9.4% |
-| iOS · Hermes | 14,572,251 | 14,006,805 | −3.9% |
-| iOS · Hermes -g0 | 12,095,680 | 11,747,572 | −2.9% |
-| Android · JS | 11,355,861 | 10,294,515 | −9.3% |
-| Android · Hermes | 14,604,514 | 14,040,343 | −3.9% |
-| Android · Hermes -g0 | 12,122,384 | 11,775,308 | −2.9% |
+| iOS · JS | 11,337,084 | 9,695,947 | −14.5% |
+| iOS · Hermes | 14,572,251 | 13,755,910 | −5.6% |
+| iOS · Hermes -g0 | 12,095,680 | 11,731,872 | −3.0% |
+| Android · JS | 11,355,861 | 9,709,933 | −14.5% |
+| Android · Hermes | 14,604,514 | 13,793,737 | −5.6% |
+| Android · Hermes -g0 | 12,122,384 | 11,765,632 | −2.9% |
 
 每行中两个工具使用相同的 Hermes 选项。在模拟原生模块的 JS VM 中验证了应用注册和一个手势 Worklet，未在真机上运行。
 
 </details>
 
-[Rocket.Chat · 0.4.0](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
+[Rocket.Chat](bench/full-app.md) · [RNTester · 0.3.1](bench/production.md) · [0.3.0](bench/startup.md)
 
 ## 使用方法
 

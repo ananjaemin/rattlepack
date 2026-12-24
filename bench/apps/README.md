@@ -10,48 +10,48 @@ parentheses. [All samples](results.json) · [Script](run.cjs)
 
 ### Template
 
-| | Rattlepack | Metro | Metro + SWC |
-|---|---:|---:|---:|
-| Release, empty cache | 1,179 ms (1,086–1,560) | 3,210 ms (2,939–3,744) | 1,711 ms (1,602–1,992) |
-| Release after an edit | 447 ms (423–480) | 1,111 ms (1,037–1,572) | 994 ms (987–1,015) |
-| Dev server to first bundle, empty cache | 1,284 ms (1,144–1,314) | 4,268 ms (3,744–4,947) | 2,085 ms (2,016–2,599) |
-| Dev server to first bundle, warm cache | 431 ms (416–443) | 1,134 ms (1,052–1,141) | 1,177 ms (1,138–1,238) |
-| Save to HMR update | 4.2 ms (3.9–4.7) | 111 ms (95.7–120) | 105 ms (95.5–109) |
-| First save to HMR update | 9 ms (8.5–9.7) | 137 ms (128–147) | 121 ms (113–141) |
-| CPU time, release with an empty cache | 4.6 s (4.4–4.8) | 14.1 s (13.7–14.8) | 4.7 s (4.4–4.9) |
-| Peak memory, release with an empty cache | 635 MB (614–686) | 1,948 MB (1,916–2,011) | 1,187 MB (1,168–1,250) |
-| Peak memory, dev server | 820 MB (751–843) | 2,410 MB (2,350–2,429) | 1,528 MB (1,517–1,533) |
-| Cache size after a release | 8 MB (8–8) | 6 MB (6–6) | 8 MB (8–8) |
+| | Rattlepack | Metro | Metro + SWC | Rollipop |
+|---|---:|---:|---:|---:|
+| Release, empty cache | 758 ms (750–786) | 3,227 ms (3,162–3,593) | 1,723 ms (1,661–1,767) | 684 ms (674–967) |
+| Release after an edit | 347 ms (342–351) | 1,094 ms (1,059–1,120) | 999 ms (986–1,005) | 644 ms (632–649) |
+| Dev server to first bundle, empty cache | 862 ms (860–888) | 4,012 ms (3,974–4,068) | 2,115 ms (2,100–2,158) | 1,147 ms (1,134–1,324) |
+| Dev server to first bundle, warm cache | 376 ms (356–379) | 1,084 ms (1,048–1,109) | 1,107 ms (1,088–1,123) | 1,089 ms (1,057–1,139) |
+| Save to HMR update | 4.1 ms (4.1–4.2) | 117 ms (103–129) | 113 ms (102–118) | 76.9 ms (73–80.8) |
+| First save to HMR update | 7.5 ms (6–8.8) | 130 ms (125–167) | 110 ms (96.9–123) | 74.8 ms (66.5–81.1) |
+| CPU time, release with an empty cache | 2.9 s (2.8–3.3) | 14.6 s (14.3–14.9) | 4.8 s (4.6–5) | 1.2 s (1.2–1.4) |
+| Peak memory, release with an empty cache | 494 MB (480–511) | 1,939 MB (1,924–1,984) | 1,219 MB (1,167–1,253) | 281 MB (278–299) |
+| Peak memory, dev server | 636 MB (617–658) | 2,429 MB (2,419–2,457) | 1,559 MB (1,537–1,581) | 634 MB (629–654) |
+| Cache size after a release | 8 MB (8–8) | 6 MB (6–6) | 9 MB (9–9) | 7 MB (7–7) |
 
 ### Expo
 
 | | Rattlepack | Metro | Metro + SWC |
 |---|---:|---:|---:|
-| Release, empty cache | 4,197 ms (3,941–4,688) | 9,929 ms (8,826–10,972) | 3,090 ms (2,879–3,438) |
-| Release after an edit | 781 ms (726–783) | 1,889 ms (1,863–1,947) | 1,859 ms (1,841–1,902) |
-| Dev server to first bundle, empty cache | 4,202 ms (4,053–5,042) | 5,424 ms (5,116–5,643) | 2,164 ms (1,950–2,303) |
-| Dev server to first bundle, warm cache | 405 ms (379–406) | 1,421 ms (1,393–1,947) | 1,303 ms (1,257–1,324) |
-| Save to HMR update | 25.9 ms (18.8–52.2) | 102 ms (92.5–106) | 92 ms (84.1–94.9) |
-| First save to HMR update | 138 ms (127–147) | 106 ms (102–124) | 86 ms (80.2–101) |
-| CPU time, release with an empty cache | 22.4 s (21.9–23.4) | 49.9 s (49.8–50.6) | 13.7 s (13.2–13.9) |
-| Peak memory, release with an empty cache | 1,735 MB (1,658–1,759) | 2,622 MB (2,583–2,819) | 1,271 MB (1,213–1,282) |
-| Peak memory, dev server | 1,698 MB (1,611–1,761) | 2,388 MB (2,376–2,414) | 1,055 MB (1,041–1,074) |
-| Cache size after a release | 19 MB (19–19) | 28 MB (28–28) | 30 MB (30–30) |
+| Release, empty cache | 2,539 ms (2,505–2,543) | 8,841 ms (8,582–9,092) | 3,092 ms (3,072–3,230) |
+| Release after an edit | 782 ms (754–794) | 1,915 ms (1,877–1,962) | 1,888 ms (1,871–1,911) |
+| Dev server to first bundle, empty cache | 2,619 ms (2,508–2,680) | 4,953 ms (4,883–5,059) | 2,010 ms (1,998–2,039) |
+| Dev server to first bundle, warm cache | 397 ms (390–415) | 1,277 ms (1,269–1,295) | 1,154 ms (1,134–1,183) |
+| Save to HMR update | 20.6 ms (19.1–27.2) | 106 ms (105–112) | 90.8 ms (76.2–96.1) |
+| First save to HMR update | 20.8 ms (18.1–43) | 120 ms (102–124) | 87.4 ms (82.8–95.8) |
+| CPU time, release with an empty cache | 14.3 s (14.3–14.4) | 50.6 s (50.4–51) | 13.8 s (13.7–13.9) |
+| Peak memory, release with an empty cache | 1,065 MB (1,050–1,089) | 2,875 MB (2,844–2,969) | 1,261 MB (1,238–1,318) |
+| Peak memory, dev server | 1,011 MB (972–1,026) | 2,521 MB (2,421–2,606) | 1,085 MB (1,041–1,101) |
+| Cache size after a release | 20 MB (20–20) | 28 MB (28–28) | 30 MB (30–30) |
 
 ### Rocket.Chat
 
 | | Rattlepack | Metro |
 |---|---:|---:|
-| Release, empty cache | 18,901 ms (17,205–19,535) | 20,953 ms (17,506–21,222) |
-| Release after an edit | 1,403 ms (1,278–1,425) | 3,941 ms (3,609–4,202) |
-| Dev server to first bundle, empty cache | 19,485 ms (17,710–19,645) | 20,361 ms (19,819–21,768) |
-| Dev server to first bundle, warm cache | 800 ms (800–954) | 4,443 ms (4,024–5,613) |
-| Save to HMR update | 106 ms (103–152) | 230 ms (218–247) |
-| First save to HMR update | 244 ms (217–308) | 219 ms (212–224) |
-| CPU time, release with an empty cache | 94.8 s (91.4–99) | 127 s (124–129) |
-| Peak memory, release with an empty cache | 2,932 MB (2,758–2,969) | 5,220 MB (4,991–5,542) |
-| Peak memory, dev server | 3,273 MB (2,645–3,814) | 5,189 MB (4,735–5,617) |
-| Cache size after a release | 76 MB (76–76) | 61 MB (61–61) |
+| Release, empty cache | 10,028 ms (9,907–10,440) | 18,777 ms (18,582–18,823) |
+| Release after an edit | 1,172 ms (1,158–1,198) | 3,917 ms (3,908–3,923) |
+| Dev server to first bundle, empty cache | 9,985 ms (9,898–10,828) | 19,282 ms (19,002–19,398) |
+| Dev server to first bundle, warm cache | 666 ms (652–677) | 3,690 ms (3,688–3,713) |
+| Save to HMR update | 109 ms (101–125) | 231 ms (216–237) |
+| First save to HMR update | 119 ms (112–141) | 232 ms (220–242) |
+| CPU time, release with an empty cache | 57.5 s (56.9–58.4) | 128 s (126–128) |
+| Peak memory, release with an empty cache | 2,805 MB (2,663–3,150) | 5,238 MB (5,049–5,338) |
+| Peak memory, dev server | 2,490 MB (2,350–2,686) | 4,959 MB (4,855–5,333) |
+| Cache size after a release | 70 MB (70–70) | 61 MB (61–61) |
 
 ## What is compared
 
@@ -67,8 +67,12 @@ parentheses. [All samples](results.json) · [Script](run.cjs)
 - In the Expo app, it leaves out React Compiler, which the app turns on. Metro and
   Rattlepack run it, so they do more work there.
 - It cannot build Rocket.Chat, whose aliases and decorators are Babel plugins.
-- Rattlepack is revision `9d5cab8`, after 0.7.0-alpha.0. It runs the Babel configuration of
-  the Expo app and Rocket.Chat, and only SWC for the template.
+- **Rollipop** is [Rollipop](https://github.com/rollipop-dev/rollipop) 1.0.0-beta.6, which is built on
+  Rolldown and runs no Babel by default. It is only measured with the template and is not
+  in the charts.
+- Rattlepack is revision `0778d9b`, after 0.7.0-alpha.0. For the Expo app and Rocket.Chat it
+  reads their Babel configuration, runs the plugins that change a file and leaves the rest to
+  SWC. The template only needs SWC.
 
 ## Method
 
@@ -86,11 +90,32 @@ parentheses. [All samples](results.json) · [Script](run.cjs)
 
 The Mac was in use. A measurement starts when 60% of it is idle, and is repeated if other
 processes used more than 40% of the CPU meanwhile. That rule does not look at the times. It
-discarded 58 measurements: 23 of Metro, 9 of Metro + SWC and 26 of Rattlepack.
+discarded one measurement, of Metro.
+
+## Until the screen changes
+
+The rows above end when a client has the update. This one ends in the running app, in the
+frame after React has drawn the new text:
+
+| Template on an iOS simulator | Rattlepack | Metro |
+|---|---:|---:|
+| Save to the next frame | 35 ms (24–46) | 177 ms (150–202) |
+| First save, both runs | 33 and 45 ms | 182 and 189 ms |
+
+These are 40 later saves for each tool, in two runs that took turns, with a debug build of
+React Native 0.89.1 and revision `066e0b7`. Each save comes 0.7 to 1 s after the
+last update, at random. A simulator shares the clock of the Mac, so both ends have the same
+time. It is the time of a frame in JS and not of the display. No phone was measured.
+
+```sh
+scripts/device/run.sh ios-hmr times.json
+```
+
+[All samples](frames.json)
 
 ## What is not measured
 
-- Hermes compilation, native builds, and the time until pixels change on a device.
+- Hermes compilation, native builds, and HMR on a physical device.
 - Android.
 - HMR edits that add imports or change many files.
 
