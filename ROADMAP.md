@@ -113,8 +113,8 @@ breakpoints and readable errors, without a fallback to Metro.
 
 - [x] Run Rocket.Chat on both platforms: login, navigation, messages and settings,
   and its own end-to-end tests on Android. See [what passed](docs/compatibility.md#rocketchat).
-- [ ] Check its push notifications, and touch on iOS. Push needs a Firebase and an
-  Apple account. The iOS check sends commands to the app instead of tapping.
+- [x] Check touch on iOS, on a simulator.
+- [ ] Check its push notifications. They need a Firebase and an Apple account.
 - [x] Support `require.context`, which Expo Router finds its routes with.
 - [x] Support what else Expo projects need in `bundle`: `EXPO_PUBLIC_*` variables,
   Expo's Babel preset and its virtual modules. See [Expo apps](docs/expo.md).

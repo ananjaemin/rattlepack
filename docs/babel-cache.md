@@ -29,6 +29,10 @@ file that no plugin changes skips Babel.
 The whole configuration still runs when
 
 - the project uses a plugin, an option or an assumption that this list does not know,
+- a file has a class, and the configuration makes functions of classes. A class body is
+  always strict and such a function is not, which is enough to break an app: Rocket.Chat
+  assigns to a getter in a constructor. The React Native template keeps its classes, and so
+  do Expo apps,
 - a file has decorators, or a module that the configuration loads lazily,
 - the short way fails for any reason. Errors in your code come from Babel, too.
 
@@ -36,9 +40,10 @@ So a plugin of your own costs speed and never gets skipped. The words that mark 
 were checked against `react-native-worklets` up to 0.15. With another version, every file that
 mentions Worklets, Reanimated or Gesture Handler goes through its plugin.
 
-In Rocket.Chat and Expo's default app, the output of both ways was compared file by file. The
-differences that were read do not change what the code does. Imports that only
-types used are gone from TypeScript files, for example. The comparison is not part of the tests.
+In Rocket.Chat and Expo's default app, the output of both ways was compared file by file. It
+is not the same text. Imports that only types used are gone from TypeScript files, for
+example. Reading the differences missed what classes do above. Running Rocket.Chat found
+it. Neither the comparison nor that run is part of the tests.
 
 ## Incremental JS watch builds
 
