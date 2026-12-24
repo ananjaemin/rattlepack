@@ -1,0 +1,6 @@
+{
+  "expo": false,
+  "alias": { "storybook": false, "@storybook": false },
+  "sourceExts": ["js", "jsx", "json", "ts", "tsx", "mjs"],
+  "polyfills": ["expo/virtual/streams.js"]
+}

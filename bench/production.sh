@@ -42,6 +42,8 @@ case "${1:-}" in
 esac
 if [[ "$1" == rocket-full || "$1" == babel-speed || "$1" == edit-speed ]]; then
   (cd "$app" && node node_modules/patch-package/index.js --error-on-fail >&2)
+  # Without these settings it would build as an Expo app, which Metro does not do.
+  cp bench/apps/rocket.json "$app/rattlepack.json"
   if [[ "$1" == edit-speed ]]; then
     if [[ "${IMPORT_EDITS:-}" == packages ]]; then
       for spec in date-fns@4.1.0 ramda@0.30.1; do

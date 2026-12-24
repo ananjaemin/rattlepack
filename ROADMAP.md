@@ -168,8 +168,8 @@ These run in parallel and do not block a release unless noted.
 - [ ] Repeat that on a physical device.
 - [x] Add [Rollipop](https://github.com/rollipop-dev/rollipop), with the template. Re.Pack is already
   included.
-- [ ] Come closer to Rollipop on a cold build of the template. It takes 0.68 s and 1.2 s of
-  CPU time, and Rattlepack 0.76 s and 2.9 s. About 0.3 s of that is React Native's CLI loading.
+- [ ] Come closer to Rollipop on a cold build of the template. It takes 0.69 s and 1.3 s of
+  CPU time, and Rattlepack 0.90 s and 3.0 s. About 0.3 s of that is React Native's CLI loading.
 - [x] Reproduce each table in the README with one command, `npm run bench`.
 
 react-native-oxc replaces only the resolver and was built against Metro 0.80,

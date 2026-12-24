@@ -19,12 +19,15 @@ npm run bench -- size
 
 To build an existing checkout with its dependencies and patches installed, use
 the following from the Rattlepack root. Substitute android for ios as needed.
+[rocket.json](apps/rocket.json) turns off the detection of Expo apps, as Rocket.Chat
+only uses packages from Expo and its Metro configuration is React Native's.
 
 ```sh
 APP=/absolute/path/to/Rocket.Chat.ReactNative
 OUT=$(mktemp -d)
+cp bench/apps/rocket.json "$APP/rattlepack.json"
 NODE_ENV=production ./rattlepack bundle index.js --root "$APP" --platform ios \
-  --worklets --polyfill expo/virtual/streams.js --out "$OUT/app.js" \
+  --worklets --out "$OUT/app.js" \
   --hbc "$OUT/app.hbc" --hbc-compact --assets "$OUT/assets"
 ```
 
@@ -47,12 +50,12 @@ The [raw counts](full-app.json) exclude assets and source maps.
 
 | Rocket.Chat | Metro (B) | Rattlepack (B) | Δ |
 |---|---:|---:|---:|
-| iOS · JS | 11,337,084 | 9,695,947 | −14.5% |
-| iOS · Hermes | 14,572,251 | 13,755,910 | −5.6% |
-| iOS · Hermes -g0 | 12,095,680 | 11,731,872 | −3.0% |
-| Android · JS | 11,355,861 | 9,709,933 | −14.5% |
-| Android · Hermes | 14,604,514 | 13,793,737 | −5.6% |
-| Android · Hermes -g0 | 12,122,384 | 11,765,632 | −2.9% |
+| iOS · JS | 11,337,084 | 9,930,002 | −12.4% |
+| iOS · Hermes | 14,572,251 | 13,830,292 | −5.1% |
+| iOS · Hermes -g0 | 12,095,680 | 11,692,260 | −3.3% |
+| Android · JS | 11,355,861 | 9,945,760 | −12.4% |
+| Android · Hermes | 14,604,514 | 13,884,048 | −4.9% |
+| Android · Hermes -g0 | 12,122,384 | 11,741,636 | −3.1% |
 
 Both standalone builds ran with Metro imports blocked and registered
 RocketChatRN in a JS VM with native module doubles. The same test loaded a
