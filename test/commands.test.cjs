@@ -153,3 +153,15 @@ test('a process that started early ends when the CLI is gone',async t=>{
   for (let i = 0; i<100 && alive(); i++) await new Promise(resolve=>setTimeout(resolve,50));
   assert.equal(alive(),false);
 });
+
+test('the command also works when Node runs it, as Yarn 4 does',()=>{
+  const cli = path.join(__dirname,'../rattlepack');
+  for (const args of [['--version'],['--help'],['bundle','a b.js']]) {
+    const [bash,node] = [[cli,args],[process.execPath,[cli,...args]]].map(([file,list])=>{
+      const {status,stdout,stderr} = spawnSync(file,list,{encoding:'utf8'});
+      return {status,stdout,stderr};
+    });
+    assert.deepEqual(node,bash);
+    assert.equal(node.status,args[0]==='bundle' ? 1 : 0);
+  }
+});

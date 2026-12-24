@@ -1,4 +1,6 @@
 #!/bin/bash
+':' /* # Yarn 4 runs this file with Node, which skips to the end of this comment
+# and starts Bash there. Bash ignores the line above and stops before the end.
 set -euo pipefail
 script=$0
 while [[ -L $script ]]; do
@@ -68,3 +70,10 @@ case $1 in
     graph) shift; exec node "$root/graph/cli.cjs" "$@" ;;
     *) exec "$bin" "$@" ;;
 esac
+exit
+# */;
+const child = require('node:child_process').spawn('/bin/bash',[__filename,...process.argv.slice(2)],{stdio:'inherit'});
+// The terminal sends Ctrl+C to the child too. Stay until it has stopped.
+process.on('SIGINT',()=>{});
+process.on('SIGTERM',()=>child.kill());
+child.on('exit',(code,signal)=>{ process.exitCode = code ?? 128+require('node:os').constants.signals[signal]; });
